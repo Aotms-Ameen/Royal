@@ -1,0 +1,228 @@
+/* React Bits — ChromaGrid (JavaScript + CSS) adapted for ROYAL ACCESSORIES */
+.chroma-grid {
+  --chroma-x: -9999px;
+  --chroma-y: -9999px;
+  --chroma-power: 0;
+  --chroma-frame: rgba(38, 35, 46, 0.66);
+  --chroma-frame-edge: rgba(255, 255, 255, 0.08);
+  --chroma-frame-highlight: rgba(255, 255, 255, 0.07);
+  --chroma-frame-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5);
+  --chroma-tile: linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(11, 11, 14, 0.99) 100%);
+  --chroma-tile-edge: rgba(255, 255, 255, 0.07);
+  --chroma-tile-highlight: rgba(255, 255, 255, 0.12);
+  --chroma-tile-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.7);
+  --chroma-media-edge: rgba(255, 255, 255, 0.08);
+  --chroma-well: rgba(255, 255, 255, 0.06);
+  --chroma-ink: #f4f4f5;
+  --chroma-muted: rgba(244, 244, 245, 0.55);
+  --chroma-hover: brightness(1.08);
+  --chroma-press: brightness(0.92);
+  --chroma-r: 280px;
+  --chroma-gray: 1;
+  --chroma-dim: 0.14;
+  --chroma-glow: 0.58;
+  --chroma-border: 1;
+  --chroma-fade: 0.6s;
+  --chroma-radius: 10px;
+  --chroma-gap: 12px;
+  --chroma-cols: 4;
+  --chroma-min: 220px;
+  --chroma-ratio: 4 / 3;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chroma-grid.has-frame {
+  padding: 12px;
+  border-radius: calc(var(--chroma-radius) + 8px);
+  background: var(--chroma-frame);
+  box-shadow: var(--chroma-frame-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+
+.chroma-frame-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--chroma-frame-edge),
+    inset 0 1px 0 var(--chroma-frame-highlight);
+  pointer-events: none;
+}
+
+.chroma-grid-inner {
+  display: grid;
+  gap: var(--chroma-gap);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(
+        100%,
+        max(var(--chroma-min), calc((100% - (var(--chroma-cols) - 1) * var(--chroma-gap)) / var(--chroma-cols)))
+      ),
+      1fr
+    )
+  );
+}
+
+.chroma-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: var(--chroma-radius);
+  background: var(--chroma-tile);
+  box-shadow: var(--chroma-tile-shadow);
+  color: var(--chroma-ink);
+  text-decoration: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.chroma-card:focus-visible {
+  outline: 2px solid var(--chroma-ink);
+  outline-offset: 2px;
+}
+
+.chroma-wash,
+.chroma-color,
+.chroma-card-glow {
+  -webkit-mask-image: radial-gradient(
+    circle var(--chroma-r) at calc(var(--chroma-x) - var(--chroma-ox, 0px))
+      calc(var(--chroma-y) - var(--chroma-oy, 0px)),
+    var(--chroma-stops)
+  );
+  mask-image: radial-gradient(
+    circle var(--chroma-r) at calc(var(--chroma-x) - var(--chroma-ox, 0px))
+      calc(var(--chroma-y) - var(--chroma-oy, 0px)),
+    var(--chroma-stops)
+  );
+}
+
+.chroma-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(130% 72% at 50% 100%, var(--chroma-accent, #fbc131), transparent 72%);
+  opacity: calc(var(--chroma-glow) * var(--chroma-power) * 0.45);
+}
+
+.chroma-media {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: var(--chroma-ratio);
+  overflow: hidden;
+  background: #0a0a0c;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.chroma-media img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.chroma-mono {
+  filter: grayscale(var(--chroma-gray)) brightness(calc(1 - var(--chroma-dim)));
+}
+
+.chroma-color {
+  opacity: var(--chroma-power);
+}
+
+.chroma-media-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--chroma-media-edge);
+  pointer-events: none;
+}
+
+.chroma-card-rim,
+.chroma-card-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.chroma-card-rim {
+  box-shadow:
+    inset 0 0 0 1px var(--chroma-tile-edge),
+    inset 0 1px 0 var(--chroma-tile-highlight);
+}
+
+.chroma-card-glow {
+  box-shadow:
+    inset 0 0 0 1px var(--chroma-accent, #fbc131),
+    inset 0 0 20px -6px var(--chroma-accent, #fbc131);
+  opacity: calc(var(--chroma-border) * var(--chroma-power));
+}
+
+.chroma-grid[data-reveal='card'] .chroma-wash,
+.chroma-grid[data-reveal='card'] .chroma-color,
+.chroma-grid[data-reveal='card'] .chroma-card-glow {
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 0;
+  transition: opacity var(--chroma-fade) ease;
+}
+
+.chroma-grid[data-reveal='card'] .chroma-card:hover .chroma-wash {
+  opacity: calc(var(--chroma-glow) * 0.45);
+  transition-duration: 0.3s;
+}
+
+.chroma-grid[data-reveal='card'] .chroma-card:hover .chroma-color {
+  opacity: 1;
+  transition-duration: 0.3s;
+}
+
+.chroma-grid[data-reveal='card'] .chroma-card:hover .chroma-card-glow {
+  opacity: var(--chroma-border);
+  transition-duration: 0.3s;
+}
+
+/* Harmonized overrides for General Products inside ChromaGrid */
+.general-products-chroma {
+  position: relative;
+  z-index: 3;
+  padding: 12px;
+}
+
+.general-products-chroma .general-product-card {
+  border-radius: 10px;
+}
+
+.general-products-chroma .general-product-body {
+  position: relative;
+  z-index: 2;
+}
+
+.general-products-chroma .general-product-media {
+  margin: 8px 8px 0;
+  border-radius: 6px;
+  border-bottom: none;
+}
+
+@media (max-width: 640px) {
+  .general-products-chroma {
+    padding: 8px;
+    --chroma-gap: 10px;
+    --chroma-min: 100%;
+  }
+}

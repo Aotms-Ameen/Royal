@@ -1,0 +1,201 @@
+/* React Bits — InfiniteMenu (JavaScript + CSS) integrated for ROYAL ACCESSORIES */
+.shop-infinite-menu-wrap {
+  position: relative;
+  height: 580px;
+  width: 100%;
+  margin: 0 0 36px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(204, 156, 45, 0.28);
+  background: radial-gradient(ellipse 75% 65% at 50% 50%, rgba(204, 156, 45, 0.08) 0%, rgba(8, 8, 10, 0.96) 72%);
+  box-shadow: 0 26px 64px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.shop-infinite-menu-hint {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(10, 10, 12, 0.72);
+  border: 1px solid rgba(204, 156, 45, 0.34);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(251, 193, 49, 0.92);
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.infinite-menu {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  container-type: inline-size;
+  color: var(--infinite-menu-text, #ffffff);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.infinite-menu:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--infinite-menu-text, #ffffff);
+}
+
+.infinite-menu__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.infinite-menu__canvas:active {
+  cursor: grabbing;
+}
+
+.infinite-menu__info,
+.infinite-menu__custom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.infinite-menu__title,
+.infinite-menu__description,
+.infinite-menu__action {
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.infinite-menu__title {
+  position: absolute;
+  top: 50%;
+  right: calc(50% + var(--infinite-menu-tile, 160px) + 28px);
+  max-width: calc(50% - var(--infinite-menu-tile, 160px) - 48px);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, calc((50cqw - var(--infinite-menu-tile, 160px)) * 0.16), 2.5rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-align: right;
+  text-shadow: var(--infinite-menu-shadow);
+  transform: translateY(-50%);
+  text-wrap: balance;
+}
+
+.infinite-menu__description {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--infinite-menu-tile, 160px) + 28px);
+  max-width: min(24ch, calc(50% - var(--infinite-menu-tile, 160px) - 48px));
+  margin: 0;
+  font-size: clamp(0.84rem, 1.35cqw, 1rem);
+  line-height: 1.5;
+  text-shadow: var(--infinite-menu-shadow);
+  opacity: 0.8;
+  transform: translateY(-50%);
+}
+
+.infinite-menu__action {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--infinite-menu-accent, #fbc131);
+  color: var(--infinite-menu-on-accent, #120f17);
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translateX(-50%);
+  box-shadow: 0 12px 30px rgba(251, 193, 49, 0.32);
+}
+
+.infinite-menu__action:hover {
+  transform: translateX(-50%) scale(1.07);
+}
+
+.infinite-menu__action:focus-visible {
+  outline: 2px solid var(--infinite-menu-accent, #fbc131);
+  outline-offset: 3px;
+}
+
+.infinite-menu__info[data-moving='true'] .infinite-menu__title {
+  opacity: 0;
+  transform: translate(16px, -50%);
+  transition-duration: 0.18s;
+}
+
+.infinite-menu__info[data-moving='true'] .infinite-menu__description {
+  opacity: 0;
+  transform: translate(-16px, -50%);
+  transition-duration: 0.18s;
+}
+
+.infinite-menu__info[data-moving='true'] .infinite-menu__action {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 16px) scale(0.6);
+  transition-duration: 0.18s;
+}
+
+.infinite-menu__info[data-layout='stacked'] .infinite-menu__title {
+  top: auto;
+  right: 88px;
+  bottom: 52px;
+  left: 20px;
+  max-width: none;
+  font-size: clamp(1.2rem, 5.5cqw, 1.65rem);
+  text-align: left;
+  transform: none;
+}
+
+.infinite-menu__info[data-layout='stacked'] .infinite-menu__description {
+  top: auto;
+  right: 88px;
+  bottom: 22px;
+  left: 20px;
+  max-width: 36ch;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: none;
+}
+
+.infinite-menu__info[data-layout='stacked'] .infinite-menu__action {
+  right: 20px;
+  bottom: 22px;
+  left: auto;
+  transform: none;
+}
+
+.infinite-menu__info[data-layout='stacked'] .infinite-menu__action:hover {
+  transform: scale(1.06);
+}
+
+.infinite-menu__info[data-layout='stacked'][data-moving='true'] .infinite-menu__title,
+.infinite-menu__info[data-layout='stacked'][data-moving='true'] .infinite-menu__description {
+  transform: translateY(12px);
+}
+
+.infinite-menu__info[data-layout='stacked'][data-moving='true'] .infinite-menu__action {
+  transform: translateY(12px) scale(0.6);
+}
+
+@media (max-width: 680px) {
+  .shop-infinite-menu-wrap {
+    height: 440px;
+  }
+}
