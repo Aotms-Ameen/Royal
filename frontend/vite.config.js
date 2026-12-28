@@ -34,8 +34,34 @@ export default defineConfig(({ mode }) => {
           codeSplitting: {
             groups: [
               {
+                name: 'vendor-three-core',
+                test: /node_modules[\\/]three[\\/]build[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'vendor-three-addons',
+                test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]/,
+                priority: 25,
+              },
+              {
                 name: 'vendor-three',
                 test: /node_modules[\\/]three[\\/]/,
+                priority: 10,
+              },
+              {
+                name: 'showroom-3d',
+                test: /src[\\/]three[\\/]showroom3d\.js$/,
+                priority: 20,
+              },
+              {
+                name: 'hero-shader',
+                test: /src[\\/]three[\\/]HeroGoldShaderScene\.js$/,
+                priority: 20,
+              },
+              {
+                name: 'infinite-menu',
+                test: /src[\\/]three[\\/]infiniteMenu\.js$/,
+                priority: 20,
               },
             ],
           },

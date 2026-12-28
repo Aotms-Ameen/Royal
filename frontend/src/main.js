@@ -9,8 +9,6 @@ import './styles/SwarmCursor.css';
 import './styles/AdminConsole.css';
 import { mountIndexShell } from './components/indexHtml.js';
 import { createHeroGoldShaderScene } from './three/HeroGoldShaderScene.js';
-import { mountInfiniteMenu } from './three/infiniteMenu.js';
-import './three/showroom3d.js';
 
 // 1. Render complete index.html DOM shell via JavaScript
 mountIndexShell();
@@ -22,9 +20,11 @@ window.__ROYAL_ENV__ = {
 };
 
 // 2. Register Three.js ShaderMaterial port of createHeroGoldRenderer
+//    and lazy-load optional menu helper only when needed.
 window.ROYAL_THREE = {
   createHeroGoldRenderer: createHeroGoldShaderScene,
-  mountInfiniteMenu,
+  mountInfiniteMenu: (...args) =>
+    import('./three/infiniteMenu.js').then((mod) => mod.mountInfiniteMenu(...args)),
 };
 
 // 3. Load converted storefront scripts sequentially in exact original dependency order
@@ -48,6 +48,23 @@ async function bootScripts() {
   }
 }
 
-bootScripts().catch((err) => {
-  console.error('[ROYAL THREEJS BOOT ERROR]', err);
-});
+// 4. Load the interactive showroom module in the background after initial boot
+//    (public/app/main.js listens for `racex:showroom3d-ready`).
+function loadShowroomDeferred() {
+  const load = () => {
+    import('./three/showroom3d.js').catch((err) => {
+      console.error('[RACEX SHOWROOM LOAD ERROR]', err);
+    });
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(load, { timeout: 1200 });
+  } else {
+    window.setTimeout(load, 150);
+  }
+}
+
+bootScripts()
+  .then(loadShowroomDeferred)
+  .catch((err) => {
+    console.error('[ROYAL THREEJS BOOT ERROR]', err);
+  });
