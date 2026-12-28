@@ -938,7 +938,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
               <span class="sr3d-pin-tag">02 · Ceramic Film</span>
             </button>
           </div>
-          <div class="sr3d-floor-ring" aria-hidden="true"></div>
           <div class="sr3d-floor-brand" aria-hidden="true">
             <img
               src="/assets/logo/racex-logo.png?v=20261218q"

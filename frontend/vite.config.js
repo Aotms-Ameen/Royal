@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
-      chunkSizeWarningLimit: 700,
+      chunkSizeWarningLimit: 500,
       rolldownOptions: {
         input: {
           main: resolve(import.meta.dirname, 'index.html'),
@@ -35,8 +35,13 @@ export default defineConfig(({ mode }) => {
             groups: [
               {
                 name: 'vendor-three-core',
-                test: /node_modules[\\/]three[\\/]build[\\/]/,
-                priority: 30,
+                test: /node_modules[\\/]three[\\/]build[\\/]three\.core\.js$/,
+                priority: 35,
+              },
+              {
+                name: 'vendor-three-renderer',
+                test: /node_modules[\\/]three[\\/]build[\\/]three\.module\.js$/,
+                priority: 35,
               },
               {
                 name: 'vendor-three-addons',
