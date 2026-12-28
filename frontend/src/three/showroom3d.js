@@ -20,11 +20,324 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 (function () {
   "use strict";
 
-  const EXTERIOR_URL = "/assets/models/racex-car.opt.glb?v=20261222j";
   const CABIN_URL = "/assets/models/racex-cabin-3d.glb?v=20261222j";
   const CABIN_ENABLED = true;
   const DRACO_DECODER_PATH = "/draco/gltf/";
   const CONFIG_STORAGE_KEY = "racex_3d_showroom_config_v1";
+  const CAR_SELECTION_KEY = "racex_selected_car_v1";
+  const CAR_COLORS_STORAGE_KEY = "racex_selected_car_colors_v1";
+
+  // ---------------------------------------------------------------------------
+  // 0. 2D Exterior Vehicle Gallery (from frontend/public/assets/images/cars)
+  //    Coordinates are percentages [x%, y%] relative to each natural image frame.
+  //    Each model carries its official brand factory paint lineup + calibrated
+  //    paintMeta for real-time pixel-accurate HSL recoloring.
+  // ---------------------------------------------------------------------------
+  const CAR_IMAGES_BASE = "/assets/images/cars/";
+  const CAR_CUTOUTS_BASE = "/assets/images/cars/cutouts/";
+  const CAR_BRANDS = ["All", "Maruti Suzuki", "Hyundai", "Tata", "Mahindra", "Toyota"];
+  const SHOWROOM_CARS = [
+    {
+      id: "baleno", brand: "Maruti Suzuki", name: "Baleno", body: "Premium Hatchback", file: "baleno.png",
+      pointers: { cabin: [69, 34], headlight: [46, 51], window: [44, 30] },
+      paintMeta: { baseHue: 219, hueTol: 52, minSat: 0.08, baseLum: 0.16, darkNavy: true },
+      defaultColorId: "nexa-blue",
+      colors: [
+        { id: "nexa-blue", name: "Nexa Blue", hex: "#1e3d6b", isOriginal: true },
+        { id: "opulent-red", name: "Opulent Red", hex: "#9e1c24" },
+        { id: "enigmatic-teal", name: "Enigmatic Teal Green", hex: "#1d5554" },
+        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2" },
+        { id: "grandeur-grey", name: "Grandeur Grey", hex: "#5a5e66" },
+        { id: "arctic-white", name: "Arctic White", hex: "#eceef0" },
+        { id: "bluish-black", name: "Bluish Black", hex: "#141820" }
+      ]
+    },
+    {
+      id: "brezza", brand: "Maruti Suzuki", name: "Brezza", body: "Compact SUV", file: "brezza.png",
+      pointers: { cabin: [71, 33], headlight: [48, 49], window: [48, 28] },
+      paintMeta: { baseHue: 358, hueTol: 42, minSat: 0.22, baseLum: 0.36 },
+      defaultColorId: "sizzling-red",
+      colors: [
+        { id: "sizzling-red", name: "Sizzling Red", hex: "#b61d24", roof: "#181a1f", isOriginal: true },
+        { id: "pearl-arctic-white", name: "Pearl Arctic White", hex: "#eceef0", roof: "#181a1f" },
+        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2", roof: "#181a1f" },
+        { id: "magma-grey", name: "Magma Grey", hex: "#52565e", roof: "#181a1f" },
+        { id: "bluish-black", name: "Bluish Black", hex: "#141820" },
+        { id: "vivacious-orange", name: "Vivacious Orange", hex: "#d95c1e", roof: "#181a1f" },
+        { id: "lustrous-beige", name: "Lustrous Beige", hex: "#b9a88e", roof: "#181a1f" }
+      ]
+    },
+    {
+      id: "swift", brand: "Maruti Suzuki", name: "Swift", body: "Hatchback", file: "swift.png",
+      pointers: { cabin: [67, 33], headlight: [45, 52], window: [46, 29] },
+      paintMeta: { baseHue: 0, hueTol: 40, minSat: 0.24, baseLum: 0.29 },
+      defaultColorId: "sizzling-red",
+      colors: [
+        { id: "sizzling-red", name: "Sizzling Red", hex: "#b41c24", roof: "#181a1f", isOriginal: true },
+        { id: "pearl-arctic-white", name: "Pearl Arctic White", hex: "#eceef0", roof: "#181a1f" },
+        { id: "luster-blue", name: "Luster Blue", hex: "#1d4f9c", roof: "#181a1f" },
+        { id: "novel-orange", name: "Novel Orange", hex: "#d95d1e", roof: "#181a1f" },
+        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2", roof: "#181a1f" },
+        { id: "magma-grey", name: "Magma Grey", hex: "#52565e", roof: "#181a1f" },
+        { id: "bluish-black", name: "Bluish Black", hex: "#141820" }
+      ]
+    },
+    {
+      id: "dzire", brand: "Maruti Suzuki", name: "Dzire", body: "Compact Sedan", file: "dzire.png",
+      pointers: { cabin: [69, 33], headlight: [44, 51], window: [45, 28] },
+      paintMeta: { baseHue: 220, hueTol: 50, minSat: 0.12, baseLum: 0.23, darkNavy: true },
+      defaultColorId: "alluring-blue",
+      colors: [
+        { id: "alluring-blue", name: "Alluring Blue", hex: "#1f3f72", isOriginal: true },
+        { id: "gallant-red", name: "Gallant Red", hex: "#9c1c24" },
+        { id: "pearl-arctic-white", name: "Pearl Arctic White", hex: "#eceef0" },
+        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2" },
+        { id: "magma-grey", name: "Magma Grey", hex: "#52565e" },
+        { id: "nutmeg-brown", name: "Nutmeg Brown", hex: "#6e4d3a" },
+        { id: "bluish-black", name: "Bluish Black", hex: "#141820" }
+      ]
+    },
+    {
+      id: "ertiga", brand: "Maruti Suzuki", name: "Ertiga", body: "MPV · 7-Seater", file: "ertiga.png",
+      pointers: { cabin: [67, 33], headlight: [44, 49], window: [44, 30] },
+      paintMeta: { baseHue: 210, hueTol: 50, minSat: 0.10, baseLum: 0.19, darkNavy: true },
+      defaultColorId: "oxford-blue",
+      colors: [
+        { id: "oxford-blue", name: "Oxford Blue", hex: "#224163", isOriginal: true },
+        { id: "auburn-red", name: "Auburn Red", hex: "#8a2029" },
+        { id: "pearl-arctic-white", name: "Pearl Arctic White", hex: "#eceef0" },
+        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2" },
+        { id: "magma-grey", name: "Magma Grey", hex: "#52565e" },
+        { id: "dignity-brown", name: "Dignity Brown", hex: "#5f483b" },
+        { id: "bluish-black", name: "Bluish Black", hex: "#141820" }
+      ]
+    },
+    {
+      id: "grandvitara", brand: "Maruti Suzuki", name: "Grand Vitara", body: "Mid-Size SUV", file: "grandvitara.png",
+      pointers: { cabin: [70, 33], headlight: [41, 44], window: [47, 29] },
+      paintMeta: { baseHue: 214, hueTol: 52, minSat: 0.08, baseLum: 0.12, darkNavy: true },
+      defaultColorId: "nexa-blue",
+      colors: [
+        { id: "nexa-blue", name: "Nexa Blue", hex: "#1a2b46", isOriginal: true },
+        { id: "opulent-red", name: "Opulent Red", hex: "#9c1d24" },
+        { id: "arctic-white", name: "Arctic White", hex: "#eceef0" },
+        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2" },
+        { id: "grandeur-grey", name: "Grandeur Grey", hex: "#565a62" },
+        { id: "chestnut-brown", name: "Chestnut Brown", hex: "#5c3d2e" },
+        { id: "midnight-black", name: "Midnight Black", hex: "#121418" }
+      ]
+    },
+    {
+      id: "creta", brand: "Hyundai", name: "Creta", body: "Mid-Size SUV", file: "creta.png",
+      recolorSrc: CAR_CUTOUTS_BASE + "base-creta-blue.webp",
+      pointers: { cabin: [71, 30], headlight: [48, 56], window: [49, 27] },
+      paintMeta: { baseHue: 215, hueTol: 44, minSat: 0.20, baseLum: 0.32 },
+      defaultColorId: "abyss-black",
+      colors: [
+        { id: "abyss-black", name: "Abyss Black", hex: "#121418", isOriginal: true },
+        { id: "atlas-white", name: "Atlas White", hex: "#eef0f2" },
+        { id: "fiery-red", name: "Fiery Red", hex: "#b01b24" },
+        { id: "emerald-pearl", name: "Robust Emerald Pearl", hex: "#1a4e42" },
+        { id: "starry-night", name: "Starry Night", hex: "#1c2e4f" },
+        { id: "ecotronic-grey", name: "Ecotronic Grey", hex: "#6c7078" },
+        { id: "ranger-khaki", name: "Ranger Khaki", hex: "#4c5442" },
+        { id: "titan-grey", name: "Titan Grey", hex: "#484d55" },
+        { id: "golden-bronze", name: "Golden Bronze", hex: "#8b7254" }
+      ]
+    },
+    {
+      id: "venue", brand: "Hyundai", name: "Venue", body: "Compact SUV", file: "venue.png",
+      pointers: { cabin: [74, 30], headlight: [51, 56], window: [49, 27] },
+      paintMeta: { baseHue: 220, hueTol: 48, minSat: 0.14, baseLum: 0.18, darkNavy: true },
+      defaultColorId: "mystic-sapphire",
+      colors: [
+        { id: "mystic-sapphire", name: "Mystic Sapphire", hex: "#162b56", isOriginal: true },
+        { id: "atlas-white", name: "Atlas White", hex: "#eef0f2" },
+        { id: "dragon-red", name: "Dragon Red", hex: "#a81c26" },
+        { id: "hazel-blue", name: "Hazel Blue", hex: "#3f5e7a" },
+        { id: "titan-grey", name: "Titan Grey", hex: "#4e535c" },
+        { id: "titanium-black", name: "Titanium Black", hex: "#14161a" }
+      ]
+    },
+    {
+      id: "nexon", brand: "Tata", name: "Nexon", body: "Compact SUV", file: "nexon.png",
+      pointers: { cabin: [76, 28], headlight: [57, 57], window: [50, 26] },
+      paintMeta: { baseHue: 253, hueTol: 48, minSat: 0.14, baseLum: 0.23, darkNavy: true },
+      defaultColorId: "fearless-purple",
+      colors: [
+        { id: "fearless-purple", name: "Fearless Purple", hex: "#3a2564", roof: "#181a1f", isOriginal: true },
+        { id: "pristine-white", name: "Pristine White", hex: "#eceef0", roof: "#181a1f" },
+        { id: "pure-grey", name: "Pure Grey", hex: "#767a82", roof: "#181a1f" },
+        { id: "daytona-grey", name: "Daytona Grey", hex: "#454952", roof: "#181a1f" },
+        { id: "royal-blue", name: "Royal Blue", hex: "#1f4d9c", roof: "#181a1f" },
+        { id: "grassland-beige", name: "Grassland Beige", hex: "#a99f84", roof: "#181a1f" },
+        { id: "ocean-blue", name: "Ocean Blue", hex: "#206e8c", roof: "#181a1f" },
+        { id: "carbon-black", name: "Carbon Black", hex: "#14161b" }
+      ]
+    },
+    {
+      id: "punch", brand: "Tata", name: "Punch", body: "Micro SUV", file: "punch.png",
+      pointers: { cabin: [74, 30], headlight: [54, 53], window: [49, 27] },
+      paintMeta: { baseHue: 214, hueTol: 46, minSat: 0.18, baseLum: 0.24 },
+      defaultColorId: "cyantafic-blue",
+      colors: [
+        { id: "cyantafic-blue", name: "Cyantafic Blue", hex: "#1a4882", roof: "#181a1f", isOriginal: true },
+        { id: "pristine-white", name: "Pristine White", hex: "#eceef0", roof: "#181a1f" },
+        { id: "bengal-rouge", name: "Bengal Rouge", hex: "#a81d2c", roof: "#181a1f" },
+        { id: "daytona-grey", name: "Daytona Grey", hex: "#464a52", roof: "#181a1f" },
+        { id: "coorg-clouds", name: "Coorg Clouds", hex: "#8fa0a8", roof: "#181a1f" },
+        { id: "caramel", name: "Caramel", hex: "#9f6d41", roof: "#181a1f" }
+      ]
+    },
+    {
+      id: "sierra", brand: "Tata", name: "Sierra", body: "SUV", file: "sierra.png",
+      pointers: { cabin: [74, 28], headlight: [52, 53], window: [50, 26] },
+      paintMeta: { baseHue: 41, hueTol: 38, minSat: 0.24, baseLum: 0.47 },
+      defaultColorId: "andaman-adventure",
+      colors: [
+        { id: "andaman-adventure", name: "Andaman Adventure", hex: "#e2a614", roof: "#181a1f", isOriginal: true },
+        { id: "pristine-white", name: "Pristine White", hex: "#eceef0", roof: "#181a1f" },
+        { id: "bengal-rouge", name: "Bengal Rouge", hex: "#a8202c", roof: "#181a1f" },
+        { id: "munnar-mist", name: "Munnar Mist", hex: "#6e8378", roof: "#181a1f" },
+        { id: "coorg-cloud", name: "Coorg Cloud", hex: "#9aa8b0", roof: "#181a1f" },
+        { id: "pure-grey", name: "Pure Grey", hex: "#6c7078", roof: "#181a1f" },
+        { id: "friesian-black", name: "Friesian Black", hex: "#14161a" }
+      ]
+    },
+    {
+      id: "scorpio-n", brand: "Mahindra", name: "Scorpio-N", body: "Full-Size SUV", file: "scorpio N.png",
+      recolorSrc: CAR_CUTOUTS_BASE + "base-scorpio-n-blue.webp",
+      pointers: { cabin: [75, 29], headlight: [56, 46], window: [50, 26] },
+      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.22, baseLum: 0.30 },
+      defaultColorId: "stealth-black",
+      colors: [
+        { id: "stealth-black", name: "Stealth Black", hex: "#121418", isOriginal: true },
+        { id: "everest-white", name: "Everest White", hex: "#eef0f2" },
+        { id: "deep-forest", name: "Deep Forest", hex: "#244430" },
+        { id: "galaxy-grey", name: "Galaxy Grey", hex: "#5a5e66" },
+        { id: "oceanic-blue", name: "Oceanic Blue", hex: "#1d4f8a" },
+        { id: "valyrian-silver", name: "Valyrian Silver", hex: "#b8bdc4" }
+      ]
+    },
+    {
+      id: "xuv-300", brand: "Mahindra", name: "XUV 300", body: "Compact SUV", file: "xuv 300.png",
+      pointers: { cabin: [73, 30], headlight: [50, 50], window: [49, 27] },
+      paintMeta: { baseHue: 200, hueTol: 52, minSat: 0.08, baseLum: 0.13, darkNavy: true },
+      defaultColorId: "galaxy-teal",
+      colors: [
+        { id: "galaxy-teal", name: "Galaxy Teal Grey", hex: "#283f4a", isOriginal: true },
+        { id: "everest-white", name: "Everest White", hex: "#eef0f2" },
+        { id: "tango-red", name: "Tango Red", hex: "#b81e24" },
+        { id: "nebula-blue", name: "Nebula Blue", hex: "#224d86" },
+        { id: "citrine-yellow", name: "Citrine Yellow", hex: "#d8a81e" },
+        { id: "dune-beige", name: "Dune Beige", hex: "#b8a586" },
+        { id: "deep-forest", name: "Deep Forest", hex: "#23422e" },
+        { id: "stealth-black", name: "Stealth Black", hex: "#14161a" }
+      ]
+    },
+    {
+      id: "xuv700", brand: "Mahindra", name: "XUV700", body: "Flagship SUV", file: "xuv700.png",
+      pointers: { cabin: [73, 30], headlight: [54, 48], window: [49, 26] },
+      paintMeta: { baseHue: 222, hueTol: 50, minSat: 0.10, baseLum: 0.15, darkNavy: true },
+      defaultColorId: "electric-blue",
+      colors: [
+        { id: "electric-blue", name: "Electric Blue", hex: "#183260", isOriginal: true },
+        { id: "everest-white", name: "Everest White", hex: "#eef0f2" },
+        { id: "midnight-black", name: "Midnight Black", hex: "#121418" },
+        { id: "dazzling-silver", name: "Dazzling Silver", hex: "#bcc0c6" },
+        { id: "red-rage", name: "Red Rage", hex: "#a81c22" },
+        { id: "deep-forest", name: "Deep Forest", hex: "#203e2d" }
+      ]
+    },
+    {
+      id: "crysta", brand: "Toyota", name: "Innova Crysta", body: "MPV · 7-Seater", file: "crysta.png",
+      recolorSrc: CAR_CUTOUTS_BASE + "base-crysta-blue.webp",
+      pointers: { cabin: [71, 31], headlight: [49, 47], window: [49, 27] },
+      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.20, baseLum: 0.33 },
+      defaultColorId: "attitude-black",
+      colors: [
+        { id: "attitude-black", name: "Attitude Black Mica", hex: "#121418", isOriginal: true },
+        { id: "platinum-white", name: "Platinum White Pearl", hex: "#eef0f2" },
+        { id: "super-white", name: "Super White", hex: "#f4f5f6" },
+        { id: "silver-metallic", name: "Silver Metallic", hex: "#b8bdc4" },
+        { id: "avant-garde-bronze", name: "Avant-Garde Bronze", hex: "#88745a" }
+      ]
+    },
+    {
+      id: "innova-hycross", brand: "Toyota", name: "Innova Hycross", body: "Hybrid MPV", file: "innova hycross.png",
+      recolorSrc: CAR_CUTOUTS_BASE + "base-innova-hycross-blue.webp",
+      pointers: { cabin: [70, 30], headlight: [48, 46], window: [48, 26] },
+      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.20, baseLum: 0.33 },
+      defaultColorId: "attitude-black",
+      colors: [
+        { id: "attitude-black", name: "Attitude Black Mica", hex: "#121418", isOriginal: true },
+        { id: "platinum-white", name: "Platinum White Pearl", hex: "#eef0f2" },
+        { id: "super-white", name: "Super White", hex: "#f4f5f6" },
+        { id: "silver-metallic", name: "Silver Metallic", hex: "#b8bdc4" },
+        { id: "blackish-ageha", name: "Blackish Ageha", hex: "#162a35" }
+      ]
+    }
+  ].map((c) => ({
+    ...c,
+    fullName: `${c.brand} ${c.name}`,
+    src: CAR_CUTOUTS_BASE + encodeURIComponent(c.file.replace(/\.png$/i, ".webp"))
+  }));
+
+  const SHOWROOM_VIDEO_PLAYLIST = [
+    { src: "/assets/videos/android-systems-bg.mp4", label: "ANDROID SYSTEMS" },
+    { src: "/assets/videos/led-headlight-bg.mp4", label: "LED HEADLIGHT BULBS" },
+    { src: "/assets/videos/led-projectors-bg.mp4", label: "LED PROJECTORS" },
+    { src: "/assets/videos/car-glass-films-bg.mp4", label: "CAR GLASS FILMS" },
+    { src: "/assets/videos/car-speakers-bg.mp4", label: "CAR SPEAKERS" },
+    { src: "/assets/videos/seat-covers-bg.mp4", label: "SEAT COVERS & HEADRESTS" },
+    { src: "/assets/videos/car-mats-bg.mp4", label: "CAR MATS" },
+    { src: "/assets/videos/steering-accessories-bg.mp4", label: "STEERING ACCESSORIES" },
+    { src: "/assets/videos/android-frames-bg.mp4", label: "ANDROID FRAMES" },
+    { src: "/assets/videos/horns-bg.mp4", label: "HORNS & ACCESSORIES" }
+  ];
+
+  function hexToRgbTuple(hex) {
+    const clean = String(hex || "#888888").replace("#", "");
+    const n = parseInt(clean.length === 3 ? clean.split("").map((ch) => ch + ch).join("") : clean, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (mx + mn) * 0.5;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c * 0.5;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  }
+  function hueDistDeg(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+  function smoothstep(e0, e1, x) {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  }
 
   // ---------------------------------------------------------------------------
   // 1. Hotspots & Customisation Options
@@ -427,11 +740,27 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       if (raw) savedConfig = JSON.parse(raw);
     } catch (_) { }
 
+    let savedCarId = null;
+    try {
+      savedCarId = localStorage.getItem(CAR_SELECTION_KEY) || (savedConfig && savedConfig.selectedCarId) || null;
+    } catch (_) { }
+    const initialCarId = SHOWROOM_CARS.some((c) => c.id === savedCarId) ? savedCarId : SHOWROOM_CARS[0].id;
+
+    let savedCarColors = {};
+    try {
+      const rawColors = localStorage.getItem(CAR_COLORS_STORAGE_KEY);
+      if (rawColors) savedCarColors = JSON.parse(rawColors) || {};
+    } catch (_) { }
+
     const state = {
       viewMode: "exterior",
       interiorViewId: "cockpit",
+      selectedCarId: initialCarId,
+      carColors: savedCarColors,
+      carFilterBrand: "All",
+      carSearchQuery: "",
       driving: false,
-      autoOrbit: true,
+      autoOrbit: false,
       selectedHotspotId: null,
       hoveredHotspotId: null,
       userInteracted: false,
@@ -508,10 +837,114 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       )
     };
 
+    function getSelectedCar() {
+      return SHOWROOM_CARS.find((c) => c.id === state.selectedCarId) || SHOWROOM_CARS[0];
+    }
+    function getSelectedCarColor(car) {
+      const target = car || getSelectedCar();
+      const cid = state.carColors[target.id];
+      return target.colors.find((co) => co.id === cid) || target.colors.find((co) => co.id === target.defaultColorId) || target.colors[0];
+    }
+
+    const activeCar = getSelectedCar();
+    const activeColor = getSelectedCarColor(activeCar);
+
     containerEl.innerHTML = `
-      <div class="sr3d-shell" id="sr3d-shell">
+      <div class="sr3d-shell is-exterior" id="sr3d-shell">
+        <div class="sr3d-stage-2d" id="sr3d-stage-2d" aria-label="2D Car Showroom">
+          <div class="sr3d-stage-2d-bg" aria-hidden="true"></div>
+
+          <button type="button" class="sr3d-wall-screen" id="sr3d-wall-screen" aria-label="Backside showroom video wall — click for next video" title="Click to play next showroom video">
+            <span class="sr3d-wall-halo" aria-hidden="true"></span>
+            <span class="sr3d-wall-bezel">
+              <video
+                id="sr3d-bg-video"
+                class="sr3d-bg-video"
+                autoplay
+                muted
+                playsinline
+                preload="auto"
+              ></video>
+            </span>
+            <span class="sr3d-wall-caption" aria-hidden="true">
+              <span class="sr3d-wall-cap-kicker">NOW PLAYING</span>
+              <span class="sr3d-wall-cap-sep"></span>
+              <span class="sr3d-wall-cap-label" id="sr3d-wall-cap-label">ANDROID SYSTEMS</span>
+              <span class="sr3d-wall-cap-count" id="sr3d-wall-cap-count">01 / 10</span>
+            </span>
+          </button>
+
+          <button type="button" class="sr3d-car-nav sr3d-car-nav-prev" id="sr3d-car-prev" aria-label="Previous car" title="Previous car">&#8249;</button>
+          <button type="button" class="sr3d-car-nav sr3d-car-nav-next" id="sr3d-car-next" aria-label="Next car" title="Next car">&#8250;</button>
+
+          <div class="sr3d-car-frame" id="sr3d-car-frame">
+            <img
+              id="sr3d-car-img"
+              class="sr3d-car-img"
+              src="${escapeHtml(activeCar.src)}"
+              alt="${escapeHtml(activeCar.fullName)}"
+              draggable="false"
+            />
+            <canvas
+              id="sr3d-car-canvas"
+              class="sr3d-car-img sr3d-car-canvas"
+              aria-label="${escapeHtml(activeCar.fullName)}"
+              hidden
+            ></canvas>
+
+            <button
+              type="button"
+              class="sr3d-2d-pin sr3d-2d-pin-cabin"
+              id="sr3d-2d-pin-cabin"
+              style="left: ${activeCar.pointers.cabin[0]}%; top: ${activeCar.pointers.cabin[1]}%;"
+              aria-label="Enter 3D Cabin Interior for ${escapeHtml(activeCar.fullName)}"
+              title="Click to enter 3D Cabin Interior"
+            >
+              <span class="sr3d-pin-ring"></span>
+              <span class="sr3d-pin-dot"></span>
+              <span class="sr3d-2d-pin-label">
+                <strong>ENTER 3D CABIN</strong>
+                <span aria-hidden="true">&rarr;</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="sr3d-2d-pin sr3d-2d-pin-hs"
+              id="sr3d-2d-pin-headlight"
+              style="left: ${activeCar.pointers.headlight[0]}%; top: ${activeCar.pointers.headlight[1]}%;"
+              aria-label="Inspect LED Headlights"
+              title="LED Headlights"
+            >
+              <span class="sr3d-pin-ring"></span>
+              <span class="sr3d-pin-dot"></span>
+              <span class="sr3d-pin-tag">01 · Headlights</span>
+            </button>
+
+            <button
+              type="button"
+              class="sr3d-2d-pin sr3d-2d-pin-hs"
+              id="sr3d-2d-pin-window"
+              style="left: ${activeCar.pointers.window[0]}%; top: ${activeCar.pointers.window[1]}%;"
+              aria-label="Inspect Car Windows (Ceramic Film)"
+              title="Car Windows · Ceramic Film"
+            >
+              <span class="sr3d-pin-ring"></span>
+              <span class="sr3d-pin-dot"></span>
+              <span class="sr3d-pin-tag">02 · Ceramic Film</span>
+            </button>
+          </div>
+          <div class="sr3d-color-bar" id="sr3d-color-bar" role="region" aria-label="Exterior factory paint colors">
+            <div class="sr3d-color-meta">
+              <span class="sr3d-color-kicker">FACTORY PAINT</span>
+              <span class="sr3d-color-name" id="sr3d-color-name">${escapeHtml(activeColor.name)}</span>
+            </div>
+            <div class="sr3d-color-swatches" id="sr3d-color-swatches" role="radiogroup" aria-label="Car paint swatches"></div>
+          </div>
+        </div>
+
         <div class="sr3d-canvas-wrap" id="sr3d-canvas-wrap">
-          <canvas id="sr3d-canvas" class="sr3d-canvas" aria-label="Interactive 3D Car Showroom"></canvas>
+          <canvas id="sr3d-canvas" class="sr3d-canvas" aria-label="Interactive 3D Cabin Interior"></canvas>
 
           <div class="sr3d-pins-layer" id="sr3d-pins-layer" aria-hidden="true"></div>
 
@@ -523,12 +956,12 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
             </div>
           </div>
 
-          <div class="sr3d-loader" id="sr3d-loader" role="status" aria-live="polite">
+          <div class="sr3d-loader" id="sr3d-loader" role="status" aria-live="polite" hidden>
             <div class="sr3d-loader-card">
-              <span class="mono-label gold">LOADING 3D SHOWROOM VEHICLE</span>
+              <span class="mono-label gold">LOADING 3D CABIN INTERIOR</span>
               <div class="sr3d-loader-track"><div class="sr3d-loader-fill" id="sr3d-loader-fill"></div></div>
               <div class="sr3d-loader-meta">
-                <span id="sr3d-loader-text">Initializing WebGL studio...</span>
+                <span id="sr3d-loader-text">Preparing 3D cabin interior...</span>
                 <span id="sr3d-loader-pct">0%</span>
               </div>
             </div>
@@ -537,27 +970,35 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           <div class="sr3d-error" id="sr3d-error" hidden>
             <div class="sr3d-loader-card">
               <span class="mono-label orange">3D SHOWROOM STATUS</span>
-              <p class="sr3d-error-msg" id="sr3d-error-msg">Could not load 3D vehicle model.</p>
-              <button type="button" class="btn btn-gold-primary btn-sm" id="sr3d-retry-btn">RETRY 3D MODEL</button>
+              <p class="sr3d-error-msg" id="sr3d-error-msg">Could not load 3D cabin interior.</p>
+              <button type="button" class="btn btn-gold-primary btn-sm" id="sr3d-retry-btn">RETRY 3D CABIN</button>
             </div>
           </div>
         </div>
 
+        <div class="sr3d-car-badge" id="sr3d-car-badge">
+          <button type="button" class="sr3d-car-badge-btn" id="sr3d-btn-car-picker" aria-haspopup="dialog" aria-expanded="false" aria-controls="sr3d-car-picker">
+            <img id="sr3d-car-badge-thumb" src="${escapeHtml(activeCar.src)}" alt="" class="sr3d-car-badge-thumb" />
+            <span class="sr3d-car-badge-meta">
+              <span class="sr3d-car-badge-brand" id="sr3d-car-badge-brand">${escapeHtml(activeCar.brand)}</span>
+              <span class="sr3d-car-badge-name" id="sr3d-car-badge-name">${escapeHtml(activeCar.name)}</span>
+            </span>
+            <span class="sr3d-car-badge-cta">SELECT CAR &#9662;</span>
+          </button>
+        </div>
+
         <div class="sr3d-top-controls" role="toolbar" aria-label="Showroom camera and mode controls">
-          <button type="button" class="sr3d-ctrl-btn is-active" id="sr3d-btn-exterior" title="Exterior 360° 3D View">
-            <span>EXTERIOR 3D</span>
+          <button type="button" class="sr3d-ctrl-btn is-active" id="sr3d-btn-exterior" title="Exterior Car View">
+            <span>EXTERIOR</span>
           </button>
           <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-interior" title="Enter Genuine 3D Cabin Interior">
             <span>CABIN INTERIOR</span>
           </button>
-          <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-drive" title="Spin Wheels (Driving Mode)">
-            <span>DRIVE WHEELS</span>
-          </button>
-          <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-elevate" title="Cycle Camera Elevation">
+          <button type="button" class="sr3d-ctrl-btn sr3d-ctrl-3d-only" id="sr3d-btn-elevate" title="Cycle Camera Elevation">
             <span>ELEVATION</span>
           </button>
-          <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-zoom-in" aria-label="Zoom in" title="Zoom In">+</button>
-          <button type="button" class="sr3d-ctrl-btn" id="sr3d-btn-zoom-out" aria-label="Zoom out" title="Zoom Out">&minus;</button>
+          <button type="button" class="sr3d-ctrl-btn sr3d-ctrl-3d-only" id="sr3d-btn-zoom-in" aria-label="Zoom in" title="Zoom In">+</button>
+          <button type="button" class="sr3d-ctrl-btn sr3d-ctrl-3d-only" id="sr3d-btn-zoom-out" aria-label="Zoom out" title="Zoom Out">&minus;</button>
           <button type="button" class="sr3d-ctrl-btn sr3d-ctrl-summary" id="sr3d-btn-summary">
             <span>BUILD SUMMARY</span>
             <span class="sr3d-badge" id="sr3d-summary-count">0</span>
@@ -567,7 +1008,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         <div class="sr3d-bottom-left">
           <div class="sr3d-asset-note" id="sr3d-asset-note" title="Base 3D interior: Ddiaz Design (CC-BY-NC-SA-4.0, used with separate permission). See MODEL_ATTRIBUTIONS.md.">
             <span class="sr3d-note-dot"></span>
-            <span id="sr3d-asset-note-text">Drag to orbit 360° · Pinch or +/&minus; to zoom · Scroll to drive · Click any glowing gold hotspot</span>
+            <span id="sr3d-asset-note-text">Select your car top-left · Press the glowing gold pointer on the car to enter the 3D Cabin Interior</span>
           </div>
           <div class="sr3d-hotspot-strip" id="sr3d-hotspot-strip" role="navigation" aria-label="12 interactive car hotspots">
             ${HOTSPOTS.map(
@@ -577,6 +1018,33 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
                 <span class="sr3d-hs-lbl">${escapeHtml(h.shortName)}</span>
               </button>`
     ).join("")}
+          </div>
+        </div>
+
+        <div class="sr3d-car-picker-backdrop" id="sr3d-car-picker" role="dialog" aria-modal="true" aria-label="Select your car" hidden>
+          <div class="sr3d-car-picker-modal">
+            <div class="sr3d-car-picker-head">
+              <div>
+                <span class="mono-label gold">RACEX GARAGE · ${SHOWROOM_CARS.length} MODELS</span>
+                <h3 class="sr3d-panel-title">SELECT YOUR CAR</h3>
+              </div>
+              <button type="button" class="sr3d-panel-close" id="sr3d-car-picker-close" aria-label="Close car selector">CLOSE</button>
+            </div>
+            <div class="sr3d-car-picker-tools">
+              <input
+                type="search"
+                id="sr3d-car-search"
+                class="input sr3d-car-search"
+                placeholder="Search Baleno, Brezza, Creta, Scorpio-N..."
+                aria-label="Search car models"
+              />
+              <div class="sr3d-car-brands" id="sr3d-car-brands" role="tablist" aria-label="Filter by brand">
+                ${CAR_BRANDS.map(
+      (b) => `<button type="button" class="sr3d-brand-chip${b === "All" ? " is-active" : ""}" data-car-brand="${escapeHtml(b)}">${escapeHtml(b)}</button>`
+    ).join("")}
+              </div>
+            </div>
+            <div class="sr3d-car-grid" id="sr3d-car-grid"></div>
           </div>
         </div>
 
@@ -620,6 +1088,32 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       </div>
     `;
 
+    const shellEl = document.getElementById("sr3d-shell");
+    const stage2dEl = document.getElementById("sr3d-stage-2d");
+    const wallScreenBtn = document.getElementById("sr3d-wall-screen");
+    const bgVideoEl = document.getElementById("sr3d-bg-video");
+    const wallCapLabel = document.getElementById("sr3d-wall-cap-label");
+    const wallCapCount = document.getElementById("sr3d-wall-cap-count");
+    const carImgEl = document.getElementById("sr3d-car-img");
+    const carPaintCanvas = document.getElementById("sr3d-car-canvas");
+    const colorBarEl = document.getElementById("sr3d-color-bar");
+    const colorNameEl = document.getElementById("sr3d-color-name");
+    const colorSwatchesEl = document.getElementById("sr3d-color-swatches");
+    const pinCabin2d = document.getElementById("sr3d-2d-pin-cabin");
+    const pinHeadlight2d = document.getElementById("sr3d-2d-pin-headlight");
+    const pinWindow2d = document.getElementById("sr3d-2d-pin-window");
+    const carPrevBtn = document.getElementById("sr3d-car-prev");
+    const carNextBtn = document.getElementById("sr3d-car-next");
+    const carPickerBtn = document.getElementById("sr3d-btn-car-picker");
+    const carPickerBackdrop = document.getElementById("sr3d-car-picker");
+    const carPickerCloseBtn = document.getElementById("sr3d-car-picker-close");
+    const carSearchInput = document.getElementById("sr3d-car-search");
+    const carBrandsWrap = document.getElementById("sr3d-car-brands");
+    const carGridEl = document.getElementById("sr3d-car-grid");
+    const carBadgeThumb = document.getElementById("sr3d-car-badge-thumb");
+    const carBadgeBrand = document.getElementById("sr3d-car-badge-brand");
+    const carBadgeName = document.getElementById("sr3d-car-badge-name");
+
     const canvas = document.getElementById("sr3d-canvas");
     const canvasWrap = document.getElementById("sr3d-canvas-wrap");
     const pinsLayer = document.getElementById("sr3d-pins-layer");
@@ -652,7 +1146,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     const btnSummary = document.getElementById("sr3d-btn-summary");
 
     // -------------------------------------------------------------------------
-    // 5. Three.js Renderer, Scene, Camera, Lighting & Gold Turntable
+    // 5. Three.js Renderer, Scene, Camera & Lighting
     // -------------------------------------------------------------------------
     let renderer;
     try {
@@ -727,9 +1221,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       const fitHeight = (exteriorBounds.size.y + 0.65) * 1.28;
       const distH = (fitWidth * 0.5) / Math.max(0.18, Math.tan(hFovRad / 2));
       const distV = (fitHeight * 0.5) / Math.max(0.18, Math.tan(vFovRad / 2));
-      // Also keep the gold circular platform nicely visible in frame on narrow portrait screens
-      const distPlatform = (6.86 * 0.48) / Math.max(0.18, Math.tan(hFovRad / 2));
-      const distance = Math.max(distH, distV, distPlatform * 0.92, 6.4);
+      const distance = Math.max(distH, distV, 6.4);
 
       const target = new THREE.Vector3(0, exteriorBounds.center.y, 0);
       // Match classic 3/4 angle direction of desktop camera (4.1, 1.75, 4.35) scaled to responsive distance
@@ -1049,146 +1541,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     studioFloor.receiveShadow = true;
     platformGroup.add(studioFloor);
 
-    // -------------------------------------------------------------------------
-    // Auto-Show 360° Rotating Display Stand (Turntable Stage)
-    // -------------------------------------------------------------------------
-    const TURNTABLE_H = 0.14;
-    const turntableGroup = new THREE.Group();
-    turntableGroup.name = "RACEX_AutoShowTurntable";
-    platformGroup.add(turntableGroup);
-
-    function createTurntableDeckTexture() {
-      const c = document.createElement("canvas");
-      c.width = 1024;
-      c.height = 1024;
-      const ctx = c.getContext("2d");
-      const cx = 512;
-      const cy = 512;
-
-      // Radial dark brushed-obsidian auto-show stage surface
-      const g = ctx.createRadialGradient(cx, cy, 30, cx, cy, 512);
-      g.addColorStop(0, "#1d2026");
-      g.addColorStop(0.55, "#111318");
-      g.addColorStop(0.88, "#090a0d");
-      g.addColorStop(1, "#050608");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 1024, 1024);
-
-      // Subtle concentric machined rings so rotation reads clearly
-      [180, 310, 415, 468].forEach((r, idx) => {
-        ctx.strokeStyle = idx === 3 ? "rgba(212,164,55,0.55)" : "rgba(255,255,255,0.06)";
-        ctx.lineWidth = idx === 3 ? 4 : 2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-
-      // 72 precision degree ticks around the outer turntable perimeter
-      for (let i = 0; i < 72; i++) {
-        const ang = (i / 72) * Math.PI * 2;
-        const isMajor = i % 6 === 0;
-        const r0 = isMajor ? 450 : 458;
-        const r1 = 486;
-        ctx.strokeStyle = isMajor ? "rgba(240,190,64,0.72)" : "rgba(200,208,220,0.22)";
-        ctx.lineWidth = isMajor ? 4 : 2;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
-        ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
-        ctx.stroke();
-      }
-
-      // Subtle cardinal brushed spoke lines
-      for (let s = 0; s < 12; s++) {
-        const ang = (s / 12) * Math.PI * 2;
-        ctx.strokeStyle = "rgba(255,255,255,0.04)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(ang) * 90, cy + Math.sin(ang) * 90);
-        ctx.lineTo(cx + Math.cos(ang) * 442, cy + Math.sin(ang) * 442);
-        ctx.stroke();
-      }
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      return tex;
-    }
-
-    // Fixed lower plinth skirt (stationary base anchored to garage floor)
-    const stageBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.16, 3.30, 0.06, 72),
-      new THREE.MeshStandardMaterial({
-        color: 0x0b0c10,
-        roughness: 0.78,
-        metalness: 0.20,
-        envMapIntensity: 0.14
-      })
-    );
-    stageBase.position.y = 0.03;
-    stageBase.receiveShadow = true;
-    platformGroup.add(stageBase);
-
-    // Subtle warm-gold recessed LED halo under the rotating rim
-    const stageUnderglow = new THREE.Mesh(
-      new THREE.TorusGeometry(3.17, 0.015, 10, 96),
-      new THREE.MeshBasicMaterial({ color: 0xfbc131 })
-    );
-    stageUnderglow.rotation.x = Math.PI / 2;
-    stageUnderglow.position.y = 0.062;
-    platformGroup.add(stageUnderglow);
-
-    // Soft outer floor glow pool right beneath the gold LED rim
-    const rimGlowCanvas = document.createElement("canvas");
-    rimGlowCanvas.width = 256;
-    rimGlowCanvas.height = 256;
-    const rgCtx = rimGlowCanvas.getContext("2d");
-    const rgGrad = rgCtx.createRadialGradient(128, 128, 86, 128, 128, 128);
-    rgGrad.addColorStop(0, "rgba(251,193,49,0.22)");
-    rgGrad.addColorStop(0.55, "rgba(204,156,45,0.08)");
-    rgGrad.addColorStop(1, "rgba(204,156,45,0)");
-    rgCtx.fillStyle = rgGrad;
-    rgCtx.fillRect(0, 0, 256, 256);
-    const rimGlowTex = new THREE.CanvasTexture(rimGlowCanvas);
-    rimGlowTex.colorSpace = THREE.SRGBColorSpace;
-    const rimGlowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.9, 7.9),
-      new THREE.MeshBasicMaterial({ map: rimGlowTex, transparent: true, depthWrite: false })
-    );
-    rimGlowPlane.rotation.x = -Math.PI / 2;
-    rimGlowPlane.position.y = 0.002;
-    platformGroup.add(rimGlowPlane);
-
-    // Rotating upper display deck (turns smoothly 360° with the car!)
-    const stageDeck = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.04, 3.12, 0.08, 72),
-      new THREE.MeshStandardMaterial({
-        map: createTurntableDeckTexture(),
-        color: 0xffffff,
-        roughness: 0.52,
-        metalness: 0.35,
-        envMapIntensity: 0.22
-      })
-    );
-    stageDeck.position.y = 0.10;
-    stageDeck.receiveShadow = true;
-    turntableGroup.add(stageDeck);
-
-    // Brushed gold chamfer trim ring riding on the rotating upper deck
-    const stageGoldRim = new THREE.Mesh(
-      new THREE.TorusGeometry(3.05, 0.020, 12, 96),
-      new THREE.MeshStandardMaterial({
-        color: 0xd4a437,
-        roughness: 0.24,
-        metalness: 0.92,
-        emissive: 0x6c4809,
-        emissiveIntensity: 0.42
-      })
-    );
-    stageGoldRim.rotation.x = Math.PI / 2;
-    stageGoldRim.position.y = 0.138;
-    turntableGroup.add(stageGoldRim);
-
-    // Grounded under-car contact shadow & 4 tire patches mounted ON the rotating stand
+    // Grounded under-car contact shadow & 4 tire patches directly on the garage floor
     const carContactShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(3.25, 6.05),
       new THREE.MeshBasicMaterial({
@@ -1199,8 +1552,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       })
     );
     carContactShadow.rotation.x = -Math.PI / 2;
-    carContactShadow.position.y = TURNTABLE_H + 0.004;
-    turntableGroup.add(carContactShadow);
+    carContactShadow.position.y = 0.004;
+    platformGroup.add(carContactShadow);
 
     // Tight, cinematic architectural concrete garage bay (14.4m x 14.4m x 4.2m)
     const wallH = 4.2;
@@ -1401,7 +1754,65 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     // Big Mounted LED Cinema Video Wall on the OPPOSITE side concrete wall (+X)
     // Cycles sequentially through all unique product & service video clips from /assets/videos/
     let cleanupVideoWall = null;
-    {
+    if (bgVideoEl) {
+      let wallIdx = 0;
+      let wallDisposed = false;
+      bgVideoEl.muted = true;
+      bgVideoEl.defaultMuted = true;
+      bgVideoEl.playsInline = true;
+
+      const updateWallCaption = (idx) => {
+        const item = SHOWROOM_VIDEO_PLAYLIST[idx];
+        if (wallCapLabel) wallCapLabel.textContent = item.label;
+        if (wallCapCount) {
+          wallCapCount.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(SHOWROOM_VIDEO_PLAYLIST.length).padStart(2, "0")}`;
+        }
+      };
+      const playWallTrack = (idx) => {
+        if (wallDisposed) return;
+        wallIdx = (idx + SHOWROOM_VIDEO_PLAYLIST.length) % SHOWROOM_VIDEO_PLAYLIST.length;
+        const item = SHOWROOM_VIDEO_PLAYLIST[wallIdx];
+        updateWallCaption(wallIdx);
+        bgVideoEl.src = item.src;
+        bgVideoEl.load();
+        const p = bgVideoEl.play();
+        if (p && typeof p.catch === "function") p.catch(() => { });
+      };
+      const onWallEnded = () => playWallTrack(wallIdx + 1);
+      const onWallError = () => {
+        if (!wallDisposed) window.setTimeout(() => playWallTrack(wallIdx + 1), 600);
+      };
+      const onWallClick = (e) => {
+        e.stopPropagation();
+        playWallTrack(wallIdx + 1);
+      };
+      const resumeWallGesture = () => {
+        if (!wallDisposed && state.viewMode === "exterior" && bgVideoEl.paused) {
+          const p = bgVideoEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => { });
+        }
+      };
+
+      bgVideoEl.addEventListener("ended", onWallEnded);
+      bgVideoEl.addEventListener("error", onWallError);
+      if (wallScreenBtn) wallScreenBtn.addEventListener("click", onWallClick);
+      if (stage2dEl) stage2dEl.addEventListener("pointerdown", resumeWallGesture);
+      playWallTrack(0);
+
+      cleanupVideoWall = () => {
+        wallDisposed = true;
+        bgVideoEl.removeEventListener("ended", onWallEnded);
+        bgVideoEl.removeEventListener("error", onWallError);
+        if (wallScreenBtn) wallScreenBtn.removeEventListener("click", onWallClick);
+        if (stage2dEl) stage2dEl.removeEventListener("pointerdown", resumeWallGesture);
+        bgVideoEl.pause();
+        bgVideoEl.removeAttribute("src");
+        bgVideoEl.load();
+      };
+    }
+
+    // Legacy 3D wall video skipped because exterior now renders the live HTML5 wall above
+    if (false) {
       const SHOWROOM_VIDEO_PLAYLIST = [
         { src: "/assets/videos/android-systems-bg.mp4", label: "ANDROID SYSTEMS" },
         { src: "/assets/videos/led-headlight-bg.mp4", label: "LED HEADLIGHT BULBS" },
@@ -1619,7 +2030,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     // 6. Car Root, Exterior GLB + Genuine 3D Cabin GLB Classification
     // -------------------------------------------------------------------------
     const carRoot = new THREE.Group();
-    carRoot.position.y = TURNTABLE_H;
+    carRoot.position.y = 0;
     scene.add(carRoot);
 
     const glbGroup = new THREE.Group();
@@ -3089,71 +3500,409 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       });
     }
 
-    function loadModels() {
-      if (modelsLoaded || modelsLoading) return;
-      modelsLoading = true;
-      if (errorEl) errorEl.hidden = true;
-      if (loaderEl) loaderEl.hidden = false;
-      if (loaderText) loaderText.textContent = "Streaming exterior 3D luxury vehicle...";
+    // Pixel-accurate offscreen HSL car paint cache (instant swatch switching!)
+    const paintCache = new Map(); // car.id -> { w, h, srcData, lumArr, maskArr }
+    let paintReqToken = 0;
 
-      const loadExterior = (url) =>
-        new Promise((resolve, reject) => {
-          gltfLoader.load(
-            url,
-            resolve,
-            (xhr) => {
-              if (xhr.lengthComputable && xhr.total > 0) {
-                const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
-                if (loaderFill) loaderFill.style.transform = `scaleX(${pct / 100})`;
-                if (loaderPct) loaderPct.textContent = pct + "%";
+    function loadCarPaintCache(car) {
+      if (paintCache.has(car.id)) return Promise.resolve(paintCache.get(car.id));
+      const baseSrc = car.recolorSrc || car.src;
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const maxW = 1200;
+          const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+          const w = Math.max(1, Math.round(img.naturalWidth * scale));
+          const h = Math.max(1, Math.round(img.naturalHeight * scale));
+          const off = document.createElement("canvas");
+          off.width = w;
+          off.height = h;
+          const ctx = off.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          const pm = car.paintMeta;
+          const total = w * h;
+          const rawMask = new Float32Array(total);
+          const lumArr = new Float32Array(total);
+
+          for (let i = 0; i < total; i++) {
+            const p = i * 4;
+            if (d[p + 3] < 20) continue;
+            const r = d[p], g = d[p + 1], b = d[p + 2];
+            const [ph, ps, pl] = rgbToHsl(r, g, b);
+            lumArr[i] = pl;
+            if (pl > 0.94 || pl < 0.02) continue;
+            const wHue = 1 - smoothstep(pm.hueTol * 0.48, pm.hueTol, hueDistDeg(ph, pm.baseHue));
+            let satScore = ps;
+            if (pm.darkNavy) {
+              const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+              satScore = Math.max(ps, chroma * 2.8);
+            }
+            const wSat = smoothstep(pm.minSat * 0.55, pm.minSat * 1.45, satScore);
+            const wLum = smoothstep(0.015, 0.07, pl) * (1 - smoothstep(0.84, 0.95, pl));
+            rawMask[i] = wHue * wSat * wLum;
+          }
+
+          // Smooth 1-pass 3x3 box filter removes edge speckle while preserving panel seams
+          const maskArr = new Float32Array(total);
+          for (let y = 1; y < h - 1; y++) {
+            const row = y * w;
+            for (let x = 1; x < w - 1; x++) {
+              const idx = row + x;
+              maskArr[idx] = (
+                rawMask[idx - w - 1] + rawMask[idx - w] + rawMask[idx - w + 1] +
+                rawMask[idx - 1] + rawMask[idx] + rawMask[idx + 1] +
+                rawMask[idx + w - 1] + rawMask[idx + w] + rawMask[idx + w + 1]
+              ) / 9;
+            }
+          }
+
+          const entry = { w, h, srcData: d, lumArr, maskArr };
+          paintCache.set(car.id, entry);
+          resolve(entry);
+        };
+        img.onerror = reject;
+        img.src = baseSrc;
+      });
+    }
+
+    function renderCarColorVisual(car, colorObj) {
+      const col = colorObj || getSelectedCarColor(car);
+      if (colorNameEl) {
+        colorNameEl.textContent = col.roof && col.hex !== col.roof ? `${col.name} · Dual-Tone` : col.name;
+      }
+
+      const vehicleInput = document.getElementById("sr3d-enq-vehicle");
+      if (vehicleInput && !vehicleInput.dataset.userEdited) {
+        vehicleInput.value = `${car.fullName} — ${col.name}`;
+      }
+
+      const token = ++paintReqToken;
+      if (col.isOriginal || !carPaintCanvas) {
+        if (carPaintCanvas) carPaintCanvas.hidden = true;
+        if (carImgEl) {
+          carImgEl.hidden = false;
+          if (carImgEl.getAttribute("src") !== car.src) {
+            carImgEl.classList.add("is-swapping");
+            const pre = new Image();
+            pre.onload = () => {
+              if (token !== paintReqToken) return;
+              carImgEl.src = car.src;
+              carImgEl.alt = `${car.fullName} (${col.name})`;
+              carImgEl.classList.remove("is-swapping");
+            };
+            pre.onerror = () => {
+              if (token !== paintReqToken) return;
+              carImgEl.src = car.src;
+              carImgEl.classList.remove("is-swapping");
+            };
+            pre.src = car.src;
+          } else {
+            carImgEl.alt = `${car.fullName} (${col.name})`;
+            carImgEl.classList.remove("is-swapping");
+          }
+        }
+        return;
+      }
+
+      // Compute pixel-accurate paint recolor on canvas
+      loadCarPaintCache(car)
+        .then((entry) => {
+          if (token !== paintReqToken || !carPaintCanvas) return;
+          const { w, h, srcData, lumArr, maskArr } = entry;
+          if (carPaintCanvas.width !== w || carPaintCanvas.height !== h) {
+            carPaintCanvas.width = w;
+            carPaintCanvas.height = h;
+          }
+          const ctx = carPaintCanvas.getContext("2d");
+          const outImg = ctx.createImageData(w, h);
+          const out = outImg.data;
+          const [tr, tg, tb] = hexToRgbTuple(col.hex);
+          const [th, ts, tl] = rgbToHsl(tr, tg, tb);
+          const isNeutral = ts < 0.14;
+          const baseLum = Math.max(0.12, car.paintMeta.baseLum);
+          const total = w * h;
+
+          for (let i = 0; i < total; i++) {
+            const p = i * 4;
+            const srcA = srcData[p + 3];
+            if (srcA === 0) {
+              out[p + 3] = 0;
+              continue;
+            }
+            const m = maskArr[i];
+            if (m < 0.015) {
+              out[p] = srcData[p];
+              out[p + 1] = srcData[p + 1];
+              out[p + 2] = srcData[p + 2];
+              out[p + 3] = srcA;
+              continue;
+            }
+            const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
+            const pl = lumArr[i];
+            const norm = Math.max(0.15, Math.min(2.0, pl / baseLum));
+            let nl, ns;
+            if (isNeutral) {
+              ns = ts * 0.40;
+              if (tl > 0.72) {
+                nl = Math.max(0.36, Math.min(0.97, tl * (0.65 + 0.33 * Math.pow(Math.min(1.5, norm), 0.58))));
+              } else if (tl > 0.35) {
+                nl = Math.max(0.14, Math.min(0.93, tl * (0.42 + 0.62 * Math.pow(Math.min(1.65, norm), 0.76))));
+              } else {
+                nl = Math.max(0.03, Math.min(0.85, tl * (0.28 + 0.92 * Math.pow(Math.min(2.0, norm), 1.25))));
               }
-            },
-            reject
-          );
-        });
+            } else {
+              const satCurve = Math.max(0.30, Math.min(1.12, 1.12 - Math.max(0, norm - 1.18) * 0.58));
+              ns = Math.max(0, Math.min(0.95, ts * satCurve));
+              const lumCurve = Math.pow(Math.min(1.9, norm), 0.82);
+              nl = Math.max(0.04, Math.min(0.95, tl * (0.30 + 0.72 * lumCurve)));
+              if (pl > 0.70) {
+                const sp = (pl - 0.70) / 0.25;
+                nl = Math.min(0.97, nl + sp * 0.22);
+                ns *= 1 - sp * 0.55;
+              }
+            }
+            const em = isNeutral ? Math.min(1, m * 1.18) : m;
+            const [nr, ng, nb] = hslToRgb(th, ns, nl);
+            out[p] = Math.round(r + (nr - r) * em);
+            out[p + 1] = Math.round(g + (ng - g) * em);
+            out[p + 2] = Math.round(b + (nb - b) * em);
+            out[p + 3] = srcA;
+          }
 
-      loadExterior(EXTERIOR_URL)
-        .then((extGltf) => {
-          if (disposed) return;
-          modelsLoaded = true;
-          modelsLoading = false;
-          processExteriorGLB(extGltf);
-          apply3DCustomisationUpdates();
-          // Frame complete vehicle dynamically once bounding box is known
-          if (state.viewMode === "exterior") {
-            const framing = getExteriorFraming();
-            targetFov = framing.fov;
-            controls.maxDistance = framing.maxDistance;
-            if (!state.userInteracted && !state.selectedHotspotId) {
-              camera.fov = framing.fov;
-              camera.position.copy(framing.pos);
-              controls.target.copy(framing.target);
-              camera.updateProjectionMatrix();
-              controls.update();
-            }
-          }
-          renderer.shadowMap.needsUpdate = true;
-          if (loaderEl) loaderEl.hidden = true;
-          if (assetNoteText && state.viewMode === "exterior") {
-            assetNoteText.textContent =
-              "360° Drag · Scroll to Drive · Click Headlights/Windows or Enter 3D Cabin Interior";
-          }
-          renderHotspotPins();
-          ensureCabinLoaded(() => {
-            syncCabinPlacement();
-            apply3DCustomisationUpdates();
-          }, true);
+          ctx.putImageData(outImg, 0, 0);
+          carPaintCanvas.setAttribute("aria-label", `${car.fullName} (${col.name})`);
+          carPaintCanvas.hidden = false;
+          if (carImgEl) carImgEl.hidden = true;
         })
-        .catch((err) => {
-          modelsLoading = false;
-          if (loaderEl) loaderEl.hidden = true;
-          if (errorEl) {
-            errorEl.hidden = false;
-            if (errorMsgEl) {
-              errorMsgEl.textContent = "Failed to load 3D vehicle model (" + ((err && err.message) || "network error") + ").";
-            }
+        .catch(() => {
+          if (token !== paintReqToken) return;
+          if (carPaintCanvas) carPaintCanvas.hidden = true;
+          if (carImgEl) {
+            carImgEl.hidden = false;
+            carImgEl.src = car.src;
           }
         });
+    }
+
+    function renderCarColorSwatches(car) {
+      if (!colorSwatchesEl) return;
+      const target = car || getSelectedCar();
+      const activeCol = getSelectedCarColor(target);
+      colorSwatchesEl.innerHTML = target.colors
+        .map((co) => {
+          const isAct = co.id === activeCol.id;
+          const swatchBg = co.roof && co.hex !== co.roof
+            ? `linear-gradient(135deg, ${co.roof} 0%, ${co.roof} 42%, ${co.hex} 42%, ${co.hex} 100%)`
+            : co.hex;
+          return `
+            <button
+              type="button"
+              class="sr3d-color-swatch${isAct ? " is-active" : ""}"
+              data-car-color-id="${escapeHtml(co.id)}"
+              role="radio"
+              aria-checked="${isAct ? "true" : "false"}"
+              aria-label="${escapeHtml(co.name)}${co.roof && co.hex !== co.roof ? " dual-tone" : ""}"
+              title="${escapeHtml(co.name)}${co.roof && co.hex !== co.roof ? " (Dual-Tone)" : ""}"
+            >
+              <span class="sr3d-color-dot" style="background: ${swatchBg};"></span>
+            </button>`;
+        })
+        .join("");
+
+      colorSwatchesEl.querySelectorAll("[data-car-color-id]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const cid = btn.getAttribute("data-car-color-id");
+          const chosen = target.colors.find((co) => co.id === cid);
+          if (!chosen) return;
+          state.carColors[target.id] = chosen.id;
+          try {
+            localStorage.setItem(CAR_COLORS_STORAGE_KEY, JSON.stringify(state.carColors));
+          } catch (_) { }
+          colorSwatchesEl.querySelectorAll("[data-car-color-id]").forEach((b) => {
+            const match = b.getAttribute("data-car-color-id") === chosen.id;
+            b.classList.toggle("is-active", match);
+            b.setAttribute("aria-checked", match ? "true" : "false");
+          });
+          renderCarColorVisual(target, chosen);
+        });
+      });
+    }
+
+    function applySelectedCar(carId) {
+      const next = SHOWROOM_CARS.find((c) => c.id === carId);
+      if (!next) return;
+      state.selectedCarId = next.id;
+      try {
+        localStorage.setItem(CAR_SELECTION_KEY, next.id);
+      } catch (_) { }
+
+      if (carBadgeThumb) carBadgeThumb.src = next.src;
+      if (carBadgeBrand) carBadgeBrand.textContent = next.brand;
+      if (carBadgeName) carBadgeName.textContent = next.name;
+
+      const selectedCol = getSelectedCarColor(next);
+      renderCarColorSwatches(next);
+      renderCarColorVisual(next, selectedCol);
+
+      if (pinCabin2d) {
+        pinCabin2d.style.left = next.pointers.cabin[0] + "%";
+        pinCabin2d.style.top = next.pointers.cabin[1] + "%";
+        pinCabin2d.setAttribute("aria-label", "Enter 3D Cabin Interior for " + next.fullName);
+      }
+      if (pinHeadlight2d) {
+        pinHeadlight2d.style.left = next.pointers.headlight[0] + "%";
+        pinHeadlight2d.style.top = next.pointers.headlight[1] + "%";
+      }
+      if (pinWindow2d) {
+        pinWindow2d.style.left = next.pointers.window[0] + "%";
+        pinWindow2d.style.top = next.pointers.window[1] + "%";
+      }
+
+      renderCarGrid();
+    }
+
+    // Initialize swatches and restore any saved color for the default/saved car
+    renderCarColorSwatches(activeCar);
+    if (!activeColor.isOriginal) {
+      renderCarColorVisual(activeCar, activeColor);
+    }
+
+    function renderCarGrid() {
+      if (!carGridEl) return;
+      const q = (state.carSearchQuery || "").trim().toLowerCase();
+      const brand = state.carFilterBrand || "All";
+      const list = SHOWROOM_CARS.filter((c) => {
+        if (brand !== "All" && c.brand !== brand) return false;
+        if (!q) return true;
+        return (
+          c.name.toLowerCase().includes(q) ||
+          c.brand.toLowerCase().includes(q) ||
+          c.body.toLowerCase().includes(q)
+        );
+      });
+
+      if (!list.length) {
+        carGridEl.innerHTML = `<div class="sr3d-car-empty">No cars match "${escapeHtml(state.carSearchQuery)}".</div>`;
+        return;
+      }
+
+      carGridEl.innerHTML = list
+        .map(
+          (c) => `
+          <button type="button" class="sr3d-car-card${c.id === state.selectedCarId ? " is-active" : ""}" data-car-id="${escapeHtml(c.id)}">
+            <div class="sr3d-car-card-img-wrap">
+              <img src="${escapeHtml(c.src)}" alt="${escapeHtml(c.fullName)}" loading="lazy" />
+            </div>
+            <div class="sr3d-car-card-info">
+              <span class="sr3d-car-card-brand">${escapeHtml(c.brand)}</span>
+              <span class="sr3d-car-card-name">${escapeHtml(c.name)}</span>
+              <span class="sr3d-car-card-body">${escapeHtml(c.body)}</span>
+            </div>
+          </button>`
+        )
+        .join("");
+
+      carGridEl.querySelectorAll("[data-car-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applySelectedCar(btn.getAttribute("data-car-id"));
+          closeCarPicker();
+        });
+      });
+    }
+
+    function openCarPicker() {
+      if (!carPickerBackdrop) return;
+      renderCarGrid();
+      carPickerBackdrop.hidden = false;
+      if (carPickerBtn) carPickerBtn.setAttribute("aria-expanded", "true");
+      if (carSearchInput) window.setTimeout(() => carSearchInput.focus(), 40);
+    }
+
+    function closeCarPicker() {
+      if (!carPickerBackdrop) return;
+      carPickerBackdrop.hidden = true;
+      if (carPickerBtn) carPickerBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function stepCar(dir) {
+      const idx = SHOWROOM_CARS.findIndex((c) => c.id === state.selectedCarId);
+      const nextIdx = (idx + dir + SHOWROOM_CARS.length) % SHOWROOM_CARS.length;
+      applySelectedCar(SHOWROOM_CARS[nextIdx].id);
+    }
+
+    if (carPickerBtn) carPickerBtn.addEventListener("click", () => openCarPicker());
+    if (carPickerCloseBtn) carPickerCloseBtn.addEventListener("click", () => closeCarPicker());
+    if (carPickerBackdrop) {
+      carPickerBackdrop.addEventListener("click", (e) => {
+        if (e.target === carPickerBackdrop) closeCarPicker();
+      });
+    }
+    if (carSearchInput) {
+      carSearchInput.addEventListener("input", (e) => {
+        state.carSearchQuery = e.target.value || "";
+        renderCarGrid();
+      });
+    }
+    if (carBrandsWrap) {
+      carBrandsWrap.querySelectorAll("[data-car-brand]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.carFilterBrand = btn.getAttribute("data-car-brand") || "All";
+          carBrandsWrap.querySelectorAll("[data-car-brand]").forEach((b) => b.classList.toggle("is-active", b === btn));
+          renderCarGrid();
+        });
+      });
+    }
+    if (carPrevBtn) carPrevBtn.addEventListener("click", () => stepCar(-1));
+    if (carNextBtn) carNextBtn.addEventListener("click", () => stepCar(1));
+
+    // Clicking the prominent pointer on the 2D car image navigates straight to 3D Cabin Interior
+    if (pinCabin2d) {
+      pinCabin2d.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setViewMode("interior", CABIN_VIEWS.cockpit);
+      });
+    }
+    if (pinHeadlight2d) {
+      pinHeadlight2d.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectHotspot("led-headlights");
+      });
+    }
+    if (pinWindow2d) {
+      pinWindow2d.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectHotspot("car-windows");
+      });
+    }
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && carPickerBackdrop && !carPickerBackdrop.hidden) {
+        closeCarPicker();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    function loadModels() {
+      // Exterior now uses the 2D car gallery; skip loading the 3D exterior GLB
+      // and quietly preload the genuine 3D cabin interior GLB in the background.
+      if (modelsLoaded || modelsLoading) return;
+      modelsLoaded = true;
+      modelsLoading = false;
+      if (loaderEl) loaderEl.hidden = true;
+      if (errorEl) errorEl.hidden = true;
+      if (assetNoteText && state.viewMode === "exterior") {
+        assetNoteText.textContent =
+          "Select your car top-left · Press the glowing gold pointer on the car to enter the 3D Cabin Interior";
+      }
+      renderHotspotPins();
+      ensureCabinLoaded(() => {
+        syncCabinPlacement();
+        apply3DCustomisationUpdates();
+      }, true);
     }
 
     function ensureCabinLoaded(onReady, silentBg) {
@@ -3220,11 +3969,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
     if (retryBtn) {
       retryBtn.addEventListener("click", () => {
-        if (state.viewMode === "interior" && !cabinLoaded) {
-          ensureCabinLoaded(() => setViewMode("interior", CABIN_VIEWS[state.interiorViewId] || CABIN_VIEWS.cockpit));
-        } else {
-          loadModels();
-        }
+        ensureCabinLoaded(() => setViewMode("interior", CABIN_VIEWS[state.interiorViewId] || CABIN_VIEWS.cockpit));
       });
     }
 
@@ -3253,17 +3998,23 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       if (btnExterior) btnExterior.classList.toggle("is-active", !isInterior);
       if (btnInterior) btnInterior.classList.toggle("is-active", isInterior);
       if (cabinBarEl) cabinBarEl.hidden = !isInterior;
+      if (shellEl) {
+        shellEl.classList.toggle("is-interior", isInterior);
+        shellEl.classList.toggle("is-exterior", !isInterior);
+      }
       if (btnDrive) btnDrive.disabled = isInterior;
-      if (btnElevate) btnElevate.disabled = isInterior;
+      if (btnElevate) btnElevate.disabled = !isInterior;
 
       if (isInterior) {
+        closeCarPicker();
+        if (bgVideoEl) bgVideoEl.pause();
+        if (stage2dEl) stage2dEl.setAttribute("aria-hidden", "true");
         state.autoOrbit = false;
         glbGroup.visible = false;
         if (headlightBeamGroup) headlightBeamGroup.visible = false;
         platformGroup.visible = false;
         carRoot.position.y = 0;
         carRoot.rotation.y = 0;
-        turntableGroup.rotation.y = 0;
         scene.environmentIntensity = 0.92;
         syncCabinPlacement();
 
@@ -3279,6 +4030,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
         const applyCabinCam = () => {
           syncCabinPlacement();
+          syncSize();
           const camView = customCam && customCam.camPos ? customCam : CABIN_VIEWS.cockpit;
           if (!customCam) {
             state.interiorViewId = "cockpit";
@@ -3294,22 +4046,19 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
         ensureCabinLoaded(applyCabinCam);
       } else {
-        glbGroup.visible = true;
+        if (stage2dEl) stage2dEl.removeAttribute("aria-hidden");
+        if (bgVideoEl && bgVideoEl.paused && bgVideoEl.src) {
+          const p = bgVideoEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => { });
+        }
+        glbGroup.visible = false;
         if (headlightBeamGroup) headlightBeamGroup.visible = false;
-        platformGroup.visible = true;
-        carRoot.position.y = TURNTABLE_H;
-        scene.environmentIntensity = 0.72;
-        syncCabinPlacement();
-
-        const framing = getExteriorFraming();
-        targetFov = framing.fov;
+        platformGroup.visible = false;
+        carRoot.position.y = 0;
         controls.enableZoom = false;
-        controls.minDistance = 1.65;
-        controls.maxDistance = framing.maxDistance;
-        controls.maxPolarAngle = Math.PI * 0.49;
         if (assetNoteText) {
           assetNoteText.textContent =
-            "360° Drag · Click door handle to open · Click inside cabin to enter 3D CABIN INTERIOR";
+            "Select your car top-left · Press the glowing gold pointer on the car to enter the 3D Cabin Interior";
         }
         renderHotspotPins();
         if (!customCam) {
@@ -3317,7 +4066,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           syncHotspotHighlight();
           if (customPanel) customPanel.hidden = true;
           containerEl.querySelectorAll(".sr3d-hs-pill").forEach((pill) => pill.classList.remove("is-active"));
-          moveCameraTo(framing.pos, framing.target);
         }
         updateProjectedPins(true);
       }
@@ -4292,7 +5040,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           <span class="sr3d-opt-label">SEND BUILD ENQUIRY TO RACEX STUDIO</span>
           <input type="text" id="sr3d-enq-name" class="input" placeholder="Your name" value="${escapeHtml(user ? user.name : "")}" required />
           <input type="tel" id="sr3d-enq-phone" class="input" placeholder="10-digit mobile number" maxlength="10" value="${escapeHtml(user ? user.mobile || "" : "")}" required />
-          <input type="text" id="sr3d-enq-vehicle" class="input" placeholder="Vehicle make & model (e.g. Creta / Thar)" required />
+          <input type="text" id="sr3d-enq-vehicle" class="input" placeholder="Vehicle make & model (e.g. Creta / Thar)" value="${escapeHtml(getSelectedCar().fullName + " — " + getSelectedCarColor(getSelectedCar()).name)}" required />
           <button type="submit" class="btn btn-gold-primary btn-full" id="sr3d-send-enq-btn">SEND ENQUIRY</button>
           <div id="sr3d-enq-feedback" class="sr3d-feedback" aria-live="polite"></div>
         </form>
@@ -4319,6 +5067,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
               CONFIG_STORAGE_KEY,
               JSON.stringify({
                 savedAt: new Date().toISOString(),
+                selectedCarId: state.selectedCarId,
                 selections: state.selections,
                 configuredIds: Array.from(state.configuredIds)
               })
@@ -4333,6 +5082,12 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       }
 
       const enqForm = document.getElementById("sr3d-enquiry-form");
+      const enqVehicleInput = document.getElementById("sr3d-enq-vehicle");
+      if (enqVehicleInput) {
+        enqVehicleInput.addEventListener("input", () => {
+          enqVehicleInput.dataset.userEdited = "1";
+        });
+      }
       const enqFb = document.getElementById("sr3d-enq-feedback");
       if (enqForm && store) {
         enqForm.addEventListener("submit", async (e) => {
@@ -4567,8 +5322,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       }
     }
 
-    // Keep 3D WebGL loop strictly paused until #section-dismantle is actually on/near screen
-    // so the About Us (#section-services) section above never lags from background 3D work.
     const visObs = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -4581,7 +5334,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           }
         });
       },
-      { rootMargin: "80px 0px" }
+      { rootMargin: "700px 0px" }
     );
     visObs.observe(sectionEl || containerEl);
 
@@ -4662,24 +5415,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         controls.target.lerp(scrollCamState.target, alpha);
       }
 
-      // Smooth 360° auto-show turntable rotation (spins display stand + car together;
-      // pauses cleanly when a door is open, a hotspot is selected, or inside cabin view)
       controls.autoRotate = false;
-      const anyDoorActive =
-        doorState.FL.open || doorState.FR.open ||
-        Math.abs(doorState.FL.current) > 0.02 || Math.abs(doorState.FR.current) > 0.02;
-      const shouldSpinStand =
-        state.viewMode === "exterior" &&
-        !anyDoorActive &&
-        !state.selectedHotspotId &&
-        !reducedMotion;
-      let standMoving = false;
-      if (shouldSpinStand) {
-        const dAng = dt * 0.28;
-        turntableGroup.rotation.y += dAng;
-        carRoot.rotation.y += dAng;
-        standMoving = true;
-      }
 
       // Wheel rotation during driving mode or scroll scrub
       const spin = (state.driving ? dt * 5.2 : 0) + scrollWheelVelocity;
@@ -4741,8 +5477,10 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         controls.target.z = Math.max(-1.50, Math.min(0.85, controls.target.z));
       }
 
-      updateProjectedPins(doorMoving || standMoving);
-      renderer.render(scene, camera);
+      if (state.viewMode === "interior") {
+        updateProjectedPins(doorMoving);
+        renderer.render(scene, camera);
+      }
     }
 
     // Proper full Three.js resource disposal
@@ -4754,6 +5492,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       window.removeEventListener("orientationchange", onOrientationChange);
       window.removeEventListener("racex:products-ready", onProductsReady);
       window.removeEventListener("scroll", onNativeScroll);
+      window.removeEventListener("keydown", onKeyDown);
       controls.dispose();
 
       scene.traverse((obj) => {
