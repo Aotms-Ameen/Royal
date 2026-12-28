@@ -8019,9 +8019,15 @@ body.reduced-motion .royal-mask-video {
   }
 }
 
+/* Performance: skip layout/paint for offscreen product cards on large catalogues (#/shop) */
+.product-grid > .product-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 380px;
+}
+
 /* ==========================================================================
    Luxury Animated "Proceed to Checkout" Button (.lux-checkout-btn)
-   Combines: 4-edge racing beams + SVG border chase + diagonal gold sweep +
+   Combines: 4-edge racing beams + SVG border chase + GPU gold sweep +
              subtle champagne/crimson fizzy sparks on hover (RACEX palette).
    ========================================================================== */
 .btn.btn-primary.lux-checkout-btn {
@@ -8033,8 +8039,8 @@ body.reduced-motion .royal-mask-video {
   min-height: 56px;
   padding: 15px 24px;
   margin-top: 4px;
-  background: linear-gradient(120deg, #171208 0%, #090704 52%, #1a0909 100%);
-  border: 1px solid rgba(204, 156, 45, 0.42);
+  background: linear-gradient(120deg, #1b1409 0%, #090704 52%, #210a0a 100%);
+  border: 1px solid rgba(251, 193, 49, 0.45);
   border-radius: 3px;
   color: var(--racex-gold-bright);
   font-family: var(--font-display, inherit);
@@ -8047,12 +8053,35 @@ body.reduced-motion .royal-mask-video {
   isolation: isolate;
   box-shadow:
     0 12px 30px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(251, 193, 49, 0.22);
+    0 0 18px rgba(204, 156, 45, 0.18),
+    inset 0 1px 0 rgba(251, 193, 49, 0.28);
+  animation: luxBtnGlowPulse 3s ease-in-out infinite;
   transition:
-    color 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.34s ease,
+    color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
     transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.34s ease;
+    box-shadow 0.32s ease;
+}
+
+/* Disable base .btn::before sheen so it never spills outside overflow:visible */
+.btn.btn-primary.lux-checkout-btn::before {
+  display: none;
+  content: none;
+}
+
+@keyframes luxBtnGlowPulse {
+  0%, 100% {
+    box-shadow:
+      0 12px 30px rgba(0, 0, 0, 0.55),
+      0 0 12px rgba(204, 156, 45, 0.14),
+      inset 0 1px 0 rgba(251, 193, 49, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 12px 32px rgba(0, 0, 0, 0.58),
+      0 0 24px rgba(251, 193, 49, 0.34),
+      inset 0 1px 0 rgba(255, 240, 180, 0.42);
+  }
 }
 
 .lux-btn-clip {
@@ -8064,23 +8093,26 @@ body.reduced-motion .royal-mask-video {
   z-index: 0;
 }
 
-/* Diagonal liquid metallic-gold sweep fill (hover) */
+/* GPU-composited diagonal metallic-gold sweep fill (hover) */
 .lux-btn-sweep {
   position: absolute;
-  inset: -4px;
+  top: -10%;
+  left: -18%;
+  width: 136%;
+  height: 120%;
   background: linear-gradient(
-    118deg,
+    112deg,
     var(--racex-gold-bright) 0%,
-    var(--racex-gold) 44%,
-    #e5b334 52%,
-    transparent 56%
+    var(--racex-gold) 58%,
+    #ffd966 84%,
+    #fff4c4 100%
   );
-  background-size: 260% 100%;
-  background-position: 100% 0%;
-  transition: background-position 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(-105%, 0, 0) skewX(-18deg);
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
-/* Subtle glossy light glint streak across face */
+/* Glossy light glint streak across face */
 .lux-btn-glint {
   position: absolute;
   top: -20%;
@@ -8090,18 +8122,18 @@ body.reduced-motion .royal-mask-video {
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 248, 220, 0.42) 50%,
+    rgba(255, 248, 220, 0.55) 50%,
     rgba(255, 255, 255, 0) 100%
   );
-  transform: skewX(-24deg) translateX(0);
+  transform: skewX(-24deg) translate3d(0, 0, 0);
   opacity: 0;
-  animation: luxGlintIdle 4.4s ease-in-out infinite;
+  animation: luxGlintIdle 3.2s ease-in-out infinite;
 }
 
 @keyframes luxGlintIdle {
-  0%, 72% { transform: skewX(-24deg) translateX(0); opacity: 0; }
-  78% { opacity: 0.75; }
-  92%, 100% { transform: skewX(-24deg) translateX(520%); opacity: 0; }
+  0%, 58% { transform: skewX(-24deg) translate3d(0, 0, 0); opacity: 0; }
+  66% { opacity: 0.85; }
+  88%, 100% { transform: skewX(-24deg) translate3d(520%, 0, 0); opacity: 0; }
 }
 
 /* 4-edge traveling laser border beams (gold + racing red accent) */
@@ -8114,53 +8146,53 @@ body.reduced-motion .royal-mask-video {
   top: 0;
   left: 0;
   width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent 0%, var(--racex-gold-bright) 72%, #fff3c4 100%);
-  animation: luxBeamTop 2.2s linear infinite;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 0%, var(--racex-gold-bright) 68%, #fff6d2 100%);
+  animation: luxBeamTop 2s linear infinite;
 }
 
 .lux-beam-right {
   top: 0;
   right: 0;
-  width: 2px;
+  width: 2.5px;
   height: 100%;
-  background: linear-gradient(180deg, transparent 0%, var(--racex-red-bright) 70%, var(--racex-gold-bright) 100%);
-  animation: luxBeamRight 2.2s linear -1.1s infinite;
+  background: linear-gradient(180deg, transparent 0%, var(--racex-red-bright) 65%, var(--racex-gold-bright) 100%);
+  animation: luxBeamRight 2s linear -1s infinite;
 }
 
 .lux-beam-bottom {
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 2px;
-  background: linear-gradient(270deg, transparent 0%, var(--racex-gold-bright) 72%, #fff3c4 100%);
-  animation: luxBeamBottom 2.2s linear infinite;
+  height: 2.5px;
+  background: linear-gradient(270deg, transparent 0%, var(--racex-gold-bright) 68%, #fff6d2 100%);
+  animation: luxBeamBottom 2s linear infinite;
 }
 
 .lux-beam-left {
   top: 0;
   left: 0;
-  width: 2px;
+  width: 2.5px;
   height: 100%;
-  background: linear-gradient(0deg, transparent 0%, var(--racex-red-bright) 70%, var(--racex-gold-bright) 100%);
-  animation: luxBeamLeft 2.2s linear -1.1s infinite;
+  background: linear-gradient(0deg, transparent 0%, var(--racex-red-bright) 65%, var(--racex-gold-bright) 100%);
+  animation: luxBeamLeft 2s linear -1s infinite;
 }
 
 @keyframes luxBeamTop {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
 }
 @keyframes luxBeamRight {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100%); }
+  0% { transform: translate3d(0, -100%, 0); }
+  100% { transform: translate3d(0, 100%, 0); }
 }
 @keyframes luxBeamBottom {
-  0% { transform: translateX(100%); }
-  100% { transform: translateX(-100%); }
+  0% { transform: translate3d(100%, 0, 0); }
+  100% { transform: translate3d(-100%, 0, 0); }
 }
 @keyframes luxBeamLeft {
-  0% { transform: translateY(100%); }
-  100% { transform: translateY(-100%); }
+  0% { transform: translate3d(0, 100%, 0); }
+  100% { transform: translate3d(0, -100%, 0); }
 }
 
 /* SVG perimeter chasing border trace */
@@ -8175,19 +8207,19 @@ body.reduced-motion .royal-mask-video {
 }
 
 .lux-svg-track {
-  stroke: rgba(251, 193, 49, 0.16);
+  stroke: rgba(251, 193, 49, 0.22);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 
 .lux-svg-chase {
-  stroke: #fff4c8;
-  stroke-width: 1.6;
-  stroke-dasharray: 22 78;
-  stroke-dashoffset: 22;
+  stroke: #fff6d0;
+  stroke-width: 2;
+  stroke-dasharray: 24 76;
+  stroke-dashoffset: 24;
   opacity: 0;
   vector-effect: non-scaling-stroke;
-  transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
 
 /* Fizzy gold & crimson micro-sparks radiating outward on hover */
@@ -8206,18 +8238,18 @@ body.reduced-motion .royal-mask-video {
   border-radius: 999px;
   opacity: 0;
   background: var(--racex-gold-bright);
-  box-shadow: 0 0 8px rgba(251, 193, 49, 0.85);
+  box-shadow: 0 0 9px rgba(251, 193, 49, 0.9);
 }
 
 .lux-btn-sparks i:nth-child(3n) {
-  background: #fff2be;
+  background: #fff4c6;
   width: 4px;
   height: 4px;
 }
 
 .lux-btn-sparks i:nth-child(4n) {
   background: var(--racex-red-bright);
-  box-shadow: 0 0 8px rgba(247, 17, 18, 0.85);
+  box-shadow: 0 0 9px rgba(247, 17, 18, 0.9);
 }
 
 .lux-btn-sparks i:nth-child(1)  { top: 0;    left: 10%; --sx: -14px; --sy: -24px; --sd: 0s; }
@@ -8235,14 +8267,14 @@ body.reduced-motion .royal-mask-video {
 
 @keyframes luxSparkFizz {
   0% {
-    transform: translate3d(0, 0, 0) scale(0.4);
+    transform: translate3d(0, 0, 0) scale(0.45);
     opacity: 0;
   }
   20% {
-    opacity: 0.95;
+    opacity: 1;
   }
   100% {
-    transform: translate3d(var(--sx), var(--sy), 0) scale(1.1);
+    transform: translate3d(var(--sx), var(--sy), 0) scale(1.15);
     opacity: 0;
   }
 }
@@ -8258,7 +8290,7 @@ body.reduced-motion .royal-mask-video {
 }
 
 .lux-btn-arrow {
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Hover & Focus-Visible State */
@@ -8266,27 +8298,28 @@ body.reduced-motion .royal-mask-video {
 .btn.btn-primary.lux-checkout-btn:focus-visible {
   color: #0b0905;
   border-color: var(--racex-gold-bright);
+  animation: none;
   box-shadow:
-    0 16px 36px rgba(204, 156, 45, 0.36),
-    0 0 22px rgba(251, 193, 49, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    0 16px 36px rgba(204, 156, 45, 0.42),
+    0 0 26px rgba(251, 193, 49, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
   outline: none;
 }
 
 .btn.btn-primary.lux-checkout-btn:hover .lux-btn-sweep,
 .btn.btn-primary.lux-checkout-btn:focus-visible .lux-btn-sweep {
-  background-position: 0% 0%;
+  transform: translate3d(0%, 0, 0) skewX(-18deg);
 }
 
 .btn.btn-primary.lux-checkout-btn:hover .lux-svg-chase,
 .btn.btn-primary.lux-checkout-btn:focus-visible .lux-svg-chase {
-  stroke-dashoffset: -78;
+  stroke-dashoffset: -76;
   opacity: 1;
 }
 
 .btn.btn-primary.lux-checkout-btn:hover .lux-btn-arrow,
 .btn.btn-primary.lux-checkout-btn:focus-visible .lux-btn-arrow {
-  transform: translateX(5px);
+  transform: translate3d(6px, 0, 0);
 }
 
 .btn.btn-primary.lux-checkout-btn:hover .lux-btn-sparks i,
@@ -8305,13 +8338,22 @@ body.reduced-motion .royal-mask-video {
   transform: scale(0.985);
 }
 
+/* Keep the gold sweep & arrow glide tasteful even if OS prefers-reduced-motion is enabled */
 @media (prefers-reduced-motion: reduce) {
+  .btn.btn-primary.lux-checkout-btn {
+    animation: none;
+  }
   .lux-btn-beam,
   .lux-btn-glint,
   .lux-btn-sparks {
     display: none;
   }
+  .lux-btn-sweep {
+    transition: transform 0.25s ease;
+  }
   .lux-svg-chase {
-    transition: none;
+    transition: opacity 0.2s ease;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
   }
 }

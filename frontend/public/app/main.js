@@ -267,7 +267,7 @@
     const fileLabel = fallbackName || (src ? src.split("/").pop() : "IMAGE");
     return `
       <div class="media-slot ${cls}">
-        <img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" ${lazy ? 'loading="lazy"' : ""}
+        <img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" decoding="async" ${lazy ? 'loading="lazy"' : ""}
              onerror="this.parentElement.classList.add('is-missing')" />
         <div class="media-fallback">
           <span class="media-fallback-tag">IMAGE PENDING</span>
@@ -592,7 +592,7 @@
   }
 
   // ---- Preloader & Frame Streaming ----
-  function loadSingleFrame(kind, index) {
+  async function loadSingleFrame(kind, index, shouldDecode = true) {
     return new Promise((resolve) => {
       if (kind === "hero" && framePool.heroLoaded[index]) return resolve();
       if (kind === "dismantle" && framePool.dismantleLoaded[index]) return resolve();
@@ -614,7 +614,7 @@
           resolve();
         };
 
-        if (typeof img.decode === "function") {
+        if (shouldDecode && typeof img.decode === "function") {
           img.decode().then(markReady).catch(markReady);
         } else {
           markReady();
@@ -626,10 +626,11 @@
     });
   }
 
-  async function runQueuedLoads(tasks, concurrency = 6) {
+  async function runQueuedLoads(tasks, concurrency = 4, shouldContinue = null) {
     let cursor = 0;
     async function worker() {
       while (cursor < tasks.length) {
+        if (shouldContinue && !shouldContinue()) return;
         const current = cursor++;
         await tasks[current]();
       }
@@ -654,7 +655,7 @@
       const tasks = [];
       for (let i = 0; i < batchCount; i++) {
         tasks.push(async () => {
-          await loadSingleFrame("hero", i);
+          await loadSingleFrame("hero", i, true);
           done++;
           const pct = Math.round((done / batchCount) * 100);
           if (preloaderBar) preloaderBar.style.transform = `scaleX(${pct / 100})`;
@@ -669,12 +670,13 @@
       preloaderEl.classList.add("is-hidden");
       const firstBatch = [];
       for (let i = 0; i < batchCount; i++) {
-        firstBatch.push(() => loadSingleFrame("hero", i));
+        firstBatch.push(() => loadSingleFrame("hero", i, true));
       }
-      await runQueuedLoads(firstBatch, 6);
+      await runQueuedLoads(firstBatch, 4, () => currentRoute === "home");
     }
 
-    // Stream remaining hero frames and dismantle frames evenly so intermediate angles, clip seams & explosion scrub immediately
+    // Stream remaining hero frames gently ONLY while on Home
+    // (skip unused legacy dismantle frames — #section-dismantle now uses the 3D Showroom).
     const totalHero = CFG.frames.hero.count;
     const seenHero = new Set();
     for (let i = 0; i < batchCount; i++) seenHero.add(i);
@@ -682,7 +684,7 @@
     const queueHero = (idx) => {
       if (idx >= 0 && idx < totalHero && !seenHero.has(idx)) {
         seenHero.add(idx);
-        restHero.push(() => loadSingleFrame("hero", idx));
+        restHero.push(() => loadSingleFrame("hero", idx, false));
       }
     };
     if (Array.isArray(CFG.frames.hero.clips)) {
@@ -700,23 +702,11 @@
       for (let i = batchCount; i < totalHero; i += stride) queueHero(i);
     });
 
-    const totalDis = CFG.frames.dismantle.count;
-    const seenDis = new Set();
-    const dismantleTasks = [];
-    const queueDis = (idx) => {
-      if (idx >= 0 && idx < totalDis && !seenDis.has(idx)) {
-        seenDis.add(idx);
-        dismantleTasks.push(() => loadSingleFrame("dismantle", idx));
-      }
-    };
-    // Ensure frame 0 (first frame) and progressive intermediate strides load first so animation never jumps straight to the end
-    queueDis(0);
-    [8, 4, 2, 1].forEach((stride) => {
-      for (let i = 0; i < totalDis; i += stride) queueDis(i);
-    });
-    queueDis(totalDis - 1);
-
-    await Promise.all([runQueuedLoads(restHero, 6), runQueuedLoads(dismantleTasks, 4)]);
+    await runQueuedLoads(restHero, 2, () => currentRoute === "home");
+    if (currentRoute !== "home") {
+      // Allow resuming gracefully if the user returns to Home later
+      framePool.streamingStarted = false;
+    }
   }
 
   function findNearestLoadedImage(kind, targetIndex) {
