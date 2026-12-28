@@ -193,7 +193,6 @@ export function renderIndexShell() {
         </div>
         <div class="footer-links-col">
           <span class="mono-label orange">STUDIO</span>
-          <a href="#/services" data-scroll-target="services" data-cursor="VIEW">Services</a>
           <a href="#/visit" data-scroll-target="visit" data-cursor="VIEW">Visit</a>
         </div>
         <div class="footer-links-col">

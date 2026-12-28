@@ -4567,6 +4567,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       }
     }
 
+    // Keep 3D WebGL loop strictly paused until #section-dismantle is actually on/near screen
+    // so the About Us (#section-services) section above never lags from background 3D work.
     const visObs = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -4579,7 +4581,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           }
         });
       },
-      { rootMargin: "700px 0px" }
+      { rootMargin: "80px 0px" }
     );
     visObs.observe(sectionEl || containerEl);
 

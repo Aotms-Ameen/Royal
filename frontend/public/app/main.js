@@ -59,7 +59,7 @@
 
   const landedOnHome = (() => {
     const p = (window.location.hash || "#/").replace(/^#/, "") || "/";
-    return p === "/" || p === "/services" || p === "/pricing" || p === "/general-products" || p === "/about" || p === "/visit";
+    return p === "/" || p === "/services" || p === "/general-products" || p === "/about" || p === "/visit";
   })();
 
   let currentRoute = "";
@@ -2129,54 +2129,7 @@
         </div>
       </section>
 
-      <!-- SECTION 6 — PRICING -->
-      <section id="section-pricing" class="pricing-section section-pad" aria-label="Pricing Guide">
-        <div class="container">
-          <div class="section-header">
-            <span class="mono-label orange">PRICING</span>
-            <h2 class="display-store reveal-headline">
-              <span class="line-mask"><span class="line-inner"><span class="accent-word">Honest</span> prices, starting points</span></span>
-            </h2>
-          </div>
-
-          <div class="pricing-table-wrap">
-            <table class="pricing-table">
-              <thead>
-                <tr>
-                  <th scope="col" class="col-num">No.</th>
-                  <th scope="col">Service</th>
-                  <th scope="col" class="col-price">Hatchback / Sedan</th>
-                  <th scope="col" class="col-price">SUV / Pickup</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${CFG.pricing
-        .map((row, idx) => {
-          const pillCls = (val) => {
-            const low = String(val || "").toLowerCase();
-            if (low === "on enquiry") return "gloss-pill is-enquiry";
-            if (low === "not applicable") return "gloss-pill is-na";
-            return "gloss-pill";
-          };
-          return `
-                  <tr>
-                    <td class="col-num">${String(idx + 1).padStart(2, "0")}</td>
-                    <td class="col-service">${escapeHtml(row.service)}</td>
-                    <td class="price-cell col-price" data-label="Hatchback / Sedan"><span class="${pillCls(row.hatchSedan)}">${escapeHtml(row.hatchSedan)}</span></td>
-                    <td class="price-cell col-price" data-label="SUV / Pickup"><span class="${pillCls(row.suvPickup)}">${escapeHtml(row.suvPickup)}</span></td>
-                  </tr>
-                `;
-        })
-        .join("")}
-              </tbody>
-            </table>
-          </div>
-
-          <p class="mono-label pricing-footnote">FINAL PRICE DEPENDS ON VEHICLE MODEL AND OPTIONS</p>
-        </div>
-      </section>
-
-      <!-- SECTION 6B — GENERAL PRODUCTS (Pricing Theme) -->
+      <!-- SECTION 6 — GENERAL PRODUCTS (Pricing Theme) -->
       <section id="section-general-products" class="pricing-section general-products-section section-pad" aria-label="General Products">
         <div class="container">
           <div class="section-header">
@@ -2348,15 +2301,6 @@
                   <label for="enq-vehicle" class="field-label">Vehicle make and model</label>
                   <input id="enq-vehicle" name="vehicle" type="text" class="input" placeholder="e.g. Mahindra Thar ROXX / Hyundai Creta" required />
                   <span class="field-error" id="err-enq-vehicle" aria-live="polite"></span>
-                </div>
-
-                <div class="field">
-                  <label for="enq-service" class="field-label">Service needed</label>
-                  <select id="enq-service" name="service" class="select">
-                    ${CFG.services
-        .map((s) => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.num + " — " + s.name)}</option>`)
-        .join("")}
-                  </select>
                 </div>
 
                 <div class="field">
@@ -2565,13 +2509,10 @@
       }
     }
 
-    // 3. Enquiry buttons -> scroll + preselect service
+    // 3. Enquiry buttons -> scroll to enquiry form
     document.querySelectorAll(".btn-enquire-service").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const srv = btn.getAttribute("data-service");
-        const select = document.getElementById("enq-service");
-        if (select && srv) select.value = srv;
         const target = document.getElementById("enquiry-form");
         if (target) {
           scrollToWithNavOffset(target);
@@ -2589,7 +2530,6 @@
         const nameEl = document.getElementById("enq-name");
         const phoneEl = document.getElementById("enq-phone");
         const vehEl = document.getElementById("enq-vehicle");
-        const srvEl = document.getElementById("enq-service");
         const msgEl = document.getElementById("enq-msg");
         const fbEl = document.getElementById("enq-feedback");
         const submitBtn = enqForm.querySelector('button[type="submit"]');
@@ -2640,7 +2580,7 @@
             name: nameEl.value.trim(),
             phone: "+91 " + cleanPhone,
             vehicle: vehEl.value.trim(),
-            service: srvEl.value,
+            service: "General Enquiry",
             ...(msgEl.value.trim() ? { requirement: msgEl.value.trim() } : {}),
             source: window.location.hash || "#/"
           });
@@ -2649,13 +2589,12 @@
             "Hi ROYAL ACCESSORIES,\n" +
             "Name: " + nameEl.value.trim() + "\n" +
             "Phone: +91 " + cleanPhone + "\n" +
-            "Vehicle: " + vehEl.value.trim() + "\n" +
-            "Service: " + srvEl.value +
+            "Vehicle: " + vehEl.value.trim() +
             (msgEl.value.trim() ? "\nNotes: " + msgEl.value.trim() : "");
 
           const url = whatsappUrl(waText);
           window.open(url, "_blank", "noopener,noreferrer");
-          fbEl.innerHTML = `<div class="inline-banner is-ok">ENQUIRY SAVED (REF ${escapeHtml(saved && saved.id ? saved.id.slice(0, 8).toUpperCase() : "OK")}) — WHATSAPP OPENED FOR ${escapeHtml(srvEl.value.toUpperCase())}.</div>`;
+          fbEl.innerHTML = `<div class="inline-banner is-ok">ENQUIRY SAVED (REF ${escapeHtml(saved && saved.id ? saved.id.slice(0, 8).toUpperCase() : "OK")}) — WHATSAPP OPENED.</div>`;
           enqForm.reset();
         } catch (err) {
           fbEl.innerHTML = `<div class="inline-banner is-error">${escapeHtml((err && err.message) || "COULD NOT SUBMIT ENQUIRY. PLEASE TRY AGAIN.")}</div>`;
@@ -3493,40 +3432,64 @@
   function setupServicesAccordion(accordionEl) {
     const slides = Array.from(accordionEl.querySelectorAll(".service-slide"));
     let hoverTimer = null;
+    let videoStartTimer = null;
     let widthRaf = null;
+    let lastTotalW = 0;
+    let lastInnerW = 0;
     let sectionVisible = false;
     let activeIndex = Math.max(0, slides.findIndex((s) => s.classList.contains("is-open")));
 
+    function releaseVideo(video) {
+      if (!video) return;
+      if (!video.paused) video.pause();
+      if (video.getAttribute("src")) {
+        video.removeAttribute("src");
+        video.load();
+      }
+    }
+
     // Only play the SINGLE active open slide's video when #section-services is on screen.
-    // All 7 closed videos stay paused so mobile & desktop stay silky 60fps with zero lag!
-    function syncPanelVideos() {
+    // Release inactive video decoders so at most 1 decoded HD video occupies GPU memory at a time.
+    // Defer loading slightly so the CSS expand transition stays silky 60fps.
+    function syncPanelVideos(immediate = false) {
+      clearTimeout(videoStartTimer);
       slides.forEach((slide, i) => {
-        const video = slide.querySelector("video");
-        if (!video) return;
-        const shouldPlay = sectionVisible && i === activeIndex && !reducedMotionQuery.matches;
-        if (shouldPlay) {
-          const dataSrc = video.getAttribute("data-src");
-          if (dataSrc && video.getAttribute("src") !== dataSrc) {
-            video.setAttribute("src", dataSrc);
-            video.preload = "auto";
-            video.load();
-          }
-          video.muted = true;
-          video.playsInline = true;
-          const p = video.play();
-          if (p && typeof p.catch === "function") p.catch(() => { });
-        } else {
-          if (!video.paused) video.pause();
+        if (!sectionVisible || i !== activeIndex || reducedMotionQuery.matches) {
+          releaseVideo(slide.querySelector("video"));
         }
       });
+
+      if (!sectionVisible || reducedMotionQuery.matches) return;
+      const activeSlide = slides[activeIndex];
+      const video = activeSlide ? activeSlide.querySelector("video") : null;
+      if (!video) return;
+
+      const startActiveVideo = () => {
+        if (!sectionVisible || activeSlide !== slides[activeIndex] || reducedMotionQuery.matches) return;
+        const dataSrc = video.getAttribute("data-src");
+        if (dataSrc && video.getAttribute("src") !== dataSrc) {
+          video.setAttribute("src", dataSrc);
+          video.preload = "metadata";
+          video.load();
+        }
+        video.muted = true;
+        video.playsInline = true;
+        const p = video.play();
+        if (p && typeof p.catch === "function") p.catch(() => { });
+      };
+
+      if (immediate) startActiveVideo();
+      else videoStartTimer = window.setTimeout(startActiveVideo, 200);
     }
 
     const visObs =
       "IntersectionObserver" in window
         ? new IntersectionObserver(
             (entries) => {
-              sectionVisible = entries.some((entry) => entry.isIntersecting);
-              syncPanelVideos();
+              const nowVisible = entries.some((entry) => entry.isIntersecting);
+              if (nowVisible === sectionVisible) return;
+              sectionVisible = nowVisible;
+              syncPanelVideos(true);
             },
             { threshold: 0.05 }
           )
@@ -3534,12 +3497,12 @@
     if (visObs) visObs.observe(accordionEl);
     else {
       sectionVisible = true;
-      syncPanelVideos();
+      syncPanelVideos(true);
     }
 
     preloadServiceImages();
 
-    // Decode all visible service images immediately so transitions stay GPU-ready
+    // Decode all visible service images immediately so poster fallbacks stay GPU-ready
     slides.forEach((slide) => {
       const img = slide.querySelector(".service-slide-media img");
       if (!img) return;
@@ -3551,15 +3514,23 @@
       else img.addEventListener("load", decodeLoaded, { once: true });
     });
 
-    // Lock expanded desktop image width so flex transitions never re-rasterize pixels per frame
+    // Lock expanded desktop image width only when container/viewport width actually changes
     function syncOpenPanelWidth() {
       widthRaf = null;
-      if (window.innerWidth < 768) {
-        accordionEl.style.removeProperty("--service-open-w");
+      const vw = window.innerWidth;
+      if (vw < 768) {
+        if (lastTotalW !== -1) {
+          accordionEl.style.removeProperty("--service-open-w");
+          lastTotalW = -1;
+          lastInnerW = vw;
+        }
         return;
       }
-      const totalW = accordionEl.clientWidth || window.innerWidth;
-      const closedW = Math.max(68, window.innerWidth * 0.07);
+      const totalW = accordionEl.clientWidth || vw;
+      if (totalW === lastTotalW && vw === lastInnerW) return;
+      lastTotalW = totalW;
+      lastInnerW = vw;
+      const closedW = Math.max(68, vw * 0.07);
       const openW = Math.max(480, Math.round(totalW - (slides.length - 1) * closedW));
       accordionEl.style.setProperty("--service-open-w", openW + "px");
     }
@@ -3582,15 +3553,13 @@
 
     serviceCleanupFn = () => {
       clearTimeout(hoverTimer);
+      clearTimeout(videoStartTimer);
       if (widthRaf !== null) {
         cancelAnimationFrame(widthRaf);
         widthRaf = null;
       }
       if (visObs) visObs.disconnect();
-      slides.forEach((slide) => {
-        const v = slide.querySelector("video");
-        if (v && !v.paused) v.pause();
-      });
+      slides.forEach((slide) => releaseVideo(slide.querySelector("video")));
       if (resizeObs) resizeObs.disconnect();
       else window.removeEventListener("resize", scheduleWidthSync);
     };
@@ -3606,7 +3575,7 @@
         slide.classList.toggle("is-open", active);
         slide.setAttribute("aria-expanded", active ? "true" : "false");
       });
-      syncPanelVideos();
+      syncPanelVideos(false);
     }
 
     accordionEl._openSlide = openSlide;
@@ -3616,7 +3585,7 @@
         if (window.innerWidth < 768) return;
         if (Date.now() < Number(accordionEl.dataset.hoverLockUntil || 0)) return;
         clearTimeout(hoverTimer);
-        hoverTimer = window.setTimeout(() => openSlide(idx), 70);
+        hoverTimer = window.setTimeout(() => openSlide(idx), 110);
       });
 
       slide.addEventListener("mouseleave", () => {
@@ -3713,7 +3682,7 @@
       // 1. Unified Hero Scroll-Scrubbed Canvas (live GPU metallic gold flames even when stationary!)
       if (heroWrapper && heroCanvas) {
         const heroRect = heroWrapper.getBoundingClientRect();
-        const heroNear = forceRedraw || (heroRect.bottom > -120 && heroRect.top < vh + 120);
+        const heroNear = forceRedraw || (heroRect.bottom > 0 && heroRect.top < vh);
         if (heroNear) {
           const heroStageH = heroStage ? heroStage.offsetHeight : vh;
           const denom = Math.max(1, heroWrapper.offsetHeight - heroStageH);
@@ -3993,7 +3962,30 @@
           </div>
         </div>
         ${showCheckoutBtn
-        ? `<a href="#/checkout" class="btn btn-primary btn-full btn-go-checkout">Proceed to Checkout</a>`
+        ? `<a href="#/checkout" class="btn btn-primary btn-full btn-go-checkout lux-checkout-btn" data-cursor="CHECKOUT">
+             <span class="lux-btn-clip" aria-hidden="true">
+               <span class="lux-btn-sweep"></span>
+               <span class="lux-btn-beam lux-beam-top"></span>
+               <span class="lux-btn-beam lux-beam-right"></span>
+               <span class="lux-btn-beam lux-beam-bottom"></span>
+               <span class="lux-btn-beam lux-beam-left"></span>
+               <span class="lux-btn-glint"></span>
+             </span>
+             <svg class="lux-btn-svg" viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true">
+               <rect x="1" y="1" width="318" height="54" rx="3" ry="3" pathLength="100" class="lux-svg-track"></rect>
+               <rect x="1" y="1" width="318" height="54" rx="3" ry="3" pathLength="100" class="lux-svg-chase"></rect>
+             </svg>
+             <span class="lux-btn-sparks" aria-hidden="true">
+               <i></i><i></i><i></i><i></i><i></i><i></i>
+               <i></i><i></i><i></i><i></i><i></i><i></i>
+             </span>
+             <span class="lux-btn-content">
+               <span class="lux-btn-label">Proceed to Checkout</span>
+               <svg class="lux-btn-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                 <path d="M2.5 8H13M13 8L8.5 3.5M13 8L8.5 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+               </svg>
+             </span>
+           </a>`
         : ""
       }
       </div>
@@ -4171,11 +4163,23 @@
   }
 
   // ---- Store Route Views ----
-  const shopFilterState = { search: "", category: "All", sort: "featured", make: "", model: "" };
+  const shopFilterState = { search: "", category: "All", sort: "featured", make: "", model: "", frameSize: "", frameType: "" };
   const shopReturnState = { visitedShop: false, scrollY: 0, restorePending: false };
+
+  function normalizeFilterText(s) {
+    return String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/(\d+)\s*(?:"|″|”|-?\s*inch(?:es)?\b|-?\s*in\b)/g, "$1 inch")
+      .replace(/[→]/g, " to ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
 
   function isProductVehicleSpecific(prod) {
     if (!prod) return false;
+    if (Array.isArray(prod.vehicleMake) && prod.vehicleMake.length > 0) return true;
     const cat = String(prod.category || "").toLowerCase();
     const text = `${prod.name || ""} ${prod.compatibility || ""}`.toLowerCase();
     if (/frame|seat cover/i.test(cat)) return true;
@@ -4186,13 +4190,98 @@
 
   function productMatchesVehicle(prod, makeName, modelName) {
     if (!makeName && !modelName) return true;
-    if (!isProductVehicleSpecific(prod)) return true; // Keep universal products accessible
-    const hay = `${prod.name || ""} ${prod.compatibility || ""} ${prod.summary || ""} ${prod.description || ""}`.toLowerCase();
-    if (modelName) {
-      return hay.includes(modelName.toLowerCase());
+
+    // Structured exact matching for Android Frames (prevents false positives & cross-brand misses)
+    if (Array.isArray(prod.vehicleMake) && prod.vehicleMake.length > 0) {
+      const targetMake = normalizeFilterText(makeName);
+      if (targetMake) {
+        const makeHit = prod.vehicleMake.some((mk) => normalizeFilterText(mk) === targetMake);
+        if (!makeHit) return false;
+      }
+      if (modelName) {
+        const targetModel = normalizeFilterText(modelName);
+        const models = Array.isArray(prod.vehicleModels) ? prod.vehicleModels : [];
+        return models.some((m) => normalizeFilterText(m) === targetModel);
+      }
+      return true;
     }
-    const cleanMake = makeName.toLowerCase().replace("maruti suzuki", "suzuki");
-    return hay.includes(makeName.toLowerCase()) || hay.includes(cleanMake);
+
+    if (!isProductVehicleSpecific(prod)) return true; // Keep universal products accessible outside Android Frames
+    const hay = normalizeFilterText(`${prod.name || ""} ${prod.compatibility || ""} ${prod.summary || ""} ${prod.description || ""}`);
+    if (modelName) {
+      const nm = normalizeFilterText(modelName);
+      const compactHay = hay.replace(/\s+/g, "");
+      const compactModel = nm.replace(/\s+/g, "");
+      return hay.includes(nm) || compactHay.includes(compactModel);
+    }
+    const cleanMake = normalizeFilterText(makeName.replace(/maruti\s+suzuki/i, "suzuki"));
+    return hay.includes(normalizeFilterText(makeName)) || hay.includes(cleanMake);
+  }
+
+  function productMatchesFrameFilters(prod, frameSize, frameType) {
+    if (!frameSize && !frameType) return true;
+    if (String(prod.category || "").toLowerCase() !== "android frames") return false;
+    if (frameSize) {
+      if (frameSize === "Converter") {
+        if (prod.frameType !== "Size Converter") return false;
+      } else if (String(prod.screenSize || "") !== frameSize) {
+        return false;
+      }
+    }
+    if (frameType && String(prod.frameType || "") !== frameType) {
+      return false;
+    }
+    return true;
+  }
+
+  function productMatchesSearch(prod, rawQuery) {
+    const q = normalizeFilterText(rawQuery);
+    if (!q) return true;
+    const rawHay = [
+      prod.name,
+      prod.category,
+      prod.summary,
+      prod.description,
+      prod.compatibility,
+      prod.brand,
+      prod.partNo,
+      prod.screenSize,
+      prod.frameType,
+      prod.yearRange,
+      prod.searchKeywords,
+      ...(Array.isArray(prod.vehicleMake) ? prod.vehicleMake : []),
+      ...(Array.isArray(prod.vehicleModels) ? prod.vehicleModels : []),
+      ...(Array.isArray(prod.specs) ? prod.specs : []),
+      ...(Array.isArray(prod.variants) ? prod.variants : [])
+    ].filter(Boolean).join(" ");
+    const normHay = normalizeFilterText(rawHay);
+    const tokens = q.split(" ").filter(Boolean);
+    const hayWords = new Set(normHay.split(" ").filter(Boolean));
+    const compactHay = normHay.replace(/\s+/g, "");
+
+    return tokens.every((tok) => {
+      if (hayWords.has(tok)) return true;
+      // Short tokens (<=2 chars like "c3", "n", "mg", "sx") require exact word boundary or hyphenless model match
+      if (tok.length <= 2) return false;
+      if (normHay.includes(tok)) return true;
+      if (tok.length >= 4 && compactHay.includes(tok)) return true;
+      return false;
+    });
+  }
+
+  function getAndroidFrameMakeModelMap(products) {
+    const map = new Map();
+    for (const p of products || []) {
+      if (String(p.category || "").toLowerCase() !== "android frames") continue;
+      const makes = Array.isArray(p.vehicleMake) ? p.vehicleMake : [];
+      const models = Array.isArray(p.vehicleModels) ? p.vehicleModels : [];
+      for (const mk of makes) {
+        if (!map.has(mk)) map.set(mk, new Set());
+        const set = map.get(mk);
+        for (const mdl of models) set.add(mdl);
+      }
+    }
+    return map;
   }
 
   function renderShopPage() {
@@ -4203,14 +4292,22 @@
       const meta = resolveCategoryMeta(initialCategory);
       shopFilterState.category = meta ? meta.category || meta.label : initialCategory.trim();
       shopFilterState.search = "";
+      if (shopFilterState.category !== "Android Frames") {
+        shopFilterState.frameSize = "";
+        shopFilterState.frameType = "";
+      }
     } else if (initialQuery !== null) {
       shopFilterState.search = initialQuery;
       shopFilterState.category = "All";
+      shopFilterState.frameSize = "";
+      shopFilterState.frameType = "";
     } else if (!shopReturnState.restorePending) {
       shopFilterState.search = "";
       shopFilterState.category = "All";
       shopFilterState.make = "";
       shopFilterState.model = "";
+      shopFilterState.frameSize = "";
+      shopFilterState.frameType = "";
     }
 
     const allMakes = (CFG.navigation && CFG.navigation.seatCoverMakes) || [];
@@ -4232,8 +4329,8 @@
 
           <div class="shop-controls">
             <div class="shop-search-wrap">
-              <label for="shop-search" class="sr-only">Search products by name or category</label>
-              <input id="shop-search" type="search" class="input" placeholder="Search LED bulbs, projectors, Android systems, speakers, films..." value="${escapeHtml(shopFilterState.search)}" />
+              <label for="shop-search" class="sr-only">Search products by name, car model, part number or category</label>
+              <input id="shop-search" type="search" class="input" placeholder="Search model, part no, 9&quot;/10&quot; frame, CANBUS, LED bulbs, speakers..." value="${escapeHtml(shopFilterState.search)}" />
             </div>
 
             <div id="shop-chips" class="shop-chips" role="group" aria-label="Filter by category"></div>
@@ -4250,6 +4347,24 @@
                 <select id="shop-vehicle-model" class="select" ${shopFilterState.make ? "" : "disabled"}>
                   <option value="">All Models</option>
                 </select>
+                <label for="shop-frame-size" class="sr-only">Filter Android Frames by screen size</label>
+                <select id="shop-frame-size" class="select" ${shopFilterState.category === "Android Frames" ? "" : "hidden"}>
+                  <option value="">All Sizes</option>
+                  <option value="9&quot;" ${shopFilterState.frameSize === '9"' ? "selected" : ""}>9" Frame</option>
+                  <option value="10&quot;" ${shopFilterState.frameSize === '10"' ? "selected" : ""}>10" Frame</option>
+                  <option value="Sony 8000/8100" ${shopFilterState.frameSize === "Sony 8000/8100" ? "selected" : ""}>Sony 8000 / 8100</option>
+                  <option value="Converter" ${shopFilterState.frameSize === "Converter" ? "selected" : ""}>Size Converters</option>
+                  <option value="OEM Fit" ${shopFilterState.frameSize === "OEM Fit" ? "selected" : ""}>OEM Fit</option>
+                </select>
+                <label for="shop-frame-type" class="sr-only">Filter Android Frames by type</label>
+                <select id="shop-frame-type" class="select" ${shopFilterState.category === "Android Frames" ? "" : "hidden"}>
+                  <option value="">All Types</option>
+                  <option value="Standard Fascia + Harness" ${shopFilterState.frameType === "Standard Fascia + Harness" ? "selected" : ""}>Fascia + Harness</option>
+                  <option value="With CANBUS Decoder" ${shopFilterState.frameType === "With CANBUS Decoder" ? "selected" : ""}>With CANBUS</option>
+                  <option value="Sony 8000 / 8100 Frame" ${shopFilterState.frameType === "Sony 8000 / 8100 Frame" ? "selected" : ""}>Sony 8000/8100</option>
+                  <option value="Frame Only" ${shopFilterState.frameType === "Frame Only" ? "selected" : ""}>Frame Only</option>
+                  <option value="Size Converter" ${shopFilterState.frameType === "Size Converter" ? "selected" : ""}>Converter</option>
+                </select>
                 <label for="shop-sort" class="sr-only">Sort products</label>
                 <select id="shop-sort" class="select">
                   <option value="featured" ${shopFilterState.sort === "featured" ? "selected" : ""}>Featured</option>
@@ -4258,11 +4373,6 @@
                 </select>
               </div>
             </div>
-          </div>
-
-          <div id="shop-infinite-wrap" class="shop-infinite-menu-wrap" hidden>
-            <span class="shop-infinite-menu-hint">Drag to spin &middot; Click active tile to view</span>
-            <div id="shop-infinite-mount" style="width:100%;height:100%;"></div>
           </div>
 
           <div id="shop-grid-mount">
@@ -4276,26 +4386,84 @@
     const chipsWrap = document.getElementById("shop-chips");
     const makeSelect = document.getElementById("shop-vehicle-make");
     const modelSelect = document.getElementById("shop-vehicle-model");
+    const frameSizeSelect = document.getElementById("shop-frame-size");
+    const frameTypeSelect = document.getElementById("shop-frame-type");
     const sortSelect = document.getElementById("shop-sort");
     const countEl = document.getElementById("shop-result-count");
     const gridMount = document.getElementById("shop-grid-mount");
 
+    function populateMakeSelect() {
+      if (!makeSelect) return;
+      const isFrames = shopFilterState.category === "Android Frames";
+      if (isFrames) {
+        const frameMap = getAndroidFrameMakeModelMap(STORE.getProducts());
+        const makesList = Array.from(frameMap.keys()).sort((a, b) => {
+          if (a === "Universal") return 1;
+          if (b === "Universal") return -1;
+          return a.localeCompare(b);
+        });
+        if (shopFilterState.make && !makesList.includes(shopFilterState.make)) {
+          shopFilterState.make = "";
+          shopFilterState.model = "";
+        }
+        makeSelect.innerHTML = `<option value="">All Android Frame Makes</option>` +
+          makesList.map((name) => `<option value="${escapeHtml(name)}" ${shopFilterState.make === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("");
+      } else {
+        const names = allMakes.map((m) => m.name);
+        if (shopFilterState.make && !names.includes(shopFilterState.make)) {
+          shopFilterState.make = "";
+          shopFilterState.model = "";
+        }
+        makeSelect.innerHTML = `<option value="">All Vehicles (Universal + Specific)</option>` +
+          allMakes.map((m) => `<option value="${escapeHtml(m.name)}" ${shopFilterState.make === m.name ? "selected" : ""}>${escapeHtml(m.name)}</option>`).join("");
+      }
+    }
+
     function populateModelSelect() {
       if (!modelSelect) return;
-      const mk = allMakes.find((m) => m.name === shopFilterState.make);
-      if (!mk) {
+      const isFrames = shopFilterState.category === "Android Frames";
+      if (!shopFilterState.make) {
         shopFilterState.model = "";
         modelSelect.innerHTML = `<option value="">All Models</option>`;
         modelSelect.disabled = true;
         return;
       }
-      const models = (mk.models || []).map((m) => (typeof m === "string" ? m : m.modelName)).filter(Boolean);
+      let models = [];
+      if (isFrames) {
+        const frameMap = getAndroidFrameMakeModelMap(STORE.getProducts());
+        const set = frameMap.get(shopFilterState.make);
+        models = set ? Array.from(set).sort((a, b) => a.localeCompare(b)) : [];
+      } else {
+        const mk = allMakes.find((m) => m.name === shopFilterState.make);
+        models = mk ? (mk.models || []).map((m) => (typeof m === "string" ? m : m.modelName)).filter(Boolean) : [];
+      }
+      if (models.length === 0) {
+        shopFilterState.model = "";
+        modelSelect.innerHTML = `<option value="">All ${escapeHtml(shopFilterState.make)}</option>`;
+        modelSelect.disabled = true;
+        return;
+      }
       if (!models.includes(shopFilterState.model)) shopFilterState.model = "";
       modelSelect.disabled = false;
-      modelSelect.innerHTML = `<option value="">All ${escapeHtml(mk.name)} Models</option>` +
+      modelSelect.innerHTML = `<option value="">All ${escapeHtml(shopFilterState.make)} Models</option>` +
         models.map((mdl) => `<option value="${escapeHtml(mdl)}" ${shopFilterState.model === mdl ? "selected" : ""}>${escapeHtml(mdl)}</option>`).join("");
     }
-    populateModelSelect();
+
+    function syncFrameFilterVisibility() {
+      const isFrames = shopFilterState.category === "Android Frames";
+      if (frameSizeSelect) {
+        frameSizeSelect.hidden = !isFrames;
+        frameSizeSelect.value = isFrames ? shopFilterState.frameSize : "";
+      }
+      if (frameTypeSelect) {
+        frameTypeSelect.hidden = !isFrames;
+        frameTypeSelect.value = isFrames ? shopFilterState.frameType : "";
+      }
+      populateMakeSelect();
+      populateModelSelect();
+    }
+
+    syncFrameFilterVisibility();
 
     if (makeSelect) {
       makeSelect.addEventListener("change", () => {
@@ -4308,6 +4476,18 @@
     if (modelSelect) {
       modelSelect.addEventListener("change", () => {
         shopFilterState.model = modelSelect.value;
+        updateGrid();
+      });
+    }
+    if (frameSizeSelect) {
+      frameSizeSelect.addEventListener("change", () => {
+        shopFilterState.frameSize = frameSizeSelect.value;
+        updateGrid();
+      });
+    }
+    if (frameTypeSelect) {
+      frameTypeSelect.addEventListener("change", () => {
+        shopFilterState.frameType = frameTypeSelect.value;
         updateGrid();
       });
     }
@@ -4337,7 +4517,12 @@
       chipsWrap.querySelectorAll(".chip-btn").forEach((chip) => {
         chip.addEventListener("click", () => {
           shopFilterState.category = chip.getAttribute("data-cat");
+          if (shopFilterState.category !== "Android Frames") {
+            shopFilterState.frameSize = "";
+            shopFilterState.frameType = "";
+          }
           chipsWrap.querySelectorAll(".chip-btn").forEach((c) => c.classList.toggle("is-active", c === chip));
+          syncFrameFilterVisibility();
           updateGrid();
         });
       });
@@ -4378,84 +4563,16 @@
       }
     }
 
-    const shopInfiniteWrap = document.getElementById("shop-infinite-wrap");
-    const shopInfiniteMount = document.getElementById("shop-infinite-mount");
-    let disposeInfiniteMenu = null;
-
-    function syncShopInfiniteMenu(products) {
-      const q = shopFilterState.search.trim();
-      const showSphere =
-        shopFilterState.category === "All" &&
-        !q &&
-        !shopFilterState.make &&
-        !shopFilterState.model &&
-        Array.isArray(products) &&
-        products.length > 0 &&
-        window.ROYAL_THREE &&
-        typeof window.ROYAL_THREE.mountInfiniteMenu === "function";
-
-      if (!showSphere) {
-        if (disposeInfiniteMenu) {
-          disposeInfiniteMenu();
-          disposeInfiniteMenu = null;
-        }
-        if (shopInfiniteWrap) shopInfiniteWrap.hidden = true;
-        if (shopInfiniteMount) shopInfiniteMount.innerHTML = "";
-        return;
-      }
-
-      if (shopInfiniteWrap) shopInfiniteWrap.hidden = false;
-      if (disposeInfiniteMenu) return; // already mounted for "All"
-
-      // Deduplicate by image so every sphere tile shows a crisp distinct product photo
-      const seenImgs = new Set();
-      const sphereItems = [];
-      for (const p of products) {
-        const img = p.image || (p.images && p.images[0]) || "";
-        if (!img || seenImgs.has(img)) continue;
-        seenImgs.add(img);
-        sphereItems.push({
-          image: img,
-          title: String(p.name || "").replace(/^RACEX\s+/i, ""),
-          description: `${STORE.formatINR(p.pricePaise)} · ${p.category || "Accessory"}`,
-          link: `#/product/${p.slug || p.id}`
-        });
-      }
-
-      if (sphereItems.length > 0 && shopInfiniteMount) {
-        disposeInfiniteMenu = window.ROYAL_THREE.mountInfiniteMenu(shopInfiniteMount, sphereItems, {
-          count: 160,
-          tileSize: 0.63,
-          roundness: 0.2,
-          zoom: 1.65,
-          pullBack: 1,
-          stretch: 0.6,
-          inertia: 0.6,
-          autoplay: 3,
-          grayscale: true,
-          dim: 0.5,
-          intro: true,
-          accentColor: "#fbc131"
-        });
-      }
-    }
-
     function updateGrid() {
       syncShopCategoryVideoBg();
       const products = STORE.getProducts();
-      syncShopInfiniteMenu(products);
-      const q = shopFilterState.search.trim().toLowerCase();
+      const q = shopFilterState.search.trim();
       let list = products.filter((p) => {
         const matchCat = shopFilterState.category === "All" || productMatchesCategory(p, shopFilterState.category);
-        const matchQuery =
-          !q ||
-          p.name.toLowerCase().includes(q) ||
-          (p.category && p.category.toLowerCase().includes(q)) ||
-          (p.summary && p.summary.toLowerCase().includes(q)) ||
-          (p.compatibility && p.compatibility.toLowerCase().includes(q)) ||
-          p.brand.toLowerCase().includes(q);
+        const matchQuery = !q || productMatchesSearch(p, q);
         const matchVehicle = productMatchesVehicle(p, shopFilterState.make, shopFilterState.model);
-        return matchCat && matchQuery && matchVehicle;
+        const matchFrame = shopFilterState.category !== "Android Frames" || productMatchesFrameFilters(p, shopFilterState.frameSize, shopFilterState.frameType);
+        return matchCat && matchQuery && matchVehicle && matchFrame;
       });
 
       if (shopFilterState.sort === "price-asc") {
@@ -4488,6 +4605,10 @@
           resetBtn.addEventListener("click", () => {
             shopFilterState.category = "All";
             shopFilterState.search = "";
+            shopFilterState.make = "";
+            shopFilterState.model = "";
+            shopFilterState.frameSize = "";
+            shopFilterState.frameType = "";
             if (searchInput) searchInput.value = "";
             window.location.hash = "#/shop";
           });
@@ -4518,6 +4639,7 @@
 
     function hydrateShop() {
       renderCategoryChips();
+      syncFrameFilterVisibility();
       updateGrid();
     }
 
@@ -4834,10 +4956,6 @@
       audioEnq.addEventListener("click", (e) => {
         e.preventDefault();
         window.location.hash = "#/visit";
-        window.setTimeout(() => {
-          const select = document.getElementById("enq-service");
-          if (select) select.value = "Premium Car Audio";
-        }, 120);
       });
     }
 
@@ -7901,7 +8019,6 @@
 
     const homeSectionAlias = {
       services: "section-services",
-      pricing: "section-pricing",
       "general-products": "section-general-products",
       about: "section-services",
       visit: "section-visit"
@@ -8986,7 +9103,6 @@
     const targetKey = link.getAttribute("data-scroll-target");
     const idMap = {
       services: "section-services",
-      pricing: "section-pricing",
       "general-products": "section-general-products",
       about: "section-services",
       visit: "section-visit",

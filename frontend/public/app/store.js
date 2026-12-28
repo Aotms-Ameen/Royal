@@ -97,6 +97,14 @@
       images: resolvedImages,
       image: resolvedImages[0] || "",
       isAudio: /audio|stereo|speaker|tech/i.test(category + " " + (dto.name || "")),
+      vehicleMake: Array.isArray(dto.vehicleMake) ? dto.vehicleMake : [],
+      vehicleModels: Array.isArray(dto.vehicleModels) ? dto.vehicleModels : [],
+      screenSize: dto.screenSize || "",
+      frameType: dto.frameType || "",
+      hasCanbus: Boolean(dto.hasCanbus),
+      partNo: dto.partNo || "",
+      yearRange: dto.yearRange || "",
+      searchKeywords: dto.searchKeywords || "",
       createdAt: dto.createdAt || null,
       updatedAt: dto.updatedAt || null
     };
