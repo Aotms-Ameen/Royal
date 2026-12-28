@@ -17,7 +17,8 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
-    "db:sync-catalogue": "tsx prisma/sync-catalogue.ts"
+    "db:sync-catalogue": "tsx prisma/sync-catalogue.ts",
+    "db:migrate-cloudinary": "tsx prisma/migrate-images-to-cloudinary.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",

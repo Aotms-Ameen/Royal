@@ -59,7 +59,14 @@
 
   const landedOnHome = (() => {
     const p = (window.location.hash || "#/").replace(/^#/, "") || "/";
-    return p === "/" || p === "/services" || p === "/general-products" || p === "/about" || p === "/visit";
+    return (
+      p === "/" ||
+      p === "/services" ||
+      p === "/general-products" ||
+      p === "/interior-seat-covers" ||
+      p === "/about" ||
+      p === "/visit"
+    );
   })();
 
   let currentRoute = "";
@@ -73,6 +80,18 @@
   let preloaderFinished = false;
   let lastFocusBeforeDrawer = null;
   let pendingHeroFinalJump = false;
+  let pendingShowroomHotspot = null;
+
+  function openShowroomHotspot(hotspotId) {
+    const section = document.getElementById("section-dismantle");
+    if (section) scrollToWithNavOffset(section);
+    if (showroom3dInstance && typeof showroom3dInstance.selectHotspot === "function") {
+      pendingShowroomHotspot = null;
+      showroom3dInstance.selectHotspot(hotspotId);
+    } else {
+      pendingShowroomHotspot = hotspotId;
+    }
+  }
 
   // Navigation history stack with per-entry scroll position snapshot
   const navHistoryStack = [];
@@ -2490,6 +2509,11 @@
         if (!homeEffectsActive || !document.getElementById("showroom-3d-mount")) return;
         if (window.RACEX_SHOWROOM_3D && !showroom3dInstance) {
           showroom3dInstance = window.RACEX_SHOWROOM_3D.mount(showroomMount);
+          if (pendingShowroomHotspot && showroom3dInstance && typeof showroom3dInstance.selectHotspot === "function") {
+            const targetHs = pendingShowroomHotspot;
+            pendingShowroomHotspot = null;
+            window.requestAnimationFrame(() => showroom3dInstance && showroom3dInstance.selectHotspot(targetHs));
+          }
         }
       };
       if (window.RACEX_SHOWROOM_3D) {
@@ -8010,6 +8034,7 @@
     const homeSectionAlias = {
       services: "section-services",
       "general-products": "section-general-products",
+      "interior-seat-covers": "section-dismantle",
       about: "section-services",
       visit: "section-visit"
     };
@@ -8027,6 +8052,8 @@
       if (restoreEntry && typeof restoreEntry.scrollY === "number") {
         const y = restoreEntry.scrollY;
         window.requestAnimationFrame(() => window.scrollTo(0, y));
+      } else if (parts[0] === "interior-seat-covers") {
+        window.requestAnimationFrame(() => openShowroomHotspot("seat-covers"));
       } else if (parts[0] && homeSectionAlias[parts[0]]) {
         const targetEl = document.getElementById(homeSectionAlias[parts[0]]);
         if (targetEl) {
@@ -8057,6 +8084,8 @@
       if (restoreEntry && typeof restoreEntry.scrollY === "number") {
         const y = restoreEntry.scrollY;
         window.requestAnimationFrame(() => window.scrollTo(0, y));
+      } else if (parts[0] === "interior-seat-covers") {
+        window.requestAnimationFrame(() => openShowroomHotspot("seat-covers"));
       } else if (parts[0] && homeSectionAlias[parts[0]]) {
         const targetEl = document.getElementById(homeSectionAlias[parts[0]]);
         if (targetEl) {
@@ -8113,6 +8142,7 @@
     const seatsTrigger = document.getElementById("mega-trigger-seats");
     const servicesLink = document.querySelector('.nav-link[data-scroll-target="services"]');
     const generalLink = document.querySelector('.nav-link[data-scroll-target="general-products"]');
+    const interiorSeatsLink = document.querySelector('.nav-link[data-scroll-target="seat-covers-interior"]');
     const allProductsLink = document.querySelector('.nav-link[href="#/shop"]');
     const aboutLink = document.querySelector('.nav-link[href="#/about"]');
     if (shopTrigger) shopTrigger.classList.toggle("is-active", path.startsWith("/shop") || path.startsWith("/product"));
@@ -8120,6 +8150,7 @@
     if (seatsTrigger) seatsTrigger.classList.toggle("is-active", path.startsWith("/seat-covers"));
     if (servicesLink) servicesLink.classList.toggle("is-active", path === "/services");
     if (generalLink) generalLink.classList.toggle("is-active", path === "/general-products");
+    if (interiorSeatsLink) interiorSeatsLink.classList.toggle("is-active", path === "/interior-seat-covers");
     if (aboutLink) aboutLink.classList.toggle("is-active", path === "/about");
   }
 
@@ -9094,10 +9125,21 @@
     const idMap = {
       services: "section-services",
       "general-products": "section-general-products",
+      "seat-covers-interior": "section-dismantle",
       about: "section-services",
       visit: "section-visit",
       "enquiry-form": "enquiry-form"
     };
+    if (targetKey === "seat-covers-interior") {
+      if (currentRoute === "home") {
+        e.preventDefault();
+        closeMobileMenu();
+        openShowroomHotspot("seat-covers");
+        return;
+      }
+      pendingShowroomHotspot = "seat-covers";
+      return;
+    }
     const targetId = idMap[targetKey];
     if (currentRoute === "home" && targetId) {
       e.preventDefault();

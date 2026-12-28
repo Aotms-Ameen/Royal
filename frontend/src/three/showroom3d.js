@@ -854,25 +854,29 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         <div class="sr3d-stage-2d" id="sr3d-stage-2d" aria-label="2D Car Showroom">
           <div class="sr3d-stage-2d-bg" aria-hidden="true"></div>
 
-          <button type="button" class="sr3d-wall-screen" id="sr3d-wall-screen" aria-label="Backside showroom video wall — click for next video" title="Click to play next showroom video">
-            <span class="sr3d-wall-halo" aria-hidden="true"></span>
-            <span class="sr3d-wall-bezel">
-              <video
-                id="sr3d-bg-video"
-                class="sr3d-bg-video"
-                autoplay
-                muted
-                playsinline
-                preload="auto"
-              ></video>
-            </span>
-            <span class="sr3d-wall-caption" aria-hidden="true">
-              <span class="sr3d-wall-cap-kicker">NOW PLAYING</span>
-              <span class="sr3d-wall-cap-sep"></span>
-              <span class="sr3d-wall-cap-label" id="sr3d-wall-cap-label">ANDROID SYSTEMS</span>
-              <span class="sr3d-wall-cap-count" id="sr3d-wall-cap-count">01 / 10</span>
-            </span>
-          </button>
+          <div class="sr3d-wall-mount" id="sr3d-wall-mount" aria-label="Wall-mounted showroom video display">
+            <div class="sr3d-wall-shadow" id="sr3d-wall-shadow" aria-hidden="true"></div>
+            <div class="sr3d-wall-depth" id="sr3d-wall-depth" aria-hidden="true"></div>
+            <div class="sr3d-wall-screen" id="sr3d-wall-screen">
+              <div class="sr3d-wall-bezel" id="sr3d-wall-bezel">
+                <video
+                  id="sr3d-bg-video"
+                  class="sr3d-bg-video"
+                  autoplay
+                  muted
+                  playsinline
+                  preload="auto"
+                ></video>
+                <span class="sr3d-wall-glass" aria-hidden="true"></span>
+              </div>
+              <div class="sr3d-wall-caption" aria-hidden="true">
+                <span class="sr3d-wall-cap-kicker">NOW PLAYING</span>
+                <span class="sr3d-wall-cap-sep"></span>
+                <span class="sr3d-wall-cap-label" id="sr3d-wall-cap-label">ANDROID SYSTEMS</span>
+                <span class="sr3d-wall-cap-count" id="sr3d-wall-cap-count">01 / 10</span>
+              </div>
+            </div>
+          </div>
 
           <button type="button" class="sr3d-car-nav sr3d-car-nav-prev" id="sr3d-car-prev" aria-label="Previous car" title="Previous car">&#8249;</button>
           <button type="button" class="sr3d-car-nav sr3d-car-nav-next" id="sr3d-car-next" aria-label="Next car" title="Next car">&#8250;</button>
@@ -934,12 +938,20 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
               <span class="sr3d-pin-tag">02 · Ceramic Film</span>
             </button>
           </div>
-          <div class="sr3d-color-bar" id="sr3d-color-bar" role="region" aria-label="Exterior factory paint colors">
-            <div class="sr3d-color-meta">
-              <span class="sr3d-color-kicker">FACTORY PAINT</span>
-              <span class="sr3d-color-name" id="sr3d-color-name">${escapeHtml(activeColor.name)}</span>
-            </div>
-            <div class="sr3d-color-swatches" id="sr3d-color-swatches" role="radiogroup" aria-label="Car paint swatches"></div>
+          <div class="sr3d-floor-ring" aria-hidden="true"></div>
+          <div class="sr3d-floor-brand" aria-hidden="true">
+            <img
+              src="/assets/logo/racex-logo.png?v=20261218q"
+              alt=""
+              class="sr3d-floor-logo"
+              draggable="false"
+            />
+            <img
+              src="/assets/logo/racex-logo.png?v=20261218q"
+              alt=""
+              class="sr3d-floor-logo-reflection"
+              draggable="false"
+            />
           </div>
         </div>
 
@@ -985,6 +997,13 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
             </span>
             <span class="sr3d-car-badge-cta">SELECT CAR &#9662;</span>
           </button>
+          <div class="sr3d-color-bar" id="sr3d-color-bar" role="region" aria-label="Exterior factory paint colors">
+            <div class="sr3d-color-meta">
+              <span class="sr3d-color-kicker">FACTORY PAINT</span>
+              <span class="sr3d-color-name" id="sr3d-color-name">${escapeHtml(activeColor.name)}</span>
+            </div>
+            <div class="sr3d-color-swatches" id="sr3d-color-swatches" role="radiogroup" aria-label="Car paint swatches"></div>
+          </div>
         </div>
 
         <div class="sr3d-top-controls" role="toolbar" aria-label="Showroom camera and mode controls">
@@ -1090,7 +1109,10 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
     const shellEl = document.getElementById("sr3d-shell");
     const stage2dEl = document.getElementById("sr3d-stage-2d");
-    const wallScreenBtn = document.getElementById("sr3d-wall-screen");
+    const wallMountEl = document.getElementById("sr3d-wall-mount");
+    const wallScreenEl = document.getElementById("sr3d-wall-screen");
+    const wallDepthEl = document.getElementById("sr3d-wall-depth");
+    const wallShadowEl = document.getElementById("sr3d-wall-shadow");
     const bgVideoEl = document.getElementById("sr3d-bg-video");
     const wallCapLabel = document.getElementById("sr3d-wall-cap-label");
     const wallCapCount = document.getElementById("sr3d-wall-cap-count");
@@ -1751,7 +1773,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       platformGroup.add(posterGroup);
     }
 
-    // Big Mounted LED Cinema Video Wall on the OPPOSITE side concrete wall (+X)
+    // Big Mounted LED Display physically projected onto the right-hand concrete wall
+    // of garage-backdrop.webp (1920x1080) using an exact 2D projective homography -> CSS matrix3d().
     // Cycles sequentially through all unique product & service video clips from /assets/videos/
     let cleanupVideoWall = null;
     if (bgVideoEl) {
@@ -1760,6 +1783,145 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       bgVideoEl.muted = true;
       bgVideoEl.defaultMuted = true;
       bgVideoEl.playsInline = true;
+
+      // Measured perspective geometry of garage-backdrop.webp (1920x1080)
+      const BG_W = 1920;
+      const BG_H = 1080;
+      const VP_X = 934.59;
+      const VP_Y = 562.96;
+      const CORNER_X = 1620;
+      const DEFAULT_X1 = 1646;
+      const DEFAULT_X2 = 1894;
+      const TOP_AT_CORNER = 428; // just below horizontal concrete seam (y=415)
+      const BOT_AT_CORNER = 616; // aligned with car upper body & window area
+      const SCREEN_LOG_W = 540;
+      const SCREEN_LOG_H = 356;
+      const DEPTH_LOG_W = 18;
+      const DEPTH_LOG_H = 356;
+
+      const projectRay = (yAtCorner, x) =>
+        VP_Y + ((yAtCorner - VP_Y) / (CORNER_X - VP_X)) * (x - VP_X);
+
+      // Solve 8x8 linear system (Gaussian elimination with partial pivoting) for exact homography
+      const computeMatrix3d = (srcW, srcH, dst) => {
+        const src = [
+          [0, 0],
+          [srcW, 0],
+          [srcW, srcH],
+          [0, srcH]
+        ];
+        const A = [];
+        const b = [];
+        for (let i = 0; i < 4; i++) {
+          const sx = src[i][0];
+          const sy = src[i][1];
+          const dx = dst[i][0];
+          const dy = dst[i][1];
+          A.push([sx, sy, 1, 0, 0, 0, -dx * sx, -dx * sy]);
+          b.push(dx);
+          A.push([0, 0, 0, sx, sy, 1, -dy * sx, -dy * sy]);
+          b.push(dy);
+        }
+        const n = 8;
+        for (let col = 0; col < n; col++) {
+          let pivot = col;
+          for (let row = col + 1; row < n; row++) {
+            if (Math.abs(A[row][col]) > Math.abs(A[pivot][col])) pivot = row;
+          }
+          if (Math.abs(A[pivot][col]) < 1e-10) return "";
+          if (pivot !== col) {
+            const tmpA = A[col]; A[col] = A[pivot]; A[pivot] = tmpA;
+            const tmpB = b[col]; b[col] = b[pivot]; b[pivot] = tmpB;
+          }
+          for (let row = col + 1; row < n; row++) {
+            const factor = A[row][col] / A[col][col];
+            for (let k = col; k < n; k++) A[row][k] -= factor * A[col][k];
+            b[row] -= factor * b[col];
+          }
+        }
+        const h = new Array(n).fill(0);
+        for (let row = n - 1; row >= 0; row--) {
+          let sum = b[row];
+          for (let k = row + 1; k < n; k++) sum -= A[row][k] * h[k];
+          h[row] = sum / A[row][row];
+        }
+        return (
+          `matrix3d(` +
+          `${h[0]},${h[3]},0,${h[6]},` +
+          `${h[1]},${h[4]},0,${h[7]},` +
+          `0,0,1,0,` +
+          `${h[2]},${h[5]},0,1)`
+        );
+      };
+
+      const syncWallDisplayProjection = () => {
+        if (!stage2dEl || !wallMountEl || !wallScreenEl) return;
+        const stageW = stage2dEl.clientWidth || window.innerWidth;
+        const stageH = stage2dEl.clientHeight || window.innerHeight;
+        if (stageW < 10 || stageH < 10) return;
+
+        // Compute rendered background-size: cover rectangle of garage-backdrop.webp
+        const scale = Math.max(stageW / BG_W, stageH / BG_H);
+        const renderW = BG_W * scale;
+        const renderH = BG_H * scale;
+        const bgX = (stageW - renderW) * 0.5;
+        const bgY = (stageH - renderH) * 0.5;
+        const toStage = (ix, iy) => [bgX + ix * scale, bgY + iy * scale];
+
+        const visMaxX = (stageW - bgX) / scale;
+        const padImg = Math.max(10, 14 / scale);
+        const maxX2 = Math.min(DEFAULT_X2, visMaxX - padImg);
+        const wallVisible = stageW >= 768 && maxX2 - CORNER_X >= 115;
+
+        if (!wallVisible) {
+          wallMountEl.classList.remove("is-wall-mounted");
+          wallMountEl.classList.add("is-stacked");
+          wallScreenEl.style.transform = "";
+          wallScreenEl.style.width = "";
+          wallScreenEl.style.height = "";
+          if (wallDepthEl) wallDepthEl.style.transform = "";
+          if (wallShadowEl) wallShadowEl.style.transform = "";
+          return;
+        }
+
+        wallMountEl.classList.add("is-wall-mounted");
+        wallMountEl.classList.remove("is-stacked");
+
+        const x2 = maxX2;
+        const x1 = Math.max(CORNER_X + 18, Math.min(DEFAULT_X1, x2 - 140));
+        const tl = toStage(x1, projectRay(TOP_AT_CORNER, x1));
+        const tr = toStage(x2, projectRay(TOP_AT_CORNER, x2));
+        const br = toStage(x2, projectRay(BOT_AT_CORNER, x2));
+        const bl = toStage(x1, projectRay(BOT_AT_CORNER, x1));
+
+        // Physical left side face thickness (extrudes slightly out from wall toward camera)
+        const depthDx = Math.max(7, 10.5);
+        const dx1 = x1 - depthDx;
+        const dtl = toStage(dx1, projectRay(TOP_AT_CORNER + 1.5, dx1));
+        const dbl = toStage(dx1, projectRay(BOT_AT_CORNER - 1.5, dx1));
+
+        // Directional wall contact shadow (cast slightly down/right from overhead LED ceiling lights)
+        const shTl = toStage(x1 - 5, projectRay(TOP_AT_CORNER + 6, x1 - 5));
+        const shTr = toStage(x2 + 12, projectRay(TOP_AT_CORNER + 8, x2 + 12));
+        const shBr = toStage(x2 + 14, projectRay(BOT_AT_CORNER + 20, x2 + 14));
+        const shBl = toStage(x1 - 7, projectRay(BOT_AT_CORNER + 16, x1 - 7));
+
+        wallScreenEl.style.width = `${SCREEN_LOG_W}px`;
+        wallScreenEl.style.height = `${SCREEN_LOG_H}px`;
+        wallScreenEl.style.transform = computeMatrix3d(SCREEN_LOG_W, SCREEN_LOG_H, [tl, tr, br, bl]);
+
+        if (wallDepthEl) {
+          wallDepthEl.style.width = `${DEPTH_LOG_W}px`;
+          wallDepthEl.style.height = `${DEPTH_LOG_H}px`;
+          wallDepthEl.style.transform = computeMatrix3d(DEPTH_LOG_W, DEPTH_LOG_H, [dtl, tl, bl, dbl]);
+        }
+
+        if (wallShadowEl) {
+          wallShadowEl.style.width = `${SCREEN_LOG_W}px`;
+          wallShadowEl.style.height = `${SCREEN_LOG_H}px`;
+          wallShadowEl.style.transform = computeMatrix3d(SCREEN_LOG_W, SCREEN_LOG_H, [shTl, shTr, shBr, shBl]);
+        }
+      };
 
       const updateWallCaption = (idx) => {
         const item = SHOWROOM_VIDEO_PLAYLIST[idx];
@@ -1782,10 +1944,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       const onWallError = () => {
         if (!wallDisposed) window.setTimeout(() => playWallTrack(wallIdx + 1), 600);
       };
-      const onWallClick = (e) => {
-        e.stopPropagation();
-        playWallTrack(wallIdx + 1);
-      };
       const resumeWallGesture = () => {
         if (!wallDisposed && state.viewMode === "exterior" && bgVideoEl.paused) {
           const p = bgVideoEl.play();
@@ -1793,17 +1951,24 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         }
       };
 
+      const wallResizeObs = stage2dEl ? new ResizeObserver(syncWallDisplayProjection) : null;
+      if (wallResizeObs && stage2dEl) wallResizeObs.observe(stage2dEl);
+      window.addEventListener("resize", syncWallDisplayProjection);
+      window.addEventListener("orientationchange", syncWallDisplayProjection);
+      syncWallDisplayProjection();
+
       bgVideoEl.addEventListener("ended", onWallEnded);
       bgVideoEl.addEventListener("error", onWallError);
-      if (wallScreenBtn) wallScreenBtn.addEventListener("click", onWallClick);
       if (stage2dEl) stage2dEl.addEventListener("pointerdown", resumeWallGesture);
       playWallTrack(0);
 
       cleanupVideoWall = () => {
         wallDisposed = true;
+        if (wallResizeObs) wallResizeObs.disconnect();
+        window.removeEventListener("resize", syncWallDisplayProjection);
+        window.removeEventListener("orientationchange", syncWallDisplayProjection);
         bgVideoEl.removeEventListener("ended", onWallEnded);
         bgVideoEl.removeEventListener("error", onWallError);
-        if (wallScreenBtn) wallScreenBtn.removeEventListener("click", onWallClick);
         if (stage2dEl) stage2dEl.removeEventListener("pointerdown", resumeWallGesture);
         bgVideoEl.pause();
         bgVideoEl.removeAttribute("src");
@@ -4786,7 +4951,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       if (androidHeroVideo) {
         androidHeroVideo.muted = true;
         const p = androidHeroVideo.play();
-        if (p && typeof p.catch === "function") p.catch(() => {});
+        if (p && typeof p.catch === "function") p.catch(() => { });
       }
 
       const commitSelection = (rerender = true) => {

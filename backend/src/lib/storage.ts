@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { env } from "../config/env";
+import { cloudinaryEnabled, env, supabaseStorageEnabled } from "../config/env";
+import { cloudinaryThumbUrl, deleteFromCloudinary, uploadToCloudinary } from "./cloudinary";
 import { ApiError } from "./errors";
 import { logger } from "./logger";
 import { storageBucket, supabaseAdmin } from "./supabase";
@@ -25,7 +26,8 @@ function folderFor(folder: string): string {
   const now = new Date();
   const year = now.getUTCFullYear();
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
-  const prefix = env.SUPABASE_STORAGE_PREFIX.replace(/^\/+|\/+$/g, "");
+  const rawPrefix = cloudinaryEnabled ? env.CLOUDINARY_FOLDER : env.SUPABASE_STORAGE_PREFIX;
+  const prefix = rawPrefix.replace(/^\/+|\/+$/g, "");
   const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "").replace(/^\/+|\/+$/g, "");
 
   return [prefix, safeFolder, String(year), month].filter(Boolean).join("/");
@@ -96,6 +98,20 @@ export async function optimizeAndStore(
     .webp({ quality: env.UPLOAD_QUALITY, effort: 4 })
     .toBuffer({ resolveWithObject: true });
 
+  if (cloudinaryEnabled) {
+    // Store one optimised WebP per image; Cloudinary generates thumbnails on the fly.
+    const mainUpload = await uploadToCloudinary(main.data, { publicId: base });
+    return {
+      path: mainUpload.publicId,
+      url: mainUpload.url,
+      thumbPath: mainUpload.publicId,
+      thumbUrl: cloudinaryThumbUrl(mainUpload.url, THUMB_EDGE, THUMB_QUALITY),
+      width: mainUpload.width || main.info.width,
+      height: mainUpload.height || main.info.height,
+      bytes: mainUpload.bytes || main.info.size,
+    };
+  }
+
   const thumb = await sharp(input)
     .rotate()
     .resize({ width: THUMB_EDGE, height: THUMB_EDGE, fit: "inside", withoutEnlargement: true })
@@ -140,6 +156,16 @@ export function publicUrl(objectKey: string): string {
 }
 
 export async function removeStoredImage(objectKey: string): Promise<void> {
+  if (cloudinaryEnabled && !objectKey.endsWith(".webp")) {
+    await deleteFromCloudinary(objectKey);
+    return;
+  }
+
+  if (!supabaseStorageEnabled) {
+    logger.warn("legacy storage delete skipped (supabase not configured)", { objectKey });
+    return;
+  }
+
   const { error } = await supabaseAdmin().storage.from(storageBucket).remove([objectKey]);
 
   if (error) {

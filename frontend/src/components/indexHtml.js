@@ -75,6 +75,7 @@ export function renderIndexShell() {
 
           <a href="#/shop" class="nav-link" data-cursor="VIEW">ALL PRODUCTS</a>
           <a href="#/general-products" class="nav-link" data-scroll-target="general-products" data-cursor="VIEW">GENERAL PRODUCTS</a>
+          <a href="#/interior-seat-covers" class="nav-link" data-scroll-target="seat-covers-interior" data-cursor="VIEW">SEAT COVERS</a>
 
           <a href="#/about" class="nav-link" data-scroll-target="about" data-cursor="VIEW">ABOUT US</a>
         </nav>
@@ -148,6 +149,7 @@ export function renderIndexShell() {
       </div>
       <a href="#/shop" class="mobile-menu-link">ALL PRODUCTS</a>
       <a href="#/general-products" class="mobile-menu-link" data-scroll-target="general-products">GENERAL PRODUCTS</a>
+      <a href="#/interior-seat-covers" class="mobile-menu-link" data-scroll-target="seat-covers-interior">SEAT COVERS</a>
       <a href="#/about" class="mobile-menu-link" data-scroll-target="about">ABOUT US</a>
     </nav>
     <div class="mobile-menu-actions" aria-label="Account and booking actions">

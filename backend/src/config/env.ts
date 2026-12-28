@@ -43,6 +43,11 @@ const schema = z.object({
     .string()
     .default("http://localhost:4000/api/v1/auth/google/callback"),
 
+  CLOUDINARY_CLOUD_NAME: z.string().default(""),
+  CLOUDINARY_API_KEY: z.string().default(""),
+  CLOUDINARY_API_SECRET: z.string().default(""),
+  CLOUDINARY_FOLDER: z.string().default("racex"),
+
   SUPABASE_URL: z
     .string()
     .default("")
@@ -106,10 +111,16 @@ export const isProd = env.NODE_ENV === "production";
 /** Google sign-in is offered only when both halves of the credential exist. */
 export const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
+export const cloudinaryEnabled = Boolean(
+  env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET,
+);
+
+export const supabaseStorageEnabled = Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
+
 /**
  * Storage is configured separately from the database on purpose. Accounts and
- * orders work with Postgres alone; only uploads need the bucket and the
- * service-role key. Refusing to boot over a missing key would make the API
- * unusable for everything else, so uploads answer 503 instead.
+ * orders work with the DB alone; only uploads need Cloudinary (preferred) or
+ * Supabase Storage credentials. Refusing to boot over missing keys would make
+ * the API unusable for everything else, so uploads answer 503 instead.
  */
-export const storageEnabled = Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
+export const storageEnabled = cloudinaryEnabled || supabaseStorageEnabled;

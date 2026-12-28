@@ -1,14 +1,19 @@
 import { z } from "zod";
 import { env } from "../../config/env";
+import { cloudinaryPublicUrlPrefix } from "../../lib/cloudinary";
 
 /**
- * Images must be objects we stored ourselves. Accepting any URL would let an
- * admin paste a foreign host (a tracking pixel, or a link that dies when the
- * other site changes it) into a product card.
+ * Images must be objects we stored ourselves (Cloudinary, legacy Supabase, or
+ * bundled local assets). Accepting any URL would let an admin paste a foreign
+ * host (a tracking pixel, or a link that dies when the other site changes it)
+ * into a product card.
  */
-const storagePrefix = env.SUPABASE_URL
-  ? `${env.SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/public/`
-  : null;
+const allowedImagePrefixes = [
+  cloudinaryPublicUrlPrefix(),
+  env.SUPABASE_URL
+    ? `${env.SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/public/`
+    : null,
+].filter((prefix): prefix is string => Boolean(prefix));
 
 const LOCAL_ASSET_RE = /^\/?(assets|products|services)\/[a-zA-Z0-9._\-\/]+$/;
 
@@ -20,7 +25,8 @@ const imageUrl = z
     if (LOCAL_ASSET_RE.test(value) && !value.includes("..")) return true;
     try {
       new URL(value);
-      return Boolean(storagePrefix) && value.startsWith(storagePrefix as string);
+      const lower = value.toLowerCase();
+      return allowedImagePrefixes.some((prefix) => lower.startsWith(prefix.toLowerCase()));
     } catch {
       return false;
     }

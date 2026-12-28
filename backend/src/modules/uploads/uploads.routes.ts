@@ -44,7 +44,7 @@ function assertStorageConfigured(): void {
     throw new ApiError(
       503,
       "STORAGE_NOT_CONFIGURED",
-      "Image storage is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in backend/.env.",
+      "Image storage is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in backend/.env.",
     );
   }
 }

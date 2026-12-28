@@ -106,8 +106,15 @@
 }
 
 @keyframes sr3d-pulse {
-  0% { transform: scale(0.85); opacity: 0.85; }
-  100% { transform: scale(1.65); opacity: 0; }
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
 }
 
 .sr3d-hover-tip {
@@ -871,26 +878,45 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    gap: 10px;
+    gap: 14px;
     padding: 14px 12px 14px;
+  }
+
+  #section-dismantle .sr3d-wall-mount {
+    order: 1;
+    position: relative;
+    inset: auto;
+    width: min(86%, 320px);
+    pointer-events: auto;
+    z-index: 2;
+  }
+
+  #section-dismantle .sr3d-wall-shadow,
+  #section-dismantle .sr3d-wall-depth {
+    display: none;
   }
 
   #section-dismantle .sr3d-wall-screen {
     position: relative;
-    right: auto;
     top: auto;
-    width: min(96%, 440px);
-    z-index: 2;
+    left: auto;
+    width: 100%;
+    height: auto;
+    transform: none !important;
   }
 
   #section-dismantle .sr3d-wall-bezel {
-    aspect-ratio: 16 / 8;
+    aspect-ratio: 16 / 9;
   }
 
   #section-dismantle .sr3d-car-frame {
+    order: 2;
+    flex: 0 0 auto;
     max-width: calc(100% - 40px);
+    width: auto;
     margin-left: 0;
-    margin-top: -6px;
+    margin-top: 0;
+    max-height: none;
   }
 
   #section-dismantle .sr3d-car-img,
@@ -898,16 +924,19 @@
     max-height: 36vh;
   }
 
-  #section-dismantle .sr3d-color-bar {
+  #section-dismantle .sr3d-floor-ring,
+  #section-dismantle .sr3d-floor-logo-reflection {
+    display: none;
+  }
+
+  #section-dismantle .sr3d-floor-brand {
+    order: 3;
     position: relative;
     left: auto;
     bottom: auto;
     transform: none;
-    max-width: 100%;
-    width: 100%;
-    border-radius: 10px;
-    justify-content: space-between;
-    padding: 8px 12px;
+    width: min(78%, 270px);
+    margin: -4px auto 0;
   }
 
   #section-dismantle .sr3d-shell.is-interior .sr3d-stage-2d {
@@ -936,7 +965,24 @@
     position: relative;
     top: auto;
     left: auto;
+    flex-direction: column;
+    align-items: stretch;
+    max-width: none;
+    gap: 8px;
     padding: 10px 12px 0;
+  }
+
+  #section-dismantle .sr3d-color-bar {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    justify-content: space-between;
+    padding: 7px 10px;
   }
 
   #section-dismantle .sr3d-car-badge-btn {
@@ -1011,9 +1057,10 @@
   inset: 0;
   z-index: 2;
   display: flex;
+  flex-direction: row;
   align-items: flex-end;
   justify-content: center;
-  padding: calc(var(--nav-height) + 48px) clamp(28px, 5vw, 84px) 144px;
+  padding: calc(var(--nav-height) + 42px) clamp(28px, 5vw, 84px) clamp(160px, 20vh, 218px);
   background: #0d0f14 url("/assets/images/cars/garage-backdrop.webp") center center / cover no-repeat;
   overflow: hidden;
   transition: opacity 0.35s var(--ease), visibility 0.35s var(--ease);
@@ -1030,35 +1077,122 @@
     linear-gradient(0deg, rgba(6, 8, 12, 0.65) 0%, rgba(6, 8, 12, 0) 24%);
 }
 
-/* Backside Garage Cinema Video Wall (same gold bezel + NOW PLAYING bar as 3D garage) */
-.sr3d-wall-screen {
-  appearance: none;
+/* Realistic Wall-Mounted Digital Display — projected onto right concrete wall via CSS matrix3d */
+.sr3d-wall-mount {
   position: absolute;
-  right: clamp(4%, 9.5vw, 13%);
-  top: clamp(19%, 21.5vh, 24.5%);
-  width: clamp(290px, 38vw, 600px);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+  inset: 0;
+  pointer-events: none;
   z-index: 2;
+  overflow: hidden;
+}
+
+.sr3d-wall-mount.is-stacked {
+  position: relative;
+  inset: auto;
+  order: 1;
+  width: min(320px, 56vw);
+  margin: 0;
+  overflow: visible;
+}
+
+.sr3d-stage-2d:has(.sr3d-wall-mount.is-stacked) {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: calc(var(--nav-height) + 64px) 52px 148px;
+}
+
+.sr3d-stage-2d:has(.sr3d-wall-mount.is-stacked) .sr3d-car-frame {
+  order: 2;
+  max-width: min(640px, 82vw);
+  max-height: 44vh;
+  margin-left: 0;
+}
+
+.sr3d-stage-2d:has(.sr3d-wall-mount.is-stacked) .sr3d-floor-ring,
+.sr3d-stage-2d:has(.sr3d-wall-mount.is-stacked) .sr3d-floor-logo-reflection {
+  display: none;
+}
+
+.sr3d-stage-2d:has(.sr3d-wall-mount.is-stacked) .sr3d-floor-brand {
+  order: 3;
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: min(58vw, 380px);
+  margin: -6px auto 0;
+}
+
+.sr3d-stage-2d:has(.sr3d-wall-mount.is-stacked) .sr3d-car-img,
+.sr3d-stage-2d:has(.sr3d-wall-mount.is-stacked) .sr3d-car-canvas {
+  max-height: 42vh;
+}
+
+.sr3d-wall-mount.is-stacked .sr3d-wall-shadow,
+.sr3d-wall-mount.is-stacked .sr3d-wall-depth {
+  display: none;
+}
+
+.sr3d-wall-mount.is-stacked .sr3d-wall-screen {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  height: auto;
+  transform: none !important;
+}
+
+.sr3d-wall-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  background: radial-gradient(ellipse at 52% 48%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.72) 56%, rgba(0, 0, 0, 0) 100%);
+  filter: blur(18px);
+  opacity: 0.88;
+  will-change: transform;
+  z-index: 1;
+}
+
+.sr3d-wall-depth {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  background:
+    linear-gradient(90deg, #0b0d11 0%, #1d2129 52%, #111318 100%),
+    linear-gradient(180deg, #2a2f38 0%, #0d0f13 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid rgba(212, 164, 55, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.85);
+  will-change: transform;
+  z-index: 2;
+}
+
+.sr3d-wall-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  text-align: left;
-  transition: transform 0.25s var(--ease);
-}
-
-.sr3d-wall-screen:hover {
-  transform: scale(1.012);
-}
-
-.sr3d-wall-halo {
-  position: absolute;
-  inset: -28px -36px -18px;
-  background: radial-gradient(ellipse at 50% 48%, rgba(220, 232, 255, 0.22) 0%, rgba(204, 156, 45, 0.14) 45%, rgba(0, 0, 0, 0) 75%);
-  pointer-events: none;
-  z-index: 0;
+  padding: 5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #161920 0%, #090b0f 45%, #06070a 100%);
+  border: 2px solid #d4a437;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 168, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.9),
+    0 0 18px rgba(212, 164, 55, 0.14);
+  cursor: default;
+  will-change: transform;
+  z-index: 3;
+  box-sizing: border-box;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 .sr3d-wall-bezel {
@@ -1066,16 +1200,24 @@
   z-index: 1;
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 7.8;
-  background: #06070a;
-  padding: 4px;
-  border-radius: 3px;
-  border: 2px solid #d4a437;
-  box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.72),
-    0 0 0 5px #0c0e12,
-    0 0 26px rgba(212, 164, 55, 0.22);
+  flex: 1 1 auto;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  background: #050608;
+  border: 1px solid rgba(212, 164, 55, 0.4);
   overflow: hidden;
+}
+
+.sr3d-wall-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, rgba(220, 234, 255, 0.14) 0%, rgba(220, 234, 255, 0.03) 18%, transparent 38%),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.07) 0%, transparent 42%, rgba(0, 0, 0, 0.12) 100%),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.28) 100%);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.45);
 }
 
 .sr3d-bg-video {
@@ -1092,32 +1234,33 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 6px;
-  padding: 7px 14px;
+  height: 44px;
+  padding: 0 14px;
   border-top: 2px solid #d4a437;
-  background: rgba(11, 13, 17, 0.94);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58);
+  background: linear-gradient(180deg, #101318 0%, #090b0f 100%);
+  box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .sr3d-wall-cap-kicker {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: #d4a437;
   white-space: nowrap;
 }
 
 .sr3d-wall-cap-sep {
   width: 1px;
-  height: 13px;
+  height: 14px;
   background: rgba(255, 255, 255, 0.28);
   flex-shrink: 0;
 }
 
 .sr3d-wall-cap-label {
   font-family: var(--font-display);
-  font-size: clamp(10.5px, 1vw, 13.5px);
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #f5f7fb;
@@ -1129,7 +1272,7 @@
 
 .sr3d-wall-cap-count {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: #f0be40;
   white-space: nowrap;
@@ -1173,6 +1316,33 @@
   line-height: 0;
 }
 
+@media (min-width: 768px) and (max-width: 960px) {
+  .sr3d-stage-2d {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: calc(var(--nav-height) + 64px) 52px 148px;
+  }
+
+  .sr3d-wall-mount.is-stacked {
+    width: min(320px, 60vw);
+    margin: 0;
+  }
+
+  .sr3d-car-frame {
+    order: 2;
+    max-width: min(640px, 82vw);
+    max-height: 44vh;
+    margin-left: 0;
+  }
+
+  .sr3d-car-img,
+  .sr3d-car-canvas {
+    max-height: 42vh;
+  }
+}
+
 /* Soft realistic contact shadow anchoring car tyres onto the dark garage floor */
 .sr3d-car-frame::after {
   content: "";
@@ -1192,7 +1362,7 @@
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: calc(100vh - var(--nav-height) - 235px);
+  max-height: calc(100vh - var(--nav-height) - 240px);
   object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
@@ -1208,25 +1378,82 @@
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: calc(100vh - var(--nav-height) - 235px);
+  max-height: calc(100vh - var(--nav-height) - 240px);
+}
+
+/* Glowing Golden Showroom Floor Ring & Perspective RACEX Logo */
+.sr3d-floor-ring {
+  position: absolute;
+  left: calc(50% - 4vw);
+  bottom: clamp(72px, 7.5vh, 96px);
+  transform: translateX(-50%);
+  width: min(72vw, 1160px);
+  height: clamp(170px, 27vh, 300px);
+  border-radius: 50%;
+  border: 1.5px solid rgba(251, 193, 49, 0.62);
+  background:
+    radial-gradient(ellipse at 50% 62%, rgba(251, 193, 49, 0.16) 0%, rgba(212, 164, 55, 0.08) 42%, rgba(0, 0, 0, 0) 74%);
+  box-shadow:
+    0 0 28px rgba(251, 193, 49, 0.24),
+    inset 0 0 36px rgba(251, 193, 49, 0.14);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sr3d-floor-brand {
+  position: absolute;
+  left: calc(50% - 4vw);
+  bottom: clamp(92px, 10vh, 114px);
+  transform: translateX(-50%);
+  width: min(44vw, 680px, 62vh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+}
+
+.sr3d-floor-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: perspective(680px) rotateX(34deg);
+  transform-origin: center bottom;
+  filter:
+    drop-shadow(0 8px 18px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 22px rgba(251, 193, 49, 0.28));
+}
+
+.sr3d-floor-logo-reflection {
+  position: absolute;
+  top: calc(100% - 10px);
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: perspective(680px) rotateX(-38deg) scaleY(-0.46);
+  transform-origin: center top;
+  opacity: 0.2;
+  filter: blur(2.5px);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 62%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 62%);
 }
 
 .sr3d-color-bar {
-  position: absolute;
-  left: 50%;
-  bottom: 96px;
-  transform: translateX(-50%);
-  z-index: 6;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  max-width: calc(100% - 32px);
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(14, 16, 20, 0.16);
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 193, 49, 0.42);
   background: rgba(14, 16, 20, 0.88);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
   backdrop-filter: blur(10px);
+  box-sizing: border-box;
+  min-height: 48px;
 }
 
 .sr3d-color-meta {
@@ -1378,7 +1605,7 @@
 
 .sr3d-car-nav {
   position: absolute;
-  top: 50%;
+  top: 68%;
   transform: translateY(-50%);
   z-index: 6;
   width: 42px;
@@ -1403,14 +1630,24 @@
   background: rgba(14, 16, 20, 0.92);
 }
 
-.sr3d-car-nav-prev { left: clamp(10px, 2vw, 28px); }
-.sr3d-car-nav-next { right: clamp(10px, 2vw, 28px); }
+.sr3d-car-nav-prev {
+  left: clamp(10px, 2vw, 28px);
+}
+
+.sr3d-car-nav-next {
+  right: clamp(10px, 2vw, 28px);
+}
 
 .sr3d-car-badge {
   position: absolute;
   top: calc(var(--nav-height) + 12px);
   left: clamp(14px, 2.5vw, 36px);
   z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 420px);
 }
 
 .sr3d-car-badge-btn {

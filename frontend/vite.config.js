@@ -24,10 +24,21 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
-      rollupOptions: {
+      chunkSizeWarningLimit: 700,
+      rolldownOptions: {
         input: {
           main: resolve(import.meta.dirname, 'index.html'),
           previewPanels: resolve(import.meta.dirname, 'preview-panels.html'),
+        },
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-three',
+                test: /node_modules[\\/]three[\\/]/,
+              },
+            ],
+          },
         },
       },
     },
