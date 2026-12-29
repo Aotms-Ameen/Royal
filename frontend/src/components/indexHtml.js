@@ -227,7 +227,10 @@ export function renderIndexShell() {
         <div class="royal-cinema-wordmark">
           <span class="sr-only">ROYAL</span>
           <div class="royal-mask-stage" aria-hidden="true">
-            <video id="royal-mask-video" class="royal-mask-video" autoplay muted loop playsinline preload="auto"
+            <video id="royal-mask-video" class="royal-mask-video" autoplay muted loop playsinline webkit-playsinline
+              disablepictureinpicture disableremoteplayback
+              controlslist="nodownload noplaybackrate noremoteplayback nofullscreen"
+              tabindex="-1" oncontextmenu="return false;" preload="auto"
               poster="f4/ezgif-frame-048.jpg?v=20261217red" aria-hidden="true">
               <source src="c4.mp4" type="video/mp4" />
             </video>

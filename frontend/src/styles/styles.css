@@ -6197,6 +6197,9 @@ body.reduced-motion .sticky-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
   background: var(--racex-obsidian);
   -webkit-mask-image: url("/assets/logo/royal-text-mask.svg?v=20261216d");
   mask-image: url("/assets/logo/royal-text-mask.svg?v=20261216d");
@@ -6214,9 +6217,22 @@ body.reduced-motion .sticky-stage {
   object-fit: cover;
   object-position: center 54%;
   display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
   filter: hue-rotate(36deg) contrast(1.08) saturate(1.15) brightness(1.04);
   animation: royalVideoZoom 16s ease-in-out infinite alternate;
   will-change: transform;
+}
+
+.royal-mask-video::-webkit-media-controls,
+.royal-mask-video::-webkit-media-controls-enclosure,
+.royal-mask-video::-webkit-media-controls-panel,
+.royal-mask-video::-webkit-media-controls-overlay-play-button,
+.royal-mask-video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 @keyframes royalVideoZoom {
