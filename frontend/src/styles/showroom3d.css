@@ -83,19 +83,21 @@
 
 .sr3d-pin-tag {
   position: absolute;
-  left: 18px;
+  left: 20px;
   top: 50%;
   transform: translateY(-50%);
   white-space: nowrap;
-  padding: 2px 7px;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.86);
-  border: 1px solid rgba(204, 156, 45, 0.45);
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.94);
+  border: 1.5px solid rgba(251, 193, 49, 0.72);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.1em;
-  color: var(--racex-white);
+  color: #ffffff;
   text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s var(--ease);
@@ -146,16 +148,17 @@
 
 .sr3d-hover-title {
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--racex-white);
+  letter-spacing: 0.05em;
+  color: #ffffff;
 }
 
 .sr3d-hover-sub {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--orange);
 }
@@ -208,14 +211,16 @@
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--fog);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e4e8ef;
 }
 
 .sr3d-error-msg {
   margin: 0;
-  font-size: 13px;
-  color: var(--racex-white);
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
 }
 
 .sr3d-top-controls {
@@ -226,98 +231,123 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
-  max-width: min(640px, 64vw);
+  gap: 8px;
+  max-width: min(720px, 66vw);
 }
 
 .sr3d-ctrl-btn {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(14, 16, 20, 0.78);
-  color: #e4e8ef;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 15px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: rgba(10, 12, 16, 0.9);
+  color: #ffffff;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48);
   backdrop-filter: blur(10px);
-  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease);
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
 .sr3d-ctrl-btn:hover {
-  border-color: rgba(240, 190, 64, 0.72);
-  color: #ffffff;
+  border-color: rgba(251, 193, 49, 0.92);
+  color: #fbc131;
+  background: rgba(18, 20, 26, 0.96);
+  transform: translateY(-1px);
 }
 
 .sr3d-ctrl-btn.is-active {
-  background: rgba(14, 16, 20, 0.88);
+  background: rgba(204, 156, 45, 0.24);
   border-color: #fbc131;
   color: #fbc131;
-  box-shadow: 0 0 0 1px rgba(251, 193, 49, 0.35), 0 6px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1.5px rgba(251, 193, 49, 0.45), 0 8px 22px rgba(0, 0, 0, 0.55);
 }
 
 .sr3d-ctrl-summary {
-  border-color: rgba(204, 156, 45, 0.55);
+  border-color: rgba(251, 193, 49, 0.72);
 }
 
 .sr3d-badge {
   display: inline-grid;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: 999px;
-  background: var(--racex-gold);
-  color: var(--bg-base);
-  font-weight: 700;
-  font-size: 10px;
+  background: #fbc131;
+  color: #000000;
+  font-weight: 800;
+  font-size: 11.5px;
+  text-shadow: none;
 }
 
 .sr3d-bottom-left {
   position: absolute;
-  left: clamp(14px, 2.5vw, 36px);
+  left: clamp(14px, 2.5vw, 32px);
+  right: clamp(14px, 2.5vw, 32px);
   bottom: 14px;
   z-index: 7;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: calc(100% - clamp(14px, 2.5vw, 36px) - 122px);
+  gap: 10px;
+  max-width: none;
 }
 
 .sr3d-asset-note {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   align-self: flex-start;
-  padding: 5px 10px;
-  border-radius: 4px;
-  background: rgba(14, 16, 20, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: #cfd6e1;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.30);
-  backdrop-filter: blur(10px);
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: rgba(4, 6, 10, 0.96);
+  border: 2px solid #fbc131;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(251, 193, 49, 0.25);
+  backdrop-filter: blur(12px);
 }
 
 .sr3d-note-dot {
-  width: 6px;
-  height: 6px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--racex-gold);
+  background: #fbc131;
+  box-shadow: 0 0 10px rgba(251, 193, 49, 0.9);
+  animation: sr3d-note-pulse 1.8s ease-in-out infinite;
   flex-shrink: 0;
 }
 
+@keyframes sr3d-note-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 6px rgba(251, 193, 49, 0.7);
+  }
+  50% {
+    transform: scale(1.22);
+    box-shadow: 0 0 16px rgba(251, 193, 49, 1);
+  }
+}
+
 .sr3d-hotspot-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5.5px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+  width: 100%;
 }
 
 .sr3d-hotspot-strip::-webkit-scrollbar {
@@ -328,46 +358,111 @@
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 5.5px;
-  padding: 6px 10px;
-  min-height: 29px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(14, 16, 20, 0.78);
-  color: #dce1ea;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.075em;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  gap: 9px;
+  padding: 8px 12px 8px 8px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 2px solid rgba(251, 193, 49, 0.72);
+  background: rgba(5, 7, 11, 0.96);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-align: left;
   text-transform: uppercase;
-  white-space: nowrap;
-  flex-shrink: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  white-space: normal;
+  line-height: 1.15;
   cursor: pointer;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(10px);
-  transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.18s var(--ease), color 0.18s var(--ease), background-color 0.18s var(--ease), transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
 }
 
 .sr3d-hs-pill:hover,
-.sr3d-hs-pill.is-active {
-  border-color: #fbc131;
-  background: rgba(204, 156, 45, 0.24);
-  color: #ffffff;
+.sr3d-hs-pill.is-active,
+.sr3d-hs-pill:focus-visible {
+  border-color: #fff2b2;
+  background: #fbc131;
+  color: #000000;
+  text-shadow: none;
+  box-shadow: 0 0 0 2px rgba(251, 193, 49, 0.55), 0 8px 24px rgba(0, 0, 0, 0.68);
+  transform: translateY(-2px);
+  outline: none;
 }
 
 .sr3d-hs-num {
-  color: #f0be40;
-  font-weight: 700;
-  font-size: 10.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 29px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #fbc131;
+  color: #000000;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  flex-shrink: 0;
+  transition: background-color 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+.sr3d-hs-pill:hover .sr3d-hs-num,
+.sr3d-hs-pill.is-active .sr3d-hs-num,
+.sr3d-hs-pill:focus-visible .sr3d-hs-num {
+  background: #000000;
+  color: #fbc131;
+}
+
+.sr3d-hs-lbl {
+  line-height: 1.15;
+  min-width: 0;
 }
 
 @media (max-width: 1024px) {
+  .sr3d-asset-note {
+    font-size: 13.5px;
+    padding: 9px 14px;
+    gap: 10px;
+  }
+
   .sr3d-hotspot-strip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    max-width: 100%;
-    padding-bottom: 2px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .sr3d-hs-pill {
+    min-height: 42px;
+    padding: 7px 11px 7px 8px;
+    font-size: 13px;
+    gap: 7px;
+  }
+
+  .sr3d-hs-num {
+    min-width: 26px;
+    height: 23px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .sr3d-hotspot-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .sr3d-hs-pill {
+    min-height: 44px;
+    padding: 8px 10px 8px 8px;
+    font-size: 12.5px;
   }
 }
 
@@ -390,28 +485,39 @@
 
 .sr3d-return-btn {
   appearance: none;
-  padding: 7px 14px;
+  min-height: 40px;
+  padding: 9px 18px;
   border-radius: 999px;
-  border: 1px solid #fbc131;
-  background: rgba(14, 16, 20, 0.88);
+  border: 2px solid #fbc131;
+  background: rgba(10, 12, 16, 0.94);
   color: #fbc131;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.56);
   backdrop-filter: blur(10px);
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.sr3d-return-btn:hover {
+  background: #fbc131;
+  color: #0b0d11;
+  text-shadow: none;
 }
 
 .sr3d-cabin-views {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px 6px;
+  gap: 5px;
+  padding: 5px 7px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(14, 16, 20, 0.84);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(10, 12, 16, 0.9);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
   backdrop-filter: blur(10px);
 }
 
@@ -445,50 +551,62 @@
 .sr3d-swatch-code {
   position: relative;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.12em;
-  color: var(--racex-white);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
 }
 
 .sr3d-swatch-caption {
   margin: 8px 0 0;
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  line-height: 1.4;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #f0f2f5;
+  line-height: 1.45;
 }
 
 .sr3d-cv-btn {
   appearance: none;
-  padding: 5px 10px;
-  border: 0;
+  min-height: 32px;
+  padding: 6px 13px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
-  color: #cfd6e1;
+  color: #e8ecf2;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.sr3d-cv-btn:hover {
+  color: #ffffff;
+  border-color: rgba(251, 193, 49, 0.45);
 }
 
 .sr3d-cv-btn.is-active {
-  background: rgba(204, 156, 45, 0.24);
+  background: rgba(204, 156, 45, 0.32);
+  border-color: #fbc131;
   color: #fbc131;
 }
 
 .sr3d-panel {
   position: absolute;
-  top: calc(var(--nav-height) + 56px);
+  top: calc(var(--nav-height) + 60px);
   right: clamp(14px, 2.5vw, 36px);
-  bottom: 82px;
-  width: min(345px, calc(100vw - 28px));
+  bottom: 84px;
+  width: min(372px, calc(100vw - 28px));
   z-index: 10;
   display: flex;
   flex-direction: column;
   border-radius: 8px;
-  border: 1px solid rgba(204, 156, 45, 0.42);
-  background: linear-gradient(180deg, rgba(18, 18, 18, 0.96) 0%, rgba(0, 0, 0, 0.98) 100%);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82);
+  border: 1.5px solid rgba(251, 193, 49, 0.56);
+  background: linear-gradient(180deg, rgba(16, 18, 22, 0.97) 0%, rgba(0, 0, 0, 0.99) 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.86);
   overflow: hidden;
 }
 
@@ -508,25 +626,35 @@
 .sr3d-panel-title {
   margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 17.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  line-height: 1.15;
-  color: var(--racex-white);
+  letter-spacing: 0.045em;
+  line-height: 1.18;
+  color: #ffffff;
 }
 
 .sr3d-panel-close {
   appearance: none;
-  padding: 6px 10px;
-  border-radius: 4px;
-  border: 1px solid rgba(254, 254, 254, 0.2);
-  background: rgba(254, 254, 254, 0.06);
-  color: var(--text-secondary);
+  min-height: 34px;
+  padding: 7px 13px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(254, 254, 254, 0.34);
+  background: rgba(254, 254, 254, 0.1);
+  color: #ffffff;
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   cursor: pointer;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.sr3d-panel-close:hover {
+  border-color: #fbc131;
+  color: #fbc131;
+  background: rgba(204, 156, 45, 0.18);
 }
 
 .sr3d-panel-body {
@@ -538,20 +666,21 @@
 }
 
 .sr3d-asset-pill {
-  padding: 6px 9px;
-  border-radius: 4px;
+  padding: 7px 11px;
+  border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  line-height: 1.35;
-  border: 1px solid rgba(204, 156, 45, 0.35);
-  background: rgba(204, 156, 45, 0.08);
-  color: var(--gold-champagne);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1.5px solid rgba(251, 193, 49, 0.45);
+  background: rgba(204, 156, 45, 0.12);
+  color: #ffe28a;
 }
 
 .sr3d-asset-pill.is-kit {
-  border-color: rgba(254, 254, 254, 0.16);
-  background: rgba(254, 254, 254, 0.04);
-  color: var(--text-secondary);
+  border-color: rgba(254, 254, 254, 0.26);
+  background: rgba(254, 254, 254, 0.07);
+  color: #eef1f5;
 }
 
 .sr3d-prod-thumb {
@@ -594,17 +723,18 @@
 
 .sr3d-price-val {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--racex-gold-bright);
+  letter-spacing: 0.05em;
+  color: #fbc131;
 }
 
 .sr3d-price-enquiry {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: var(--gold-champagne);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #ffe28a;
 }
 
 .sr3d-android-hero {
@@ -649,15 +779,16 @@
 
 .sr3d-android-hero-kicker {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.14em;
   color: #fbc131;
   text-transform: uppercase;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
 }
 
 .sr3d-price-box--overlay {
-  background: rgba(10, 11, 14, 0.68);
+  background: rgba(10, 11, 14, 0.78);
   border-left: 3px solid #fbc131;
   backdrop-filter: blur(6px);
 }
@@ -665,21 +796,23 @@
 .sr3d-android-nav-btn {
   text-align: center;
   text-decoration: none;
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 700;
   letter-spacing: 0.08em;
 }
 
 .sr3d-opt-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .sr3d-opt-label {
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  color: var(--orange);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  color: #fbc131;
   text-transform: uppercase;
 }
 
@@ -687,7 +820,7 @@
 .sr3d-chip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 
 .sr3d-swatch,
@@ -695,30 +828,39 @@
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 9px;
-  border-radius: 4px;
-  border: 1px solid rgba(254, 254, 254, 0.16);
-  background: rgba(254, 254, 254, 0.04);
-  color: var(--text-secondary);
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(254, 254, 254, 0.26);
+  background: rgba(254, 254, 254, 0.07);
+  color: #f2f4f7;
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.sr3d-swatch:hover,
+.sr3d-chip:hover {
+  border-color: rgba(251, 193, 49, 0.72);
+  color: #ffffff;
 }
 
 .sr3d-swatch.is-active,
 .sr3d-chip.is-active {
-  border-color: var(--racex-gold-bright);
-  background: rgba(204, 156, 45, 0.2);
-  color: var(--racex-white);
+  border-color: #fbc131;
+  background: rgba(204, 156, 45, 0.28);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(251, 193, 49, 0.35);
 }
 
 .sr3d-swatch-dot {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  border: 1px solid rgba(254, 254, 254, 0.55);
+  border: 1.5px solid rgba(254, 254, 254, 0.72);
   box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25), inset 0 -1px 2px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
 }
@@ -736,22 +878,23 @@
 .sr3d-model-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(254, 254, 254, 0.14);
-  background: rgba(254, 254, 254, 0.03);
-  color: var(--racex-white);
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(254, 254, 254, 0.22);
+  background: rgba(254, 254, 254, 0.055);
+  color: #ffffff;
   transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
 }
 
 .sr3d-model-item:hover {
-  border-color: rgba(251, 193, 49, 0.48);
+  border-color: rgba(251, 193, 49, 0.68);
 }
 
 .sr3d-model-item.is-active {
-  border-color: var(--racex-gold-bright);
-  background: rgba(204, 156, 45, 0.16);
+  border-color: #fbc131;
+  background: rgba(204, 156, 45, 0.22);
+  box-shadow: 0 0 0 1px rgba(251, 193, 49, 0.28);
 }
 
 /* Universal square product thumbnail (independent click-to-zoom preview button) */
@@ -839,25 +982,26 @@
 
 .sr3d-model-name {
   font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1.3;
-  color: var(--racex-white);
+  color: #ffffff;
   overflow-wrap: anywhere;
 }
 
 .sr3d-model-sub {
   font-family: var(--font-mono);
-  font-size: 9px;
-  line-height: 1.25;
-  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #e4e8ef;
 }
 
 .sr3d-model-price {
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--racex-gold-bright);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fbc131;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -867,26 +1011,35 @@
   padding-left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   font-family: var(--font-body);
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--fog);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #e8ecf2;
 }
 
 .sr3d-spec-note {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.5;
-  color: var(--fog);
+  color: #e8ecf2;
 }
 
 .sr3d-panel-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 9px;
+  margin-top: 6px;
+}
+
+.sr3d-panel-actions .btn {
+  min-height: 44px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
 }
 
 .sr3d-sum-list {
@@ -907,21 +1060,23 @@
 
 .sr3d-sum-title {
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: var(--racex-white);
+  color: #ffffff;
 }
 
 .sr3d-sum-meta {
   font-family: var(--font-body);
-  font-size: 11px;
-  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  color: #e8ecf2;
 }
 
 .sr3d-sum-var {
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--orange);
+  font-size: 11px;
+  font-weight: 600;
+  color: #fbc131;
   margin-top: 2px;
 }
 
@@ -929,20 +1084,21 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .sr3d-sum-price {
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--racex-gold-bright);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fbc131;
   white-space: nowrap;
 }
 
 .sr3d-sum-btns {
   display: inline-flex;
-  gap: 10px;
+  gap: 12px;
 }
 
 .sr3d-sum-edit,
@@ -950,10 +1106,11 @@
   appearance: none;
   border: 0;
   background: transparent;
-  padding: 0;
+  padding: 2px 0;
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--fog);
+  font-size: 11px;
+  font-weight: 700;
+  color: #eef1f5;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -990,7 +1147,8 @@
 
 .sr3d-sum-vehicle-brand {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
   letter-spacing: 0.12em;
   color: #fbc131;
   text-transform: uppercase;
@@ -998,26 +1156,27 @@
 
 .sr3d-sum-vehicle-name {
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--racex-white);
-  line-height: 1.15;
+  color: #ffffff;
+  line-height: 1.2;
 }
 
 .sr3d-sum-vehicle-paint {
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  color: var(--gold-champagne);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #ffe28a;
   line-height: 1.3;
 }
 
 .sr3d-sum-totals {
-  padding: 10px 12px;
-  border-radius: 5px;
-  border: 1px solid rgba(204, 156, 45, 0.38);
-  background: rgba(204, 156, 45, 0.08);
+  padding: 12px 14px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(251, 193, 49, 0.5);
+  background: rgba(204, 156, 45, 0.12);
 }
 
 .sr3d-sum-total-line {
@@ -1025,23 +1184,25 @@
   justify-content: space-between;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--racex-white);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .sr3d-sum-total-line strong {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--racex-gold-bright);
+  color: #fbc131;
 }
 
 .sr3d-sum-note {
-  margin-top: 4px;
+  margin-top: 5px;
   font-family: var(--font-body);
-  font-size: 11px;
-  color: var(--gold-champagne);
+  font-size: 12px;
+  font-weight: 500;
+  color: #ffe28a;
 }
 
 .sr3d-enq-form {
@@ -1166,7 +1327,8 @@
   }
 
   #section-dismantle .sr3d-model-name {
-    font-size: 11px;
+    font-size: 12px;
+    font-weight: 700;
   }
 
   #section-dismantle .sr3d-shell.is-interior .sr3d-stage-2d {
@@ -1182,8 +1344,9 @@
     top: auto;
     bottom: calc(100% + 10px);
     transform: translateX(-50%);
-    font-size: 9px;
-    padding: 5px 9px;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 6px 11px;
   }
 
   #section-dismantle .sr3d-car-badge {
@@ -1251,6 +1414,7 @@
   #section-dismantle .sr3d-bottom-left {
     position: relative;
     left: auto;
+    right: auto;
     bottom: auto;
     max-width: none;
     padding: 0 12px;
@@ -1286,7 +1450,7 @@
   flex-direction: row;
   align-items: flex-end;
   justify-content: center;
-  padding: calc(var(--nav-height) + 56px) clamp(44px, 5vw, 96px) clamp(108px, 12.5vh, 134px);
+  padding: calc(var(--nav-height) + 56px) clamp(44px, 5vw, 96px) clamp(152px, 19vh, 188px);
   background: #0d0f14 url("/assets/images/cars/garage-backdrop.webp") center center / cover no-repeat;
   overflow: hidden;
   transition: opacity 0.35s var(--ease), visibility 0.35s var(--ease);
@@ -1517,27 +1681,27 @@
 
 .sr3d-wall-cap-kicker {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #d4a437;
+  color: #fbc131;
   white-space: nowrap;
 }
 
 .sr3d-wall-cap-sep {
   width: 1px;
-  height: 14px;
-  background: rgba(255, 255, 255, 0.28);
+  height: 16px;
+  background: rgba(255, 255, 255, 0.36);
   flex-shrink: 0;
 }
 
 .sr3d-wall-cap-label {
   font-family: var(--font-display);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #f5f7fb;
+  letter-spacing: 0.045em;
+  color: #ffffff;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1546,9 +1710,9 @@
 
 .sr3d-wall-cap-count {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #f0be40;
+  color: #fbc131;
   white-space: nowrap;
 }
 
@@ -1593,7 +1757,7 @@
 
 @media (min-width: 961px) and (max-width: 1366px), (min-width: 961px) and (max-height: 800px) {
   .sr3d-stage-2d {
-    padding: calc(var(--nav-height) + 54px) 40px clamp(104px, 13.5vh, 128px);
+    padding: calc(var(--nav-height) + 54px) 40px clamp(156px, 21vh, 192px);
   }
 
   .sr3d-car-frame {
@@ -1702,41 +1866,43 @@
 .sr3d-color-bar {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 13px;
   max-width: 100%;
   min-width: 0;
-  padding: 7px 13px;
-  border-radius: 9px;
-  border: 1px solid rgba(251, 193, 49, 0.42);
-  background: rgba(14, 16, 20, 0.88);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(251, 193, 49, 0.62);
+  background: rgba(10, 12, 16, 0.92);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(10px);
   box-sizing: border-box;
-  min-height: 54px;
+  min-height: 62px;
 }
 
 .sr3d-color-meta {
   display: flex;
   flex-direction: column;
-  line-height: 1.15;
-  padding-right: 11px;
-  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  gap: 2px;
+  line-height: 1.18;
+  padding-right: 13px;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.24);
   white-space: nowrap;
 }
 
 .sr3d-color-kicker {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
+  font-weight: 700;
   letter-spacing: 0.14em;
   color: #fbc131;
 }
 
 .sr3d-color-name {
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.045em;
   color: #ffffff;
 }
 
@@ -1764,9 +1930,10 @@
 
 .sr3d-color-group-label {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 9.5px;
+  font-weight: 700;
   letter-spacing: 0.12em;
-  color: rgba(251, 193, 49, 0.85);
+  color: #fbc131;
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
@@ -1775,24 +1942,24 @@
 .sr3d-color-group-list {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .sr3d-color-divider {
   width: 1px;
-  height: 31px;
-  background: rgba(255, 255, 255, 0.18);
+  height: 35px;
+  background: rgba(255, 255, 255, 0.24);
   margin: 0 2px;
   flex-shrink: 0;
 }
 
 .sr3d-color-swatch {
   appearance: none;
-  width: 29px;
-  height: 29px;
-  padding: 2px;
+  width: 34px;
+  height: 34px;
+  padding: 2.5px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.26);
+  border: 2px solid rgba(255, 255, 255, 0.36);
   background: transparent;
   cursor: pointer;
   flex-shrink: 0;
@@ -1888,22 +2055,24 @@
   position: absolute;
   left: 50%;
   top: auto;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + 14px);
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   white-space: nowrap;
-  padding: 6px 12px;
+  padding: 8px 15px;
   border-radius: 999px;
-  background: rgba(12, 14, 18, 0.92);
-  border: 1.5px solid #fbc131;
+  background: rgba(10, 12, 16, 0.96);
+  border: 2px solid #fbc131;
   color: #fbc131;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
   letter-spacing: 0.12em;
+  text-transform: uppercase;
   line-height: 1;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
   transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 
@@ -1922,26 +2091,28 @@
   top: 68%;
   transform: translateY(-50%);
   z-index: 6;
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  border: 1px solid rgba(14, 16, 20, 0.22);
-  background: rgba(14, 16, 20, 0.78);
+  border: 2px solid rgba(251, 193, 49, 0.55);
+  background: rgba(10, 12, 16, 0.9);
   color: #ffffff;
-  font-size: 26px;
+  font-size: 30px;
+  font-weight: 700;
   line-height: 1;
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(8px);
-  transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease);
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
 .sr3d-car-nav:hover {
   border-color: #fbc131;
   color: #fbc131;
-  background: rgba(14, 16, 20, 0.92);
+  background: rgba(14, 16, 20, 0.98);
+  transform: translateY(-50%) scale(1.06);
 }
 
 .sr3d-car-nav-prev {
@@ -1961,35 +2132,36 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 11px;
-  max-width: calc(100% - 310px);
+  max-width: calc(100% - 350px);
 }
 
 .sr3d-car-badge-btn {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 11px;
-  padding: 6px 13px 6px 7px;
-  min-height: 54px;
-  border-radius: 9px;
-  border: 1px solid rgba(251, 193, 49, 0.55);
-  background: rgba(14, 16, 20, 0.88);
+  gap: 13px;
+  padding: 8px 15px 8px 8px;
+  min-height: 62px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(251, 193, 49, 0.72);
+  background: rgba(10, 12, 16, 0.92);
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(10px);
-  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
 .sr3d-car-badge-btn:hover {
   border-color: #fbc131;
-  background: rgba(14, 16, 20, 0.96);
+  background: rgba(18, 20, 26, 0.98);
+  transform: translateY(-1px);
 }
 
 .sr3d-car-badge-thumb {
-  width: 64px;
-  height: 40px;
-  border-radius: 4px;
+  width: 72px;
+  height: 44px;
+  border-radius: 5px;
   background: #ffffff;
   object-fit: contain;
   padding: 2px;
@@ -1999,12 +2171,14 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  line-height: 1.15;
+  gap: 2px;
+  line-height: 1.18;
 }
 
 .sr3d-car-badge-brand {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.12em;
   color: #fbc131;
   text-transform: uppercase;
@@ -2012,22 +2186,24 @@
 
 .sr3d-car-badge-name {
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: 15.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.045em;
   color: #ffffff;
 }
 
 .sr3d-car-badge-cta {
-  margin-left: 7px;
-  padding: 5px 9px;
-  border-radius: 4px;
-  background: rgba(251, 193, 49, 0.18);
-  border: 1px solid rgba(251, 193, 49, 0.45);
+  margin-left: 8px;
+  padding: 7px 12px;
+  border-radius: 5px;
+  background: rgba(251, 193, 49, 0.24);
+  border: 1.5px solid rgba(251, 193, 49, 0.72);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11.5px;
+  font-weight: 700;
   letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: #fbc131;
   white-space: nowrap;
 }
@@ -2058,18 +2234,18 @@
 }
 
 .sr3d-car-picker-modal {
-  --cp-ctrl-h: 36px;
+  --cp-ctrl-h: 42px;
   --cp-ctrl-radius: 8px;
-  --cp-ctrl-border: rgba(255, 255, 255, 0.16);
-  --cp-ctrl-bg: rgba(255, 255, 255, 0.045);
-  width: min(940px, 96vw);
-  max-height: min(82vh, 720px);
+  --cp-ctrl-border: rgba(255, 255, 255, 0.28);
+  --cp-ctrl-bg: rgba(255, 255, 255, 0.075);
+  width: min(960px, 96vw);
+  max-height: min(84vh, 740px);
   display: flex;
   flex-direction: column;
   border-radius: 12px;
-  border: 1px solid rgba(204, 156, 45, 0.48);
-  background: linear-gradient(180deg, rgba(16, 18, 22, 0.98) 0%, rgba(8, 9, 12, 0.99) 100%);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+  border: 1.5px solid rgba(251, 193, 49, 0.62);
+  background: linear-gradient(180deg, rgba(16, 18, 22, 0.99) 0%, rgba(6, 7, 10, 1) 100%);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88);
   overflow: hidden;
 }
 
@@ -2079,19 +2255,20 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px 20px 12px;
-  border-bottom: 1px solid rgba(254, 254, 254, 0.1);
+  border-bottom: 1px solid rgba(254, 254, 254, 0.14);
 }
 
 .sr3d-car-picker-close {
   height: var(--cp-ctrl-h);
-  padding: 0 16px;
+  padding: 0 18px;
   border-radius: var(--cp-ctrl-radius);
-  border: 1px solid var(--cp-ctrl-border);
+  border: 1.5px solid var(--cp-ctrl-border);
   background: var(--cp-ctrl-bg);
-  color: #dce1ea;
+  color: #ffffff;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.09em;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
@@ -2186,7 +2363,8 @@
   background: transparent;
   color: #ffffff;
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: 14px;
+  font-weight: 500;
   padding: 0;
   opacity: 0;
   pointer-events: none;
@@ -2257,16 +2435,17 @@
 .sr3d-brand-chip {
   appearance: none;
   height: var(--cp-ctrl-h);
-  padding: 0 12px;
+  padding: 0 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--cp-ctrl-radius);
-  border: 1px solid var(--cp-ctrl-border);
+  border: 1.5px solid var(--cp-ctrl-border);
   background: var(--cp-ctrl-bg);
-  color: #cfd6e1;
+  color: #f0f2f5;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -2370,7 +2549,8 @@
 
 .sr3d-car-card-brand {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
   letter-spacing: 0.1em;
   color: #fbc131;
   text-transform: uppercase;
@@ -2378,17 +2558,18 @@
 
 .sr3d-car-card-name {
   font-family: var(--font-display);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.045em;
   color: #ffffff;
 }
 
 .sr3d-car-card-body {
   font-family: var(--font-body);
-  font-size: 11px;
-  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #e4e8ef;
 }
 
 .sr3d-car-empty {
@@ -2401,8 +2582,9 @@
   gap: 12px;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fog);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e4e8ef;
 }
 
 .sr3d-car-empty-text {
@@ -2412,14 +2594,15 @@
 .sr3d-car-empty-btn {
   appearance: none;
   height: var(--cp-ctrl-h);
-  padding: 0 16px;
+  padding: 0 20px;
   border-radius: var(--cp-ctrl-radius);
-  border: 1px solid rgba(251, 193, 49, 0.55);
-  background: rgba(204, 156, 45, 0.14);
+  border: 1.5px solid rgba(251, 193, 49, 0.72);
+  background: rgba(204, 156, 45, 0.2);
   color: #fbc131;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.09em;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
@@ -2436,14 +2619,15 @@
 
 .sr3d-cabin-pending {
   margin: 0;
-  padding: 7px 10px;
-  border-radius: 4px;
-  border: 1px solid rgba(251, 193, 49, 0.45);
-  background: rgba(251, 193, 49, 0.08);
-  color: var(--racex-gold-bright);
+  padding: 8px 12px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(251, 193, 49, 0.6);
+  background: rgba(251, 193, 49, 0.12);
+  color: #fbc131;
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  line-height: 1.4;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 /* =====================================================================
@@ -2583,20 +2767,22 @@
 
 .racex-lightbox-sub {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 700;
   color: #fbc131;
 }
 
 .racex-lightbox-source-badge {
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
-  padding: 2px 7px;
+  padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(251, 193, 49, 0.42);
-  background: rgba(204, 156, 45, 0.12);
-  color: var(--gold-champagne);
+  border: 1.5px solid rgba(251, 193, 49, 0.58);
+  background: rgba(204, 156, 45, 0.18);
+  color: #ffe28a;
 }
 
 /* Pure Seat-Cover Customisation Studio controls */
@@ -2625,26 +2811,28 @@
 
 .sr3d-seat-vehicle-kicker {
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  color: var(--racex-gold-bright);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #fbc131;
   text-transform: uppercase;
 }
 
 .sr3d-seat-vehicle-name {
   font-family: var(--font-display);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--racex-white);
+  letter-spacing: 0.045em;
+  color: #ffffff;
   line-height: 1.2;
 }
 
 .sr3d-seat-vehicle-sub {
   font-family: var(--font-body);
-  font-size: 11px;
-  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  color: #e8ecf2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2653,21 +2841,23 @@
 .sr3d-visual-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .sr3d-visual-tile {
   appearance: none;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 8px;
-  border-radius: 5px;
-  border: 1px solid rgba(254, 254, 254, 0.14);
-  background: rgba(254, 254, 254, 0.035);
-  color: var(--text-secondary);
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(254, 254, 254, 0.24);
+  background: rgba(254, 254, 254, 0.065);
+  color: #f0f2f5;
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
   min-width: 0;
@@ -2675,27 +2865,28 @@
 }
 
 .sr3d-visual-tile:hover {
-  border-color: rgba(251, 193, 49, 0.5);
-  color: var(--racex-white);
+  border-color: rgba(251, 193, 49, 0.72);
+  color: #ffffff;
 }
 
 .sr3d-visual-tile.is-active {
-  border-color: var(--racex-gold-bright);
-  background: rgba(204, 156, 45, 0.2);
-  color: var(--racex-white);
+  border-color: #fbc131;
+  background: rgba(204, 156, 45, 0.28);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(251, 193, 49, 0.35);
 }
 
 .sr3d-visual-icon {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 4px;
-  border: 1px solid rgba(254, 254, 254, 0.16);
-  background: rgba(10, 12, 16, 0.72);
-  color: var(--racex-gold-bright);
-  padding: 2px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(254, 254, 254, 0.24);
+  background: rgba(10, 12, 16, 0.82);
+  color: #fbc131;
+  padding: 3px;
 }
 
 .sr3d-visual-icon svg {
@@ -2726,13 +2917,13 @@
 
 @media (max-width: 480px) {
   .sr3d-visual-tile {
-    padding: 5px 6px;
-    font-size: 10.5px;
-    gap: 5px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    gap: 6px;
   }
 
   .sr3d-visual-icon {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
   }
 }

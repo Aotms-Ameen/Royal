@@ -2278,7 +2278,7 @@
                       <p class="general-product-desc">${escapeHtml(shortDesc)}</p>
                       <div class="general-product-foot">
                         <span class="gloss-pill">${escapeHtml(priceLabel)}</span>
-                        <button type="button" class="btn btn-primary btn-quick-add general-product-btn" data-product-id="${escapeHtml(gp.id)}" data-cursor="BOOK">
+                        <button type="button" class="btn btn-primary btn-quick-add general-product-btn" data-product-id="${escapeHtml(gp.id)}" data-product-slug="${escapeHtml(gp.slug)}" data-cursor="BOOK">
                           <span>Add to Cart</span>
                         </button>
                       </div>
@@ -2778,25 +2778,32 @@
     const homeFeaturedGrid = document.getElementById("home-featured-grid");
     const homeRecGrid = document.getElementById("home-recommended-grid");
     const exploreAccGrid = document.getElementById("explore-accessories-grid");
+    const homeGeneralSection = document.getElementById("section-general-products");
     if (STORE.isProductsLoaded()) {
       renderHomeShowcaseContent("ALL");
       bindQuickAddButtons(appEl);
-    } else if (homeFeaturedGrid || homeRecGrid || exploreAccGrid) {
-      STORE.ensureProducts()
-        .then(() => {
-          if (currentRoute !== "home") return;
-          renderHomeShowcaseContent("ALL");
-        })
-        .catch((err) => {
-          const grid = document.getElementById("home-featured-grid");
-          if (grid) {
-            grid.innerHTML = `<div class="inline-banner is-error">${escapeHtml((err && err.message) || "COULD NOT LOAD ACCESSORIES FROM BACKEND.")}</div>`;
-          }
-          const recGrid = document.getElementById("home-recommended-grid");
-          if (recGrid) {
-            recGrid.innerHTML = "";
-          }
-        });
+    } else {
+      // Bind immediately for seed-rendered sections (e.g. General Products) so clicks always work on first load
+      if (homeGeneralSection) bindQuickAddButtons(homeGeneralSection);
+      if (homeFeaturedGrid || homeRecGrid || exploreAccGrid || homeGeneralSection) {
+        STORE.ensureProducts()
+          .then(() => {
+            if (currentRoute !== "home") return;
+            renderHomeShowcaseContent("ALL");
+            bindQuickAddButtons(appEl);
+            syncQuickAddControls(appEl);
+          })
+          .catch((err) => {
+            const grid = document.getElementById("home-featured-grid");
+            if (grid) {
+              grid.innerHTML = `<div class="inline-banner is-error">${escapeHtml((err && err.message) || "COULD NOT LOAD ACCESSORIES FROM BACKEND.")}</div>`;
+            }
+            const recGrid = document.getElementById("home-recommended-grid");
+            if (recGrid) {
+              recGrid.innerHTML = "";
+            }
+          });
+      }
     }
 
     // 6. Initialize React Bits ChromaGrid spotlight effect on General Products
@@ -3984,9 +3991,17 @@
     return found ? Number(found.qty || 0) : 0;
   }
 
+  function resolveQuickAddProduct(btn) {
+    if (!btn) return null;
+    const id = btn.getAttribute("data-product-id") || "";
+    const slug = btn.getAttribute("data-product-slug") || "";
+    return STORE.getProduct(id) || (slug ? STORE.getProduct(slug) : null);
+  }
+
   function ensureInlineStepperForButton(btn) {
     let stepper = btn.nextElementSibling;
     const id = btn.getAttribute("data-product-id");
+    const slug = btn.getAttribute("data-product-slug") || "";
     if (!stepper || !stepper.classList.contains("inline-qty-stepper") || stepper.getAttribute("data-product-id") !== id) {
       stepper = document.createElement("div");
       stepper.className = "inline-qty-stepper";
@@ -4010,20 +4025,22 @@
       decBtn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const cur = getCartItemQty(id);
-        STORE.updateQty(id, cur - 1);
+        const prod = resolveQuickAddProduct(btn);
+        const targetId = prod ? prod.id : id;
+        const cur = getCartItemQty(targetId);
+        STORE.updateQty(targetId, cur - 1);
         updateCartBadges();
         syncQuickAddControls(document);
         if (cur <= 1) {
-          const prod = STORE.getProduct(id);
           showCartToast(`Removed from cart: ${prod ? prod.name : "Item"}`);
         }
       });
       incBtn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const prod = STORE.getProduct(id);
-        const res = STORE.addToCart(id, 1);
+        const prod = resolveQuickAddProduct(btn);
+        const targetId = prod ? prod.id : (slug || id);
+        const res = STORE.addToCart(targetId, 1);
         if (!res.ok) {
           showCartToast(res.reason || "Unable to add more", true);
           return;
@@ -4044,10 +4061,11 @@
     root.querySelectorAll(".btn-quick-add[data-product-id]").forEach((btn) => {
       const id = btn.getAttribute("data-product-id");
       if (!id) return;
-      const qty = getCartItemQty(id);
+      const prod = resolveQuickAddProduct(btn);
+      const targetId = prod ? prod.id : id;
+      const qty = getCartItemQty(targetId);
       const stepper = ensureInlineStepperForButton(btn);
       if (qty > 0) {
-        const prod = STORE.getProduct(id);
         const maxAllowed = prod
           ? Math.min(Number(prod.stock || 0), CFG.store.maxQtyPerLine)
           : CFG.store.maxQtyPerLine;
@@ -4070,27 +4088,37 @@
       if (btn.dataset.quickAddBound === "1") return;
       btn.dataset.quickAddBound = "1";
       ensureInlineStepperForButton(btn);
-      btn.addEventListener("click", (e) => {
+      btn.addEventListener("click", async (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (btn.dataset.adding === "1" || btn.disabled) return;
         const id = btn.getAttribute("data-product-id");
-        if (!id) return;
-        const prod = STORE.getProduct(id);
-        const res = STORE.addToCart(id, 1);
-        if (!res.ok) {
-          showCartToast(res.reason || "Unable to add item to cart", true);
-          return;
+        const slug = btn.getAttribute("data-product-slug") || "";
+        if (!id && !slug) return;
+        btn.dataset.adding = "1";
+        try {
+          if (!STORE.isProductsLoaded()) {
+            await STORE.ensureProducts().catch(() => []);
+          }
+          const prod = resolveQuickAddProduct(btn);
+          const targetId = prod ? prod.id : (id || slug);
+          const res = STORE.addToCart(targetId, 1);
+          if (!res.ok) {
+            showCartToast(res.reason || "Unable to add item to cart", true);
+            return;
+          }
+          updateCartBadges();
+          triggerCartTruckAnimation();
+          const itemLabel = prod ? prod.name : "Item";
+          showCartToast(
+            res.clamped
+              ? `Added to cart (max ${res.maxAllowed} per order): ${itemLabel}`
+              : `Added to cart: ${itemLabel}`
+          );
+          syncQuickAddControls(document);
+        } finally {
+          btn.dataset.adding = "";
         }
-        updateCartBadges();
-        triggerCartTruckAnimation();
-        const itemLabel = prod ? prod.name : "Item";
-        showCartToast(
-          res.clamped
-            ? `Added to cart (max ${res.maxAllowed} per order): ${itemLabel}`
-            : `Added to cart: ${itemLabel}`
-        );
-        syncQuickAddControls(document);
       });
     });
     syncQuickAddControls(root);
