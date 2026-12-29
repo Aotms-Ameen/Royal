@@ -1486,12 +1486,45 @@
     return (featured.length > 0 ? featured : all).slice(0, 4);
   }
 
+  const RECOMMENDED_ALLOWED_CATEGORIES = new Set([
+    "led headlight bulbs",
+    "led projectors",
+    "car speakers"
+  ]);
+
   function getRecommendedProductsList() {
-    const all = STORE.getProducts().filter((p) => !isGeneralProduct(p));
     const featuredIds = new Set(getFeaturedProductsList().map((p) => p.id));
-    const pool = all.filter((p) => p && p.id && !featuredIds.has(p.id));
-    const recommended = pool.filter((p) => p.recommended);
-    return (recommended.length > 0 ? recommended : pool).slice(0, 4);
+    const eligible = STORE.getProducts().filter((p) => {
+      if (!p || !p.id || featuredIds.has(p.id)) return false;
+      const cat = String(p.category || "").trim().toLowerCase();
+      if (!RECOMMENDED_ALLOWED_CATEGORIES.has(cat)) return false;
+      const isRaceX = /racex/i.test(String(p.brand || "")) || /^racex\b/i.test(String(p.name || ""));
+      return isRaceX;
+    });
+    const buckets = [
+      eligible.filter((p) => String(p.category || "").trim().toLowerCase() === "led headlight bulbs"),
+      eligible.filter((p) => String(p.category || "").trim().toLowerCase() === "led projectors"),
+      eligible.filter((p) => String(p.category || "").trim().toLowerCase() === "car speakers")
+    ].map((list) => [...list].sort((a, b) => Number(b.recommended) - Number(a.recommended)));
+    const picked = [];
+    const seen = new Set();
+    let round = 0;
+    while (picked.length < 4) {
+      let added = false;
+      for (const bucket of buckets) {
+        if (round < bucket.length && picked.length < 4) {
+          const item = bucket[round];
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            picked.push(item);
+            added = true;
+          }
+        }
+      }
+      if (!added) break;
+      round++;
+    }
+    return picked;
   }
 
   function resolveCategoryMeta(catKey) {
