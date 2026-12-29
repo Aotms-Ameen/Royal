@@ -27,9 +27,20 @@ export function injectStructuredData() {
 }
 
 export function renderIndexShell() {
+  const rawHash = (window.location.hash || "#/").split("?")[0].replace(/^#/, "") || "/";
+  const isHomeLanding =
+    rawHash === "/" ||
+    rawHash === "/services" ||
+    rawHash === "/about" ||
+    rawHash === "/visit" ||
+    rawHash === "/interior-seat-covers";
+  const reducedMotion =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hidePreloaderInitially = !isHomeLanding || reducedMotion;
   return `
-  <!-- Preloader (shown only when landing on home route) -->
-  <div id="preloader" class="preloader is-hidden" role="status" aria-live="polite"
+  <!-- Preloader (shown immediately on home route before scripts finish booting) -->
+  <div id="preloader" class="preloader${hidePreloaderInitially ? " is-hidden" : ""}" role="status" aria-live="polite"
     aria-label="Loading ROYAL ACCESSORIES showcase">
     <div class="preloader-inner">
       <img src="assets/logo/racex-logo.png?v=20261218q" alt="RACEX — Royal Accessories" width="1888" height="418" class="preloader-logo" />
@@ -73,15 +84,12 @@ export function renderIndexShell() {
             </div>
           </div>
 
-          <a href="#/shop" class="nav-link" data-cursor="VIEW">ALL PRODUCTS</a>
-          <a href="#/general-products" class="nav-link" data-scroll-target="general-products" data-cursor="VIEW">GENERAL PRODUCTS</a>
-          <a href="#/interior-seat-covers" class="nav-link" data-scroll-target="seat-covers-interior" data-cursor="VIEW">SEAT COVERS</a>
-
+          <a href="#/general-products" class="nav-link" data-cursor="VIEW">GENERAL PRODUCTS</a>
           <a href="#/about" class="nav-link" data-scroll-target="about" data-cursor="VIEW">ABOUT US</a>
         </nav>
 
         <div class="nav-actions">
-          <a href="#/visit" id="nav-book-btn" class="btn btn-sm nav-book-btn" data-scroll-target="enquiry-form"
+          <a href="#/visit" id="nav-book-btn" class="btn btn-sm nav-book-btn" data-scroll-target="visit"
             data-cursor="BOOK">
             <svg class="nav-book-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -147,13 +155,11 @@ export function renderIndexShell() {
           <ul class="m-list" id="m-products-list"></ul>
         </div>
       </div>
-      <a href="#/shop" class="mobile-menu-link">ALL PRODUCTS</a>
-      <a href="#/general-products" class="mobile-menu-link" data-scroll-target="general-products">GENERAL PRODUCTS</a>
-      <a href="#/interior-seat-covers" class="mobile-menu-link" data-scroll-target="seat-covers-interior">SEAT COVERS</a>
+      <a href="#/general-products" class="mobile-menu-link">GENERAL PRODUCTS</a>
       <a href="#/about" class="mobile-menu-link" data-scroll-target="about">ABOUT US</a>
     </nav>
     <div class="mobile-menu-actions" aria-label="Account and booking actions">
-      <a href="#/visit" class="btn btn-primary btn-sm mobile-book-btn" data-scroll-target="enquiry-form">BOOK
+      <a href="#/visit" class="btn btn-primary btn-sm mobile-book-btn" data-scroll-target="visit">BOOK
         APPOINTMENT</a>
       <div class="mobile-menu-secondary">
         <a href="#/login" id="mobile-menu-auth-link" class="btn btn-outline btn-sm">LOGIN</a>
@@ -304,6 +310,10 @@ export function renderIndexShell() {
 }
 
 export function mountIndexShell() {
+  if ("scrollRestoration" in window.history) {
+    window.history.scrollRestoration = "manual";
+  }
+  window.scrollTo(0, 0);
   injectStructuredData();
   document.body.innerHTML = renderIndexShell();
 }

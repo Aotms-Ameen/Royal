@@ -562,7 +562,7 @@ window.RACEX_CATALOGUE_SEED = [
   {
     id: "racex-general-seat-covers",
     slug: "racex-general-seat-covers",
-    name: "RACEX Leatherette Seat Covers",
+    name: "Leatherette Seat Covers",
     brand: "RACEX",
     category: "General Products",
     summary: "Full Cabin Custom-Fit · Soft-Touch Cushioning · Easy-Clean Finish",
@@ -581,7 +581,7 @@ window.RACEX_CATALOGUE_SEED = [
   {
     id: "racex-general-neck-pillows",
     slug: "racex-general-neck-pillows",
-    name: "RACEX Memory-Foam Neck Pillows (Pair)",
+    name: "Memory-Foam Neck Pillows (Pair)",
     brand: "RACEX",
     category: "General Products",
     summary: "Ergonomic Bone-Style Support · Set of 2 · Universal Elastic Strap",
@@ -600,7 +600,7 @@ window.RACEX_CATALOGUE_SEED = [
   {
     id: "racex-general-back-pillows",
     slug: "racex-general-back-pillows",
-    name: "RACEX Ergonomic Back Pillows (Lumbar Support)",
+    name: "Ergonomic Back Pillows (Lumbar Support)",
     brand: "RACEX",
     category: "General Products",
     summary: "Contoured Lumbar Curve · Memory Foam · Breathable Mesh Cover",
@@ -619,7 +619,7 @@ window.RACEX_CATALOGUE_SEED = [
   {
     id: "racex-general-floor-mats",
     slug: "racex-general-floor-mats",
-    name: "RACEX 7D Diamond-Stitched Floor Mats",
+    name: "7D Diamond-Stitched Floor Mats",
     brand: "RACEX",
     category: "General Products",
     summary: "Waterproof Multi-Layer · Raised Edges · Anti-Slip Heel Pad",
@@ -9481,7 +9481,7 @@ window.RACEX_CATALOGUE_SEED = [
     window.RACEX_CATALOGUE_SEED.push({
       id,
       slug,
-      name: `RACEX ${title}`,
+      name: title,
       brand: "RACEX",
       category: "General Products",
       summary: `${tag} · ${desc}`,

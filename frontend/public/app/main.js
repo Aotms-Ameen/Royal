@@ -62,7 +62,6 @@
     return (
       p === "/" ||
       p === "/services" ||
-      p === "/general-products" ||
       p === "/interior-seat-covers" ||
       p === "/about" ||
       p === "/visit"
@@ -591,23 +590,63 @@
     }, 820);
   }
 
-  function scrollToWithNavOffset(el) {
-    if (!el) return;
-    // For full-bleed #section-services ("About Us"), align flush to its top edge so Hero never peeks above
-    if (el.id === "section-services") {
-      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY);
-      window.scrollTo({
-        top,
-        behavior: reducedMotionQuery.matches ? "auto" : "smooth"
-      });
-      return;
+  function getNavFlushTop(el) {
+    if (!el) return 0;
+    const navBottom = navEl ? navEl.getBoundingClientRect().bottom : 82;
+    return Math.max(0, Math.ceil(el.getBoundingClientRect().top + window.scrollY - navBottom));
+  }
+
+  let pendingSectionAlignCancel = null;
+  function cancelPendingSectionAlign() {
+    if (typeof pendingSectionAlignCancel === "function") {
+      pendingSectionAlignCancel();
+      pendingSectionAlignCancel = null;
     }
-    const navH = navEl ? navEl.offsetHeight : 76;
-    const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - navH - 12);
+  }
+
+  function scrollToWithNavOffset(el, { instant = false, settle = false } = {}) {
+    if (!el) return;
+    cancelPendingSectionAlign();
+    const top = getNavFlushTop(el);
     window.scrollTo({
       top,
-      behavior: reducedMotionQuery.matches ? "auto" : "smooth"
+      behavior: instant || reducedMotionQuery.matches ? "auto" : "smooth"
     });
+    if (settle) {
+      let stopped = false;
+      const onUserScroll = () => stop();
+      const align = () => {
+        if (stopped || !el.isConnected) return;
+        const freshTop = getNavFlushTop(el);
+        if (Math.abs(window.scrollY - freshTop) > 1) {
+          window.scrollTo({ top: freshTop, behavior: "auto" });
+        }
+      };
+      const t1 = window.setTimeout(align, 120);
+      const t2 = window.setTimeout(align, 380);
+      const t3 = window.setTimeout(() => stop(), 1400);
+      const onProducts = () => align();
+      const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        clearTimeout(t1);
+        clearTimeout(t2);
+        clearTimeout(t3);
+        window.removeEventListener("wheel", onUserScroll);
+        window.removeEventListener("touchstart", onUserScroll);
+        window.removeEventListener("keydown", onUserScroll);
+        window.removeEventListener("racex:products-ready", onProducts);
+        if (pendingSectionAlignCancel === stop) pendingSectionAlignCancel = null;
+      };
+      window.addEventListener("wheel", onUserScroll, { passive: true });
+      window.addEventListener("touchstart", onUserScroll, { passive: true });
+      window.addEventListener("keydown", onUserScroll, { passive: true });
+      window.addEventListener("racex:products-ready", onProducts);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => align()).catch(() => {});
+      }
+      pendingSectionAlignCancel = stop;
+    }
   }
 
   // ---- Preloader & Frame Streaming ----
@@ -1422,15 +1461,19 @@
     }
   }
 
+  function isGeneralProduct(p) {
+    return String((p && p.category) || "").trim().toLowerCase() === "general products";
+  }
+
   // ---- Home Page Render ----
   function getFeaturedProductsList() {
-    const all = STORE.getProducts();
+    const all = STORE.getProducts().filter((p) => !isGeneralProduct(p));
     const featured = all.filter((p) => p.featured);
     return (featured.length > 0 ? featured : all).slice(0, 4);
   }
 
   function getRecommendedProductsList() {
-    const all = STORE.getProducts();
+    const all = STORE.getProducts().filter((p) => !isGeneralProduct(p));
     const featuredIds = new Set(getFeaturedProductsList().map((p) => p.id));
     const pool = all.filter((p) => p && p.id && !featuredIds.has(p.id));
     const recommended = pool.filter((p) => p.recommended);
@@ -1474,7 +1517,7 @@
   }
 
   function getHomeCategoryList() {
-    const all = STORE.getProducts();
+    const all = STORE.getProducts().filter((p) => !isGeneralProduct(p));
     const seen = new Set();
     const cats = [];
     for (const p of all) {
@@ -1484,7 +1527,7 @@
         cats.push(c);
       }
     }
-    return cats;
+    return cats.sort((a, b) => a.localeCompare(b));
   }
 
   function renderHomeCategoryChipsHtml(activeCategory = "ALL") {
@@ -1504,7 +1547,9 @@
     if (!activeCategory || activeCategory === "ALL") {
       return getFeaturedProductsList();
     }
-    return STORE.getProducts().filter((p) => productMatchesCategory(p, activeCategory)).slice(0, 8);
+    return STORE.getProducts()
+      .filter((p) => !isGeneralProduct(p) && productMatchesCategory(p, activeCategory))
+      .slice(0, 8);
   }
 
   function getAdditionalCatalogueEntries() {
@@ -1980,9 +2025,9 @@
             <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
               <defs>
                 <linearGradient id="marqueeGoldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#FAE46C" />
-                  <stop offset="52%" stop-color="#CC9C2D" />
-                  <stop offset="100%" stop-color="#6C4809" />
+                  <stop offset="0%" stop-color="#FFF0A8" />
+                  <stop offset="55%" stop-color="#FFE066" />
+                  <stop offset="100%" stop-color="#FBC131" />
                 </linearGradient>
               </defs>
             </svg>
@@ -1996,34 +2041,34 @@
         .map((dupIdx) => {
           const cats = [
             {
-              key: "wheels",
-              label: "WHEELS",
-              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.2" /><path d="M12 3v6.8M20.5 9.2l-6.4 2.1M17.3 19.3l-4-5.5M6.7 19.3l4-5.5M3.5 9.2l6.4 2.1" /></svg>`
+              key: "android",
+              label: "ANDROID SYSTEMS",
+              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12.5" rx="2" /><path d="M6.5 20h11M9.5 17v3M14.5 17v3" /><circle cx="12" cy="10.7" r="2.2" /></svg>`
             },
             {
-              key: "ppf",
-              label: "PPF",
-              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" fill="url(#marqueeGoldGrad)" fill-opacity="0.16" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></svg>`
+              key: "led-bulbs",
+              label: "LED HEADLIGHT BULBS",
+              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14.5c-1.8-1.1-3-3-3-5.2a6 6 0 1 1 12 0c0 2.2-1.2 4.1-3 5.2V17H9v-2.5Z" /><path d="M9.5 20h5M10 17v3M14 17v3" /></svg>`
             },
             {
-              key: "ceramic",
-              label: "CERAMIC",
-              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6.2V12c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6.2L12 3Z" /><path d="m8.8 12.2 2.2 2.2 4.3-4.3" /></svg>`
+              key: "projectors",
+              label: "LED PROJECTORS",
+              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="2" /><path d="M3 12h4M17 12h4M5.5 7l2 1.5M18.5 7l-2 1.5M5.5 17l2-1.5M18.5 17l-2-1.5" /></svg>`
             },
             {
-              key: "4x4",
-              label: "4X4",
-              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 17.5 5.2-8.2 3.8 5.2 4.3-7.5 5.7 10.5H2.5Z" /><path d="M6.4 13.5h3.1M14.3 13l3.1 1" /></svg>`
+              key: "glass-films",
+              label: "GLASS FILMS",
+              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17 8.5 7H19a2 2 0 0 1 2 2v8H4Z" /><path d="M9 11l3-2M12 14l4-3" /></svg>`
             },
             {
-              key: "audio",
-              label: "AUDIO",
-              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5v5h3.8l4.7 3.8V5.7L7.3 9.5H3.5Z" /><path d="M15.2 8.8a4.6 4.6 0 0 1 0 6.4M17.8 6.5a8 8 0 0 1 0 11M20.3 4.5a11 11 0 0 1 0 15" /></svg>`
+              key: "speakers",
+              label: "CAR SPEAKERS",
+              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5v5h3.8l4.7 3.8V5.7L7.3 9.5H3.5Z" /><path d="M15.2 8.8a4.6 4.6 0 0 1 0 6.4M17.8 6.5a8 8 0 0 1 0 11M20.3 4.5a11 11 0 0 1 0 15" /></svg>`
             },
             {
               key: "mats",
-              label: "MATS",
-              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4h7.5a2 2 0 0 1 2 2v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V11.5L7.5 4Z" /><path d="M8.5 8.5h5M8 12h6M7.5 15.5h6.5" /></svg>`
+              label: "CAR MATS",
+              icon: `<svg class="marquee-cat-icon" viewBox="0 0 24 24" fill="none" stroke="url(#marqueeGoldGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="16" rx="1.5" /><rect x="13" y="4" width="7" height="16" rx="1.5" /><path d="M6.5 8.5h2M6.5 12h2M6.5 15.5h2M15.5 8.5h2M15.5 12h2M15.5 15.5h2" /></svg>`
             }
           ];
           const cycleHtml = cats
@@ -2094,14 +2139,6 @@
               <h2 class="display-store reveal-headline">
                 <span class="line-mask"><span class="line-inner"><span class="accent-word">Accessories</span>, delivered</span></span>
               </h2>
-            </div>
-            <a href="#/shop" class="btn racex-btn-viewall" data-cursor="VIEW">View All Products &rarr;</a>
-          </div>
-
-          <div class="racex-cat-bar" aria-label="Shop by Category">
-            <span class="mono-label racex-cat-label">SHOP BY CATEGORY</span>
-            <div id="home-category-chips" class="racex-cat-chips">
-              ${STORE.isProductsLoaded() ? renderHomeCategoryChipsHtml("ALL") : ""}
             </div>
           </div>
 
@@ -2210,7 +2247,7 @@
           </div>
 
           <div class="teaser-footer" style="margin-top: 28px;">
-            <a href="#/shop?category=General%20Products" class="btn btn-primary" data-cursor="VIEW">View All 40 General Products &rarr;</a>
+            <a href="#/general-products" class="btn btn-primary" data-cursor="VIEW">View All General Products &rarr;</a>
           </div>
           <p class="mono-label pricing-footnote">STARTING PRICES · CUSTOM COLOUR &amp; VEHICLE FITMENT OPTIONS AVAILABLE</p>
         </div>
@@ -2429,7 +2466,14 @@
     document.querySelectorAll("[data-marquee-cat]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const cat = btn.getAttribute("data-marquee-cat");
-        const panelMap = { ppf: 3, audio: 4, mats: 5 };
+        const panelMap = {
+          android: 0,
+          "led-bulbs": 1,
+          projectors: 2,
+          "glass-films": 3,
+          speakers: 4,
+          mats: 5
+        };
         if (typeof panelMap[cat] === "number") {
           const acc = document.getElementById("services-accordion");
           if (acc) {
@@ -3925,9 +3969,6 @@
           btn.disabled = false;
           delete btn.dataset.adding;
         }, 950);
-        if (btn.getAttribute("data-no-drawer") !== "true") {
-          openCartDrawer();
-        }
       });
     });
   }
@@ -4298,10 +4339,105 @@
     return map;
   }
 
+  function renderGeneralProductsPage() {
+    let searchText = "";
+    let sortMode = "featured";
+
+    appEl.innerHTML = `
+      <div class="store-page" id="general-products-page">
+        <div class="container">
+          ${renderBackBarHtml("#/")}
+          <div class="section-header" style="margin-bottom: 24px;">
+            <span class="mono-label orange">GENERAL PRODUCTS</span>
+            <h1 class="display-store" data-page-heading tabindex="-1">Everyday <span class="accent-word">essentials</span>, built to last</h1>
+          </div>
+
+          <div class="shop-controls">
+            <div class="shop-search-wrap">
+              <label for="gen-search" class="sr-only">Search general products</label>
+              <input id="gen-search" type="search" class="input" placeholder="Search mats, seat covers, visors, dash camera, chargers..." />
+            </div>
+
+            <div class="shop-sort-meta shop-filter-meta">
+              <span id="gen-result-count" class="mono-label"></span>
+              <div class="shop-fitment-selects">
+                <label for="gen-sort" class="sr-only">Sort general products</label>
+                <select id="gen-sort" class="select">
+                  <option value="featured">Sort</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="gen-grid-mount">
+            <div class="inline-banner">LOADING GENERAL PRODUCTS...</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const searchInput = document.getElementById("gen-search");
+    const sortSelect = document.getElementById("gen-sort");
+    const countEl = document.getElementById("gen-result-count");
+    const gridMount = document.getElementById("gen-grid-mount");
+
+    function updateGenGrid() {
+      const q = searchText.trim();
+      let list = STORE.getProducts().filter((p) => isGeneralProduct(p) && (!q || productMatchesSearch(p, q)));
+      if (sortMode === "price-asc") {
+        list = [...list].sort((a, b) => a.pricePaise - b.pricePaise);
+      } else if (sortMode === "price-desc") {
+        list = [...list].sort((a, b) => b.pricePaise - a.pricePaise);
+      }
+      if (countEl) {
+        countEl.textContent = list.length + (list.length === 1 ? " PRODUCT" : " PRODUCTS");
+      }
+      if (!gridMount) return;
+      if (list.length === 0) {
+        gridMount.innerHTML = `<div class="summary-box" style="max-width: 520px;"><p class="body-copy">No general products match "${escapeHtml(q)}".</p></div>`;
+        return;
+      }
+      gridMount.innerHTML = `<div class="product-grid">${list.map((p) => renderProductCardHtml(p)).join("")}</div>`;
+      bindQuickAddButtons(gridMount);
+      bindShopSwarmCursor(gridMount);
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener("input", () => {
+        searchText = searchInput.value;
+        updateGenGrid();
+      });
+    }
+    if (sortSelect) {
+      sortSelect.addEventListener("change", () => {
+        sortMode = sortSelect.value;
+        updateGenGrid();
+      });
+    }
+
+    if (STORE.isProductsLoaded()) {
+      updateGenGrid();
+    } else {
+      STORE.ensureProducts()
+        .then(() => {
+          if (currentRoute === "general-products") updateGenGrid();
+        })
+        .catch(() => {
+          if (gridMount) gridMount.innerHTML = `<div class="inline-banner is-error">COULD NOT LOAD GENERAL PRODUCTS.</div>`;
+        });
+    }
+  }
+
   function renderShopPage() {
     const hashQuery = getHashQueryParams();
-    const initialCategory = hashQuery.get("cat");
+    const initialCategory = hashQuery.get("cat") || hashQuery.get("category");
     const initialQuery = hashQuery.get("q");
+    if (initialCategory && initialCategory.trim().toLowerCase() === "general products") {
+      window.location.hash = "#/general-products";
+      return;
+    }
     if (initialCategory !== null && initialCategory.trim() !== "") {
       const meta = resolveCategoryMeta(initialCategory);
       shopFilterState.category = meta ? meta.category || meta.label : initialCategory.trim();
@@ -4329,8 +4465,8 @@
     appEl.innerHTML = `
       <div class="store-page" id="shop-store-page">
         <div id="shop-led-bg" class="shop-video-bg" aria-hidden="true" hidden>
-          <video id="shop-led-bg-video" class="shop-video-bg-media" muted loop playsinline preload="metadata">
-            <source src="/assets/videos/led-headlight-bg.mp4" type="video/mp4" />
+          <video id="shop-led-bg-video" class="shop-video-bg-media" muted loop playsinline preload="metadata" hidden>
+            <source src="/assets/videos/car-glass-films-bg.mp4" type="video/mp4" />
           </video>
           <div class="shop-video-bg-scrim"></div>
         </div>
@@ -4381,7 +4517,7 @@
                 </select>
                 <label for="shop-sort" class="sr-only">Sort products</label>
                 <select id="shop-sort" class="select">
-                  <option value="featured" ${shopFilterState.sort === "featured" ? "selected" : ""}>Featured</option>
+                  <option value="featured" ${shopFilterState.sort === "featured" ? "selected" : ""}>Sort</option>
                   <option value="price-asc" ${shopFilterState.sort === "price-asc" ? "selected" : ""}>Price: Low to High</option>
                   <option value="price-desc" ${shopFilterState.sort === "price-desc" ? "selected" : ""}>Price: High to Low</option>
                 </select>
@@ -4507,14 +4643,27 @@
     }
 
     function renderCategoryChips() {
-      const products = STORE.getProducts();
+      const products = STORE.getProducts().filter((p) => !isGeneralProduct(p));
       const dynamicCats = Array.from(
         new Set(products.map((p) => p.category).filter(Boolean))
       );
       const navCats = ((CFG.navigation && CFG.navigation.productCategories) || [])
         .map((c) => c.category || c.label)
         .filter(Boolean);
-      const categories = ["All", ...Array.from(new Set([...dynamicCats, ...navCats]))];
+      const sortedCats = Array.from(new Set([...dynamicCats, ...navCats]))
+        .filter((c) => c && c.trim().toLowerCase() !== "general products")
+        .sort((a, b) => a.localeCompare(b));
+      const framesIdx = sortedCats.findIndex((c) => c.toLowerCase() === "android frames");
+      const projectorsIdx = sortedCats.findIndex((c) => c.toLowerCase() === "led projectors");
+      if (framesIdx !== -1 && projectorsIdx !== -1) {
+        [sortedCats[framesIdx], sortedCats[projectorsIdx]] = [sortedCats[projectorsIdx], sortedCats[framesIdx]];
+      }
+      const speakersIdx = sortedCats.findIndex((c) => c.toLowerCase() === "car speakers");
+      const audioTechIdx = sortedCats.findIndex((c) => c.toLowerCase() === "audio & tech");
+      if (speakersIdx !== -1 && audioTechIdx !== -1) {
+        [sortedCats[speakersIdx], sortedCats[audioTechIdx]] = [sortedCats[audioTechIdx], sortedCats[speakersIdx]];
+      }
+      const categories = ["All", ...sortedCats];
       const activeMeta = resolveCategoryMeta(shopFilterState.category);
       if (shopFilterState.category !== "All" && activeMeta && categories.includes(activeMeta.category)) {
         shopFilterState.category = activeMeta.category;
@@ -4547,7 +4696,10 @@
     const shopLedVideo = document.getElementById("shop-led-bg-video");
 
     function syncShopCategoryVideoBg() {
-      const targetSrc = getCategoryVideoSrc(shopFilterState.category);
+      const isAll = String(shopFilterState.category || "").trim().toLowerCase() === "all";
+      const targetSrc = isAll
+        ? "/assets/videos/car-glass-films-bg.mp4"
+        : getCategoryVideoSrc(shopFilterState.category);
       const hasVideo = Boolean(targetSrc);
       if (shopStorePage) {
         shopStorePage.classList.toggle("has-video-bg", hasVideo);
@@ -4562,6 +4714,7 @@
           shopLedVideo.setAttribute("data-active-src", targetSrc);
           shopLedVideo.load();
         }
+        shopLedVideo.hidden = false;
         shopLedBg.hidden = false;
         if (!reducedMotionQuery.matches) {
           shopLedVideo.muted = true;
@@ -4573,13 +4726,14 @@
         }
       } else {
         shopLedVideo.pause();
+        shopLedVideo.hidden = true;
         shopLedBg.hidden = true;
       }
     }
 
     function updateGrid() {
       syncShopCategoryVideoBg();
-      const products = STORE.getProducts();
+      const products = STORE.getProducts().filter((p) => !isGeneralProduct(p));
       const q = shopFilterState.search.trim();
       let list = products.filter((p) => {
         const matchCat = shopFilterState.category === "All" || productMatchesCategory(p, shopFilterState.category);
@@ -4783,8 +4937,8 @@
                        ${images
           .map(
             (imgUrl, idx) => `
-                         <button type="button" class="chip-btn pdp-thumb-btn ${idx === 0 ? "is-active" : ""}" data-img="${escapeHtml(imgUrl)}" style="padding:4px; height:60px; width:60px;">
-                           <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(product.name)} view ${idx + 1}" style="width:100%; height:100%; object-fit:cover;" />
+                         <button type="button" class="chip-btn pdp-thumb-btn ${idx === 0 ? "is-active" : ""}" data-img="${escapeHtml(imgUrl)}" style="padding:0; overflow:hidden; height:60px; width:60px;">
+                           <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(product.name)} view ${idx + 1}" style="width:100%; height:100%; object-fit:cover; display:block;" />
                          </button>`
           )
           .join("")}
@@ -4943,11 +5097,13 @@
         }
       });
       addBtn.addEventListener("click", () => {
+        if (addBtn.dataset.adding === "1") return;
         const res = STORE.addToCart(product.id, qty);
         if (!res.ok) {
           showCartToast(res.reason || "Unable to add item to cart", true);
           return;
         }
+        addBtn.dataset.adding = "1";
         updateCartBadges();
         triggerCartTruckAnimation();
         showCartToast(
@@ -4955,7 +5111,15 @@
             ? `Added to cart (max ${res.maxAllowed} per order): ${product.name}`
             : `Added to cart: ${product.name}`
         );
-        openCartDrawer();
+        const origLabel = addBtn.dataset.origLabel || addBtn.textContent.trim();
+        addBtn.dataset.origLabel = origLabel;
+        addBtn.textContent = "ADDED ✓";
+        addBtn.disabled = true;
+        window.setTimeout(() => {
+          addBtn.textContent = origLabel;
+          addBtn.disabled = maxQty <= 0;
+          delete addBtn.dataset.adding;
+        }, 950);
       });
       buyBtn.addEventListener("click", () => {
         STORE.addToCart(product.id, qty);
@@ -8033,7 +8197,6 @@
 
     const homeSectionAlias = {
       services: "section-services",
-      "general-products": "section-general-products",
       "interior-seat-covers": "section-dismantle",
       about: "section-services",
       visit: "section-visit"
@@ -8057,7 +8220,7 @@
       } else if (parts[0] && homeSectionAlias[parts[0]]) {
         const targetEl = document.getElementById(homeSectionAlias[parts[0]]);
         if (targetEl) {
-          window.requestAnimationFrame(() => scrollToWithNavOffset(targetEl));
+          window.requestAnimationFrame(() => scrollToWithNavOffset(targetEl, { instant: true, settle: true }));
         }
       } else if (pendingHeroFinalJump) {
         pendingHeroFinalJump = false;
@@ -8089,7 +8252,7 @@
       } else if (parts[0] && homeSectionAlias[parts[0]]) {
         const targetEl = document.getElementById(homeSectionAlias[parts[0]]);
         if (targetEl) {
-          window.requestAnimationFrame(() => scrollToWithNavOffset(targetEl));
+          window.requestAnimationFrame(() => scrollToWithNavOffset(targetEl, { instant: true, settle: true }));
         }
       } else if (pendingHeroFinalJump) {
         pendingHeroFinalJump = false;
@@ -8107,6 +8270,8 @@
 
       if (parts[0] === "shop" || parts[0] === "products") {
         renderShopPage();
+      } else if (parts[0] === "general-products") {
+        renderGeneralProductsPage();
       } else if (parts[0] === "seat-covers") {
         renderSeatCoversCollectionPage(parts[1] || "honda", parts[2] || "");
       } else if (parts[0] === "product" && parts[1]) renderProductPage(parts[1]);
@@ -8141,7 +8306,7 @@
     const shopTrigger = document.getElementById("mega-trigger-products");
     const seatsTrigger = document.getElementById("mega-trigger-seats");
     const servicesLink = document.querySelector('.nav-link[data-scroll-target="services"]');
-    const generalLink = document.querySelector('.nav-link[data-scroll-target="general-products"]');
+    const generalLink = document.querySelector('.nav-link[href="#/general-products"]');
     const interiorSeatsLink = document.querySelector('.nav-link[data-scroll-target="seat-covers-interior"]');
     const allProductsLink = document.querySelector('.nav-link[href="#/shop"]');
     const aboutLink = document.querySelector('.nav-link[href="#/about"]');
@@ -9124,7 +9289,6 @@
     const targetKey = link.getAttribute("data-scroll-target");
     const idMap = {
       services: "section-services",
-      "general-products": "section-general-products",
       "seat-covers-interior": "section-dismantle",
       about: "section-services",
       visit: "section-visit",
@@ -9145,7 +9309,13 @@
       e.preventDefault();
       closeMobileMenu();
       const el = document.getElementById(targetId);
-      if (el) scrollToWithNavOffset(el);
+      if (el) {
+        const href = link.getAttribute("href");
+        if (href && href.startsWith("#/")) {
+          syncNavActiveLinks(href.replace(/^#/, ""));
+        }
+        scrollToWithNavOffset(el, { instant: true, settle: true });
+      }
     }
   });
 

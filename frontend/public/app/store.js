@@ -74,12 +74,17 @@
     const rawImages = Array.isArray(dto.images) ? dto.images : [];
     const resolvedImages = rawImages.map(resolveProductImage).filter(Boolean);
     const category = dto.category || "Accessories";
+    const rawName = dto.name || "Accessory";
+    const displayName =
+      String(category).trim().toLowerCase() === "general products"
+        ? String(rawName).replace(/^racex\s+/i, "")
+        : rawName;
     const pricePaise = Number(dto.price ?? dto.pricePaise ?? 0);
     const fittingChargePaise = Number(dto.fittingCharge ?? dto.fittingChargePaise ?? 0);
     return {
       id: dto.id,
       slug: dto.slug || dto.id,
-      name: dto.name || "Accessory",
+      name: displayName,
       brand: dto.brand || "ROYAL ACCESSORIES",
       category,
       summary: dto.summary || "",

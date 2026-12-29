@@ -1,11 +1,19 @@
+@font-face {
+  font-family: "Race Sport";
+  src: url("/assets/fonts/Race_Sport.ttf") format("truetype");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --black: var(--bg-nav);
   --fog: var(--text-muted);
   --white: var(--racex-white);
   --orange: var(--racex-gold);
   --orange-bright: var(--racex-gold-bright);
-  --font-display: "Chakra Petch", Arial, sans-serif;
-  --font-body: "Roboto", Arial, sans-serif;
+  --font-display: "Race Sport", "Oxanium", "Chakra Petch", Arial, sans-serif;
+  --font-body: "Exo 2", "Roboto", Arial, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
