@@ -894,12 +894,6 @@ import {
                 ></video>
                 <span class="sr3d-wall-glass" aria-hidden="true"></span>
               </div>
-              <div class="sr3d-wall-caption" aria-hidden="true">
-                <span class="sr3d-wall-cap-kicker">NOW PLAYING</span>
-                <span class="sr3d-wall-cap-sep"></span>
-                <span class="sr3d-wall-cap-label" id="sr3d-wall-cap-label">ANDROID SYSTEMS</span>
-                <span class="sr3d-wall-cap-count" id="sr3d-wall-cap-count">01 / 10</span>
-              </div>
             </div>
           </div>
 
@@ -1007,10 +1001,9 @@ import {
             </span>
             <span class="sr3d-car-badge-cta">SELECT CAR &#9662;</span>
           </button>
-          <div class="sr3d-color-bar" id="sr3d-color-bar" role="region" aria-label="Exterior factory paint colors">
+          <div class="sr3d-color-bar" id="sr3d-color-bar" role="region" aria-label="Choose car color">
             <div class="sr3d-color-meta">
-              <span class="sr3d-color-kicker" id="sr3d-color-kicker">FACTORY PAINT · ${activeColor.paintType === "dual-tone" ? "DUAL TONE" : "SINGLE TONE"}</span>
-              <span class="sr3d-color-name" id="sr3d-color-name">${escapeHtml(activeColor.officialName)}</span>
+              <span class="sr3d-color-name" id="sr3d-color-name">Choose car color</span>
             </div>
             <div class="sr3d-color-swatches" id="sr3d-color-swatches" role="radiogroup" aria-label="Car paint swatches"></div>
           </div>
@@ -1149,14 +1142,10 @@ import {
     const wallDepthEl = document.getElementById("sr3d-wall-depth");
     const wallShadowEl = document.getElementById("sr3d-wall-shadow");
     const bgVideoEl = document.getElementById("sr3d-bg-video");
-    const wallCapLabel = document.getElementById("sr3d-wall-cap-label");
-    const wallCapCount = document.getElementById("sr3d-wall-cap-count");
     const carFrameEl = document.getElementById("sr3d-car-frame");
     const carImgEl = document.getElementById("sr3d-car-img");
     const carPaintCanvas = document.getElementById("sr3d-car-canvas");
     const colorBarEl = document.getElementById("sr3d-color-bar");
-    const colorKickerEl = document.getElementById("sr3d-color-kicker");
-    const colorNameEl = document.getElementById("sr3d-color-name");
     const colorSwatchesEl = document.getElementById("sr3d-color-swatches");
     const pinCabin2d = document.getElementById("sr3d-2d-pin-cabin");
     const pinHeadlight2d = document.getElementById("sr3d-2d-pin-headlight");
@@ -1999,18 +1988,10 @@ import {
         }
       };
 
-      const updateWallCaption = (idx) => {
-        const item = SHOWROOM_VIDEO_PLAYLIST[idx];
-        if (wallCapLabel) wallCapLabel.textContent = item.label;
-        if (wallCapCount) {
-          wallCapCount.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(SHOWROOM_VIDEO_PLAYLIST.length).padStart(2, "0")}`;
-        }
-      };
       const playWallTrack = (idx) => {
         if (wallDisposed) return;
         wallIdx = (idx + SHOWROOM_VIDEO_PLAYLIST.length) % SHOWROOM_VIDEO_PLAYLIST.length;
         const item = SHOWROOM_VIDEO_PLAYLIST[wallIdx];
-        updateWallCaption(wallIdx);
         bgVideoEl.src = item.src;
         bgVideoEl.load();
         const p = bgVideoEl.play();
@@ -2129,45 +2110,6 @@ import {
       screenBack.position.z = 0.062;
       videoWallGroup.add(screenBack);
 
-      // Caption LED strip beneath the big screen showing current product/service & index
-      const capCanvas = document.createElement("canvas");
-      capCanvas.width = 1024;
-      capCanvas.height = 96;
-      const capCtx = capCanvas.getContext("2d");
-      const capTex = new THREE.CanvasTexture(capCanvas);
-      capTex.colorSpace = THREE.SRGBColorSpace;
-      capTex.anisotropy = 4;
-
-      const drawWallCaption = (idx) => {
-        const item = SHOWROOM_VIDEO_PLAYLIST[idx];
-        capCtx.fillStyle = "#0b0d11";
-        capCtx.fillRect(0, 0, 1024, 96);
-        capCtx.fillStyle = "#d4a437";
-        capCtx.fillRect(0, 0, 1024, 3);
-        capCtx.font = "600 20px 'JetBrains Mono', monospace";
-        capCtx.fillStyle = "#d4a437";
-        capCtx.textBaseline = "middle";
-        capCtx.fillText("NOW PLAYING", 34, 48);
-        capCtx.fillStyle = "rgba(255,255,255,0.28)";
-        capCtx.fillRect(218, 28, 2, 40);
-        capCtx.font = "700 26px 'Race Sport', 'Oxanium', 'Chakra Petch', Arial, sans-serif";
-        capCtx.fillStyle = "#f5f7fb";
-        capCtx.fillText(item.label, 244, 49);
-        const counter = `${String(idx + 1).padStart(2, "0")} / ${String(SHOWROOM_VIDEO_PLAYLIST.length).padStart(2, "0")}`;
-        capCtx.font = "700 24px 'JetBrains Mono', monospace";
-        capCtx.fillStyle = "#f0be40";
-        const cw = capCtx.measureText(counter).width;
-        capCtx.fillText(counter, 1024 - cw - 34, 49);
-        capTex.needsUpdate = true;
-      };
-
-      const captionBar = new THREE.Mesh(
-        new THREE.PlaneGeometry(screenW + 0.16, 0.56),
-        new THREE.MeshBasicMaterial({ map: capTex, toneMapped: false })
-      );
-      captionBar.position.set(0, -screenH * 0.5 - 0.50, 0.068);
-      videoWallGroup.add(captionBar);
-
       // HTML5 Video element feeding sharp unlit VideoTexture (no glare/tone-mapping washout)
       const videoEl = document.createElement("video");
       videoEl.muted = true;
@@ -2197,11 +2139,6 @@ import {
 
       let currentIdx = 0;
       let wallDisposed = false;
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => {
-          if (!wallDisposed) drawWallCaption(currentIdx);
-        }).catch(() => {});
-      }
 
       // Full-screen "object-fit: cover" UV mapping so every video fills 100% edge-to-edge
       // inside the gold bezel with ZERO black sidebars or shrunken center box.
@@ -2228,7 +2165,6 @@ import {
         if (wallDisposed) return;
         currentIdx = (idx + SHOWROOM_VIDEO_PLAYLIST.length) % SHOWROOM_VIDEO_PLAYLIST.length;
         const item = SHOWROOM_VIDEO_PLAYLIST[currentIdx];
-        drawWallCaption(currentIdx);
         videoEl.src = item.src;
         videoEl.load();
         const p = videoEl.play();
@@ -2265,7 +2201,6 @@ import {
         videoEl.removeAttribute("src");
         videoEl.load();
         videoTex.dispose();
-        capTex.dispose();
         wallHaloTex.dispose();
       };
 
@@ -3967,13 +3902,6 @@ import {
     function renderCarColorVisual(car, colorObj) {
       const col = colorObj || getSelectedCarColor(car);
       if (!col) return;
-      const isDualTone = col.paintType === "dual-tone" && Boolean(col.roofColour);
-      if (colorKickerEl) {
-        colorKickerEl.textContent = `FACTORY PAINT · ${isDualTone ? "DUAL TONE" : "SINGLE TONE"}`;
-      }
-      if (colorNameEl) {
-        colorNameEl.textContent = col.officialName;
-      }
 
       const vehicleInput = document.getElementById("sr3d-enq-vehicle");
       if (vehicleInput && !vehicleInput.dataset.userEdited) {

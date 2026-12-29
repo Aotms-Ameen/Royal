@@ -2233,7 +2233,7 @@
           </div>
 
           <div class="pricing-table-wrap general-products-shell">
-            <div id="general-products-chroma" class="chroma-grid general-products-chroma" data-reveal="spotlight">
+            <div id="general-products-chroma" class="chroma-grid general-products-chroma" data-reveal="card">
               <div class="chroma-grid-inner">
                 ${(() => {
                   const HOME_GENERAL_IDS = [
@@ -2265,8 +2265,8 @@
                   <article class="chroma-card general-product-card" data-chroma-area="" style="--chroma-accent: ${accent};">
                     <span class="chroma-wash" aria-hidden="true"></span>
                     <a href="#/product/${escapeHtml(gp.slug)}" class="chroma-media general-product-media" data-chroma-area="" data-cursor="VIEW">
-                      <img class="chroma-mono" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(displayTitle)}" loading="lazy" />
-                      <img class="chroma-color" src="${escapeHtml(imgSrc)}" alt="" aria-hidden="true" loading="lazy" />
+                      <img class="chroma-mono" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(displayTitle)}" loading="lazy" decoding="async" />
+                      <img class="chroma-color" src="${escapeHtml(imgSrc)}" alt="" aria-hidden="true" loading="lazy" decoding="async" />
                       <span class="chroma-media-rim" aria-hidden="true"></span>
                     </a>
                     <div class="general-product-body">
@@ -2806,10 +2806,10 @@
       }
     }
 
-    // 6. Initialize React Bits ChromaGrid spotlight effect on General Products
+    // 6. Initialize lightweight hover card reveal on General Products
+    // (card mode uses GPU-composited opacity instead of 36 per-frame CSS mask-image repaints)
     const chromaEl = document.getElementById("general-products-chroma");
     if (chromaEl) {
-      setupChromaGrid(chromaEl, { radius: 280, softness: 0.6, damping: 0.45, fadeOut: 0.6 });
       attachGeneralPixelCards(chromaEl);
     }
 
@@ -3134,28 +3134,31 @@
 
   function attachGeneralPixelCards(container) {
     if (!container) return;
+    const isTouchOnly = Boolean(window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches);
+    if (isTouchOnly) return;
     const cards = container.querySelectorAll(".chroma-card.general-product-card");
-    cards.forEach((card, idx) => {
+    cards.forEach((card) => {
       if (card.dataset.pixelInit === "1") return;
       card.dataset.pixelInit = "1";
       initPixelCard(card, {
         colors: ["#ffd700", "#f97316", "#eab308"],
         glowColor: [20, 184, 166], // #14b8a6
-        shape: 1, // circle
+        shape: 0, // fast rect instead of 1000+ ctx.arc() paths per frame
         origin: "center",
-        gap: 9,
+        gap: 16,
         pixelSize: 4,
-        speed: 35,
-        revealDuration: 600,
-        spotlight: 1,
-        glow: 0.85,
-        opacity: 0.35,
+        speed: 28,
+        revealDuration: 420,
+        spotlight: 0.7,
+        glow: 0.55,
+        opacity: 0.3,
         fade: 0.7,
         trigger: "hover",
         clickPulse: true,
-        intro: true,
-        introDelay: (idx % 4) * 90,
-        radius: 23
+        intro: false, // prevent 12 simultaneous rAF loops firing on scroll
+        introDelay: 0,
+        radius: 23,
+        maxDpr: 1
       });
     });
   }
@@ -3246,7 +3249,7 @@
       const rect = container.getBoundingClientRect();
       const width = Math.max(1, Math.round(rect.width));
       const height = Math.max(1, Math.round(rect.height));
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, s.maxDpr || 2);
       const key = `${width}|${height}|${ratio}`;
       if (key === state.key) return;
       state.key = key;
