@@ -16,6 +16,28 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import {
+  SUPPORTED_BRANDS,
+  LEGACY_MODEL_ID_MAP,
+  getVerifiedFactoryPaints
+} from "../data/factory-colours/index.js";
+import {
+  STUDIO_PRODUCT_IMAGES,
+  resolveProductImage
+} from "../data/product-images/index.js";
+import { renderConfiguratorProductCardHtml } from "../components/product-preview/ProductCard.js";
+import { bindProductThumbnails } from "../components/product-preview/ProductImageThumbnail.js";
+import { openProductLightbox } from "../components/product-preview/ProductImageLightbox.js";
+import { attachImageFallback } from "../components/product-preview/ProductImageFallback.js";
+import {
+  getSeatCoversForModel,
+  getSeatCoverById
+} from "../data/seat-covers/index.js";
+import { resolveSeatZonesForPattern } from "../data/seat-covers/zonePatterns.js";
+import {
+  prepareSeatZoneMesh,
+  updateSeatZoneMaterial
+} from "./seatZoneMaterial.js";
 
 (function () {
   "use strict";
@@ -28,260 +50,130 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
   const CAR_COLORS_STORAGE_KEY = "racex_selected_car_colors_v1";
 
   // ---------------------------------------------------------------------------
-  // 0. 2D Exterior Vehicle Gallery (from frontend/public/assets/images/cars)
+  // 0. 2D Exterior Vehicle Gallery (16 Official Indian-Market Models)
+  //    Colour options are loaded exclusively from the central verified factory
+  //    paint database at src/data/factory-colours/index.js.
   //    Coordinates are percentages [x%, y%] relative to each natural image frame.
-  //    Each model carries its official brand factory paint lineup + calibrated
-  //    paintMeta for real-time pixel-accurate HSL recoloring.
   // ---------------------------------------------------------------------------
-  const CAR_IMAGES_BASE = "/assets/images/cars/";
   const CAR_CUTOUTS_BASE = "/assets/images/cars/cutouts/";
-  const CAR_BRANDS = ["All", "Maruti Suzuki", "Hyundai", "Tata", "Mahindra", "Toyota"];
+  const CAR_BRANDS = SUPPORTED_BRANDS;
   const SHOWROOM_CARS = [
+    // MARUTI SUZUKI (6)
     {
       id: "baleno", brand: "Maruti Suzuki", name: "Baleno", body: "Premium Hatchback", file: "baleno.png",
       pointers: { cabin: [69, 34], headlight: [46, 51], window: [44, 30] },
-      paintMeta: { baseHue: 219, hueTol: 52, minSat: 0.08, baseLum: 0.16, darkNavy: true },
-      defaultColorId: "nexa-blue",
-      colors: [
-        { id: "nexa-blue", name: "Nexa Blue", hex: "#1e3d6b", isOriginal: true },
-        { id: "opulent-red", name: "Opulent Red", hex: "#9e1c24" },
-        { id: "enigmatic-teal", name: "Enigmatic Teal Green", hex: "#1d5554" },
-        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2" },
-        { id: "grandeur-grey", name: "Grandeur Grey", hex: "#5a5e66" },
-        { id: "arctic-white", name: "Arctic White", hex: "#eceef0" },
-        { id: "bluish-black", name: "Bluish Black", hex: "#141820" }
-      ]
-    },
-    {
-      id: "brezza", brand: "Maruti Suzuki", name: "Brezza", body: "Compact SUV", file: "brezza.png",
-      pointers: { cabin: [71, 33], headlight: [48, 49], window: [48, 28] },
-      paintMeta: { baseHue: 358, hueTol: 42, minSat: 0.22, baseLum: 0.36 },
-      defaultColorId: "sizzling-red",
-      colors: [
-        { id: "sizzling-red", name: "Sizzling Red", hex: "#b61d24", roof: "#181a1f", isOriginal: true },
-        { id: "pearl-arctic-white", name: "Pearl Arctic White", hex: "#eceef0", roof: "#181a1f" },
-        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2", roof: "#181a1f" },
-        { id: "magma-grey", name: "Magma Grey", hex: "#52565e", roof: "#181a1f" },
-        { id: "bluish-black", name: "Bluish Black", hex: "#141820" },
-        { id: "vivacious-orange", name: "Vivacious Orange", hex: "#d95c1e", roof: "#181a1f" },
-        { id: "lustrous-beige", name: "Lustrous Beige", hex: "#b9a88e", roof: "#181a1f" }
-      ]
+      paintMeta: { baseHue: 219, hueTol: 52, minSat: 0.08, baseLum: 0.16, darkNavy: true, baseRoofType: "body", roofCutY: 0.34, roofCapMaxY: 0.21 },
+      defaultColorId: "nexa-blue"
     },
     {
       id: "swift", brand: "Maruti Suzuki", name: "Swift", body: "Hatchback", file: "swift.png",
       pointers: { cabin: [67, 33], headlight: [45, 52], window: [46, 29] },
-      paintMeta: { baseHue: 0, hueTol: 40, minSat: 0.24, baseLum: 0.29 },
-      defaultColorId: "sizzling-red",
-      colors: [
-        { id: "sizzling-red", name: "Sizzling Red", hex: "#b41c24", roof: "#181a1f", isOriginal: true },
-        { id: "pearl-arctic-white", name: "Pearl Arctic White", hex: "#eceef0", roof: "#181a1f" },
-        { id: "luster-blue", name: "Luster Blue", hex: "#1d4f9c", roof: "#181a1f" },
-        { id: "novel-orange", name: "Novel Orange", hex: "#d95d1e", roof: "#181a1f" },
-        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2", roof: "#181a1f" },
-        { id: "magma-grey", name: "Magma Grey", hex: "#52565e", roof: "#181a1f" },
-        { id: "bluish-black", name: "Bluish Black", hex: "#141820" }
-      ]
+      paintMeta: { baseHue: 0, hueTol: 40, minSat: 0.24, baseLum: 0.29, baseRoofType: "black", roofCutY: 0.36, roofCapMaxY: 0.21 },
+      defaultColorId: "sizzling-red-bluish-black-roof"
+    },
+    {
+      id: "brezza", brand: "Maruti Suzuki", name: "Brezza", body: "Compact SUV", file: "brezza.png",
+      pointers: { cabin: [71, 33], headlight: [48, 49], window: [48, 28] },
+      paintMeta: { baseHue: 358, hueTol: 42, minSat: 0.22, baseLum: 0.36, baseRoofType: "black", roofCutY: 0.35, roofCapMaxY: 0.18 },
+      defaultColorId: "sizzling-red-bluish-black-roof"
     },
     {
       id: "dzire", brand: "Maruti Suzuki", name: "Dzire", body: "Compact Sedan", file: "dzire.png",
       pointers: { cabin: [69, 33], headlight: [44, 51], window: [45, 28] },
-      paintMeta: { baseHue: 220, hueTol: 50, minSat: 0.12, baseLum: 0.23, darkNavy: true },
-      defaultColorId: "alluring-blue",
-      colors: [
-        { id: "alluring-blue", name: "Alluring Blue", hex: "#1f3f72", isOriginal: true },
-        { id: "gallant-red", name: "Gallant Red", hex: "#9c1c24" },
-        { id: "pearl-arctic-white", name: "Pearl Arctic White", hex: "#eceef0" },
-        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2" },
-        { id: "magma-grey", name: "Magma Grey", hex: "#52565e" },
-        { id: "nutmeg-brown", name: "Nutmeg Brown", hex: "#6e4d3a" },
-        { id: "bluish-black", name: "Bluish Black", hex: "#141820" }
-      ]
+      paintMeta: { baseHue: 220, hueTol: 50, minSat: 0.12, baseLum: 0.23, darkNavy: true, baseRoofType: "body", roofCutY: 0.32, roofCapMaxY: 0.18 },
+      defaultColorId: "alluring-blue"
+    },
+    {
+      id: "grand-vitara", brand: "Maruti Suzuki", name: "Grand Vitara", body: "Mid-Size SUV", file: "grandvitara.png",
+      pointers: { cabin: [70, 33], headlight: [41, 44], window: [47, 29] },
+      paintMeta: { baseHue: 214, hueTol: 52, minSat: 0.08, baseLum: 0.12, darkNavy: true, baseRoofType: "body", roofCutY: 0.34, roofCapMaxY: 0.19 },
+      defaultColorId: "nexa-blue"
     },
     {
       id: "ertiga", brand: "Maruti Suzuki", name: "Ertiga", body: "MPV · 7-Seater", file: "ertiga.png",
       pointers: { cabin: [67, 33], headlight: [44, 49], window: [44, 30] },
-      paintMeta: { baseHue: 210, hueTol: 50, minSat: 0.10, baseLum: 0.19, darkNavy: true },
-      defaultColorId: "oxford-blue",
-      colors: [
-        { id: "oxford-blue", name: "Oxford Blue", hex: "#224163", isOriginal: true },
-        { id: "auburn-red", name: "Auburn Red", hex: "#8a2029" },
-        { id: "pearl-arctic-white", name: "Pearl Arctic White", hex: "#eceef0" },
-        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2" },
-        { id: "magma-grey", name: "Magma Grey", hex: "#52565e" },
-        { id: "dignity-brown", name: "Dignity Brown", hex: "#5f483b" },
-        { id: "bluish-black", name: "Bluish Black", hex: "#141820" }
-      ]
+      paintMeta: { baseHue: 210, hueTol: 50, minSat: 0.10, baseLum: 0.19, darkNavy: true, baseRoofType: "body", roofCutY: 0.33, roofCapMaxY: 0.19 },
+      defaultColorId: "prime-oxford-blue"
     },
-    {
-      id: "grandvitara", brand: "Maruti Suzuki", name: "Grand Vitara", body: "Mid-Size SUV", file: "grandvitara.png",
-      pointers: { cabin: [70, 33], headlight: [41, 44], window: [47, 29] },
-      paintMeta: { baseHue: 214, hueTol: 52, minSat: 0.08, baseLum: 0.12, darkNavy: true },
-      defaultColorId: "nexa-blue",
-      colors: [
-        { id: "nexa-blue", name: "Nexa Blue", hex: "#1a2b46", isOriginal: true },
-        { id: "opulent-red", name: "Opulent Red", hex: "#9c1d24" },
-        { id: "arctic-white", name: "Arctic White", hex: "#eceef0" },
-        { id: "splendid-silver", name: "Splendid Silver", hex: "#b8bcc2" },
-        { id: "grandeur-grey", name: "Grandeur Grey", hex: "#565a62" },
-        { id: "chestnut-brown", name: "Chestnut Brown", hex: "#5c3d2e" },
-        { id: "midnight-black", name: "Midnight Black", hex: "#121418" }
-      ]
-    },
+    // HYUNDAI (2)
     {
       id: "creta", brand: "Hyundai", name: "Creta", body: "Mid-Size SUV", file: "creta.png",
       recolorSrc: CAR_CUTOUTS_BASE + "base-creta-blue.webp",
       pointers: { cabin: [71, 30], headlight: [48, 56], window: [49, 27] },
-      paintMeta: { baseHue: 215, hueTol: 44, minSat: 0.20, baseLum: 0.32 },
-      defaultColorId: "abyss-black",
-      colors: [
-        { id: "abyss-black", name: "Abyss Black", hex: "#121418", isOriginal: true },
-        { id: "atlas-white", name: "Atlas White", hex: "#eef0f2" },
-        { id: "fiery-red", name: "Fiery Red", hex: "#b01b24" },
-        { id: "emerald-pearl", name: "Robust Emerald Pearl", hex: "#1a4e42" },
-        { id: "starry-night", name: "Starry Night", hex: "#1c2e4f" },
-        { id: "ecotronic-grey", name: "Ecotronic Grey", hex: "#6c7078" },
-        { id: "ranger-khaki", name: "Ranger Khaki", hex: "#4c5442" },
-        { id: "titan-grey", name: "Titan Grey", hex: "#484d55" },
-        { id: "golden-bronze", name: "Golden Bronze", hex: "#8b7254" }
-      ]
+      paintMeta: { baseHue: 215, hueTol: 44, minSat: 0.20, baseLum: 0.32, baseRoofType: "body", roofCutY: 0.32, roofCapMaxY: 0.16 },
+      defaultColorId: "abyss-black"
     },
     {
       id: "venue", brand: "Hyundai", name: "Venue", body: "Compact SUV", file: "venue.png",
       pointers: { cabin: [74, 30], headlight: [51, 56], window: [49, 27] },
-      paintMeta: { baseHue: 220, hueTol: 48, minSat: 0.14, baseLum: 0.18, darkNavy: true },
-      defaultColorId: "mystic-sapphire",
-      colors: [
-        { id: "mystic-sapphire", name: "Mystic Sapphire", hex: "#162b56", isOriginal: true },
-        { id: "atlas-white", name: "Atlas White", hex: "#eef0f2" },
-        { id: "dragon-red", name: "Dragon Red", hex: "#a81c26" },
-        { id: "hazel-blue", name: "Hazel Blue", hex: "#3f5e7a" },
-        { id: "titan-grey", name: "Titan Grey", hex: "#4e535c" },
-        { id: "titanium-black", name: "Titanium Black", hex: "#14161a" }
-      ]
+      paintMeta: { baseHue: 220, hueTol: 48, minSat: 0.14, baseLum: 0.18, darkNavy: true, baseRoofType: "body", roofCutY: 0.32, roofCapMaxY: 0.16 },
+      defaultColorId: "mystic-sapphire"
     },
+    // TOYOTA (2 — Innova HyCross and Innova Crysta ONLY; no generic Innova)
     {
-      id: "nexon", brand: "Tata", name: "Nexon", body: "Compact SUV", file: "nexon.png",
-      pointers: { cabin: [76, 28], headlight: [57, 57], window: [50, 26] },
-      paintMeta: { baseHue: 253, hueTol: 48, minSat: 0.14, baseLum: 0.23, darkNavy: true },
-      defaultColorId: "fearless-purple",
-      colors: [
-        { id: "fearless-purple", name: "Fearless Purple", hex: "#3a2564", roof: "#181a1f", isOriginal: true },
-        { id: "pristine-white", name: "Pristine White", hex: "#eceef0", roof: "#181a1f" },
-        { id: "pure-grey", name: "Pure Grey", hex: "#767a82", roof: "#181a1f" },
-        { id: "daytona-grey", name: "Daytona Grey", hex: "#454952", roof: "#181a1f" },
-        { id: "royal-blue", name: "Royal Blue", hex: "#1f4d9c", roof: "#181a1f" },
-        { id: "grassland-beige", name: "Grassland Beige", hex: "#a99f84", roof: "#181a1f" },
-        { id: "ocean-blue", name: "Ocean Blue", hex: "#206e8c", roof: "#181a1f" },
-        { id: "carbon-black", name: "Carbon Black", hex: "#14161b" }
-      ]
-    },
-    {
-      id: "punch", brand: "Tata", name: "Punch", body: "Micro SUV", file: "punch.png",
-      pointers: { cabin: [74, 30], headlight: [54, 53], window: [49, 27] },
-      paintMeta: { baseHue: 214, hueTol: 46, minSat: 0.18, baseLum: 0.24 },
-      defaultColorId: "cyantafic-blue",
-      colors: [
-        { id: "cyantafic-blue", name: "Cyantafic Blue", hex: "#1a4882", roof: "#181a1f", isOriginal: true },
-        { id: "pristine-white", name: "Pristine White", hex: "#eceef0", roof: "#181a1f" },
-        { id: "bengal-rouge", name: "Bengal Rouge", hex: "#a81d2c", roof: "#181a1f" },
-        { id: "daytona-grey", name: "Daytona Grey", hex: "#464a52", roof: "#181a1f" },
-        { id: "coorg-clouds", name: "Coorg Clouds", hex: "#8fa0a8", roof: "#181a1f" },
-        { id: "caramel", name: "Caramel", hex: "#9f6d41", roof: "#181a1f" }
-      ]
-    },
-    {
-      id: "sierra", brand: "Tata", name: "Sierra", body: "SUV", file: "sierra.png",
-      pointers: { cabin: [74, 28], headlight: [52, 53], window: [50, 26] },
-      paintMeta: { baseHue: 41, hueTol: 38, minSat: 0.24, baseLum: 0.47 },
-      defaultColorId: "andaman-adventure",
-      colors: [
-        { id: "andaman-adventure", name: "Andaman Adventure", hex: "#e2a614", roof: "#181a1f", isOriginal: true },
-        { id: "pristine-white", name: "Pristine White", hex: "#eceef0", roof: "#181a1f" },
-        { id: "bengal-rouge", name: "Bengal Rouge", hex: "#a8202c", roof: "#181a1f" },
-        { id: "munnar-mist", name: "Munnar Mist", hex: "#6e8378", roof: "#181a1f" },
-        { id: "coorg-cloud", name: "Coorg Cloud", hex: "#9aa8b0", roof: "#181a1f" },
-        { id: "pure-grey", name: "Pure Grey", hex: "#6c7078", roof: "#181a1f" },
-        { id: "friesian-black", name: "Friesian Black", hex: "#14161a" }
-      ]
-    },
-    {
-      id: "scorpio-n", brand: "Mahindra", name: "Scorpio-N", body: "Full-Size SUV", file: "scorpio N.png",
-      recolorSrc: CAR_CUTOUTS_BASE + "base-scorpio-n-blue.webp",
-      pointers: { cabin: [75, 29], headlight: [56, 46], window: [50, 26] },
-      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.22, baseLum: 0.30 },
-      defaultColorId: "stealth-black",
-      colors: [
-        { id: "stealth-black", name: "Stealth Black", hex: "#121418", isOriginal: true },
-        { id: "everest-white", name: "Everest White", hex: "#eef0f2" },
-        { id: "deep-forest", name: "Deep Forest", hex: "#244430" },
-        { id: "galaxy-grey", name: "Galaxy Grey", hex: "#5a5e66" },
-        { id: "oceanic-blue", name: "Oceanic Blue", hex: "#1d4f8a" },
-        { id: "valyrian-silver", name: "Valyrian Silver", hex: "#b8bdc4" }
-      ]
-    },
-    {
-      id: "xuv-300", brand: "Mahindra", name: "XUV 300", body: "Compact SUV", file: "xuv 300.png",
-      pointers: { cabin: [73, 30], headlight: [50, 50], window: [49, 27] },
-      paintMeta: { baseHue: 200, hueTol: 52, minSat: 0.08, baseLum: 0.13, darkNavy: true },
-      defaultColorId: "galaxy-teal",
-      colors: [
-        { id: "galaxy-teal", name: "Galaxy Teal Grey", hex: "#283f4a", isOriginal: true },
-        { id: "everest-white", name: "Everest White", hex: "#eef0f2" },
-        { id: "tango-red", name: "Tango Red", hex: "#b81e24" },
-        { id: "nebula-blue", name: "Nebula Blue", hex: "#224d86" },
-        { id: "citrine-yellow", name: "Citrine Yellow", hex: "#d8a81e" },
-        { id: "dune-beige", name: "Dune Beige", hex: "#b8a586" },
-        { id: "deep-forest", name: "Deep Forest", hex: "#23422e" },
-        { id: "stealth-black", name: "Stealth Black", hex: "#14161a" }
-      ]
-    },
-    {
-      id: "xuv700", brand: "Mahindra", name: "XUV700", body: "Flagship SUV", file: "xuv700.png",
-      pointers: { cabin: [73, 30], headlight: [54, 48], window: [49, 26] },
-      paintMeta: { baseHue: 222, hueTol: 50, minSat: 0.10, baseLum: 0.15, darkNavy: true },
-      defaultColorId: "electric-blue",
-      colors: [
-        { id: "electric-blue", name: "Electric Blue", hex: "#183260", isOriginal: true },
-        { id: "everest-white", name: "Everest White", hex: "#eef0f2" },
-        { id: "midnight-black", name: "Midnight Black", hex: "#121418" },
-        { id: "dazzling-silver", name: "Dazzling Silver", hex: "#bcc0c6" },
-        { id: "red-rage", name: "Red Rage", hex: "#a81c22" },
-        { id: "deep-forest", name: "Deep Forest", hex: "#203e2d" }
-      ]
-    },
-    {
-      id: "crysta", brand: "Toyota", name: "Innova Crysta", body: "MPV · 7-Seater", file: "crysta.png",
-      recolorSrc: CAR_CUTOUTS_BASE + "base-crysta-blue.webp",
-      pointers: { cabin: [71, 31], headlight: [49, 47], window: [49, 27] },
-      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.20, baseLum: 0.33 },
-      defaultColorId: "attitude-black",
-      colors: [
-        { id: "attitude-black", name: "Attitude Black Mica", hex: "#121418", isOriginal: true },
-        { id: "platinum-white", name: "Platinum White Pearl", hex: "#eef0f2" },
-        { id: "super-white", name: "Super White", hex: "#f4f5f6" },
-        { id: "silver-metallic", name: "Silver Metallic", hex: "#b8bdc4" },
-        { id: "avant-garde-bronze", name: "Avant-Garde Bronze", hex: "#88745a" }
-      ]
-    },
-    {
-      id: "innova-hycross", brand: "Toyota", name: "Innova Hycross", body: "Hybrid MPV", file: "innova hycross.png",
+      id: "innova-hycross", brand: "Toyota", name: "Innova HyCross", body: "Hybrid MPV", file: "innova hycross.png",
       recolorSrc: CAR_CUTOUTS_BASE + "base-innova-hycross-blue.webp",
       pointers: { cabin: [70, 30], headlight: [48, 46], window: [48, 26] },
-      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.20, baseLum: 0.33 },
-      defaultColorId: "attitude-black",
-      colors: [
-        { id: "attitude-black", name: "Attitude Black Mica", hex: "#121418", isOriginal: true },
-        { id: "platinum-white", name: "Platinum White Pearl", hex: "#eef0f2" },
-        { id: "super-white", name: "Super White", hex: "#f4f5f6" },
-        { id: "silver-metallic", name: "Silver Metallic", hex: "#b8bdc4" },
-        { id: "blackish-ageha", name: "Blackish Ageha", hex: "#162a35" }
-      ]
+      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.20, baseLum: 0.33, baseRoofType: "body", roofCutY: 0.32, roofCapMaxY: 0.16 },
+      defaultColorId: "attitude-black-mica"
+    },
+    {
+      id: "innova-crysta", brand: "Toyota", name: "Innova Crysta", body: "MPV · 7-Seater", file: "crysta.png",
+      recolorSrc: CAR_CUTOUTS_BASE + "base-crysta-blue.webp",
+      pointers: { cabin: [71, 31], headlight: [49, 47], window: [49, 27] },
+      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.20, baseLum: 0.33, baseRoofType: "body", roofCutY: 0.32, roofCapMaxY: 0.16 },
+      defaultColorId: "attitude-black-mica"
+    },
+    // MAHINDRA (3)
+    {
+      id: "xuv-7xo", brand: "Mahindra", name: "XUV 7XO", body: "Flagship SUV", file: "xuv700.png",
+      pointers: { cabin: [73, 30], headlight: [54, 48], window: [49, 26] },
+      paintMeta: { baseHue: 222, hueTol: 50, minSat: 0.10, baseLum: 0.15, darkNavy: true, baseRoofType: "body", roofCutY: 0.31, roofCapMaxY: 0.15 },
+      defaultColorId: "nebula-blue"
+    },
+    {
+      id: "xuv-3xo", brand: "Mahindra", name: "XUV 3XO", body: "Compact SUV", file: "xuv 300.png",
+      pointers: { cabin: [73, 30], headlight: [50, 50], window: [49, 27] },
+      paintMeta: { baseHue: 200, hueTol: 52, minSat: 0.08, baseLum: 0.13, darkNavy: true, baseRoofType: "body", roofCutY: 0.32, roofCapMaxY: 0.16 },
+      defaultColorId: "galaxy-grey"
+    },
+    {
+      id: "scorpio-n", brand: "Mahindra", name: "Scorpio N", body: "Full-Size SUV", file: "scorpio N.png",
+      recolorSrc: CAR_CUTOUTS_BASE + "base-scorpio-n-blue.webp",
+      pointers: { cabin: [75, 29], headlight: [56, 46], window: [50, 26] },
+      paintMeta: { baseHue: 216, hueTol: 44, minSat: 0.22, baseLum: 0.30, baseRoofType: "body", roofCutY: 0.30, roofCapMaxY: 0.14 },
+      defaultColorId: "stealth-black"
+    },
+    // TATA MOTORS (3)
+    {
+      id: "punch", brand: "Tata Motors", name: "Punch", body: "Micro SUV", file: "punch.png",
+      pointers: { cabin: [74, 30], headlight: [54, 53], window: [49, 27] },
+      paintMeta: { baseHue: 214, hueTol: 46, minSat: 0.18, baseLum: 0.24, baseRoofType: "black", roofCutY: 0.34, roofCapMaxY: 0.16 },
+      defaultColorId: "cyantafic-blue"
+    },
+    {
+      id: "nexon", brand: "Tata Motors", name: "Nexon", body: "Compact SUV", file: "nexon.png",
+      pointers: { cabin: [76, 28], headlight: [57, 57], window: [50, 26] },
+      paintMeta: { baseHue: 253, hueTol: 48, minSat: 0.14, baseLum: 0.23, darkNavy: true, baseRoofType: "black", roofCutY: 0.34, roofCapMaxY: 0.16 },
+      defaultColorId: "royal-blue"
+    },
+    {
+      id: "sierra", brand: "Tata Motors", name: "Sierra", body: "SUV", file: "sierra.png",
+      pointers: { cabin: [74, 28], headlight: [52, 53], window: [50, 26] },
+      paintMeta: { baseHue: 41, hueTol: 38, minSat: 0.24, baseLum: 0.47, baseRoofType: "black", roofCutY: 0.36, roofCapMaxY: 0.16 },
+      defaultColorId: "andaman-adventure-black-roof"
     }
-  ].map((c) => ({
-    ...c,
-    fullName: `${c.brand} ${c.name}`,
-    src: CAR_CUTOUTS_BASE + encodeURIComponent(c.file.replace(/\.png$/i, ".webp"))
-  }));
+  ].map((c) => {
+    const verifiedColors = getVerifiedFactoryPaints(c.id);
+    const defaultPaint = verifiedColors.find((co) => co.id === c.defaultColorId) || verifiedColors[0];
+    return {
+      ...c,
+      fullName: `${c.brand} ${c.name}`,
+      src: CAR_CUTOUTS_BASE + encodeURIComponent(c.file.replace(/\.png$/i, ".webp")),
+      colors: verifiedColors,
+      defaultColorId: defaultPaint ? defaultPaint.id : ""
+    };
+  });
 
   const SHOWROOM_VIDEO_PLAYLIST = [
     { src: "/assets/videos/android-systems-bg.mp4", label: "ANDROID SYSTEMS" },
@@ -342,27 +234,97 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
   // ---------------------------------------------------------------------------
   // 1. Hotspots & Customisation Options
   // ---------------------------------------------------------------------------
-  const SEAT_COLORS = [
-    { id: "black", label: "Obsidian Black", hex: "#17181c", preview: "/assets/images/products/interior-nappa-seat-covers.jpg", photoNote: "Live 3D seat upholstery updated · Studio Nappa reference" },
-    { id: "wine-red", label: "Wine Red", hex: "#681322", preview: "/assets/images/seat-covers/seat-black-red.jpg", photoNote: "Live 3D seat upholstery updated to Wine Red" },
-    { id: "tan", label: "Saddle Tan", hex: "#94562e", preview: "/assets/images/seat-covers/seat-tan-diamond.jpg", photoNote: "Live 3D seat upholstery updated · Saddle Tan reference" },
-    { id: "beige", label: "Champagne Beige", hex: "#cdb998", preview: "/assets/images/seat-covers/seat-beige-luxury.jpg", photoNote: "Live 3D seat upholstery updated · Champagne Beige reference" },
-    { id: "grey", label: "Graphite Grey", hex: "#50555e", preview: "/assets/images/seat-covers/seat-dual-tone.jpg", photoNote: "Live 3D seat upholstery updated · Graphite Grey reference" },
-    { id: "navy", label: "Royal Navy", hex: "#1b2d4c", preview: null, photoNote: "Live 3D seat upholstery updated to Royal Navy" }
-  ];
+  const SEAT_COLORS_STORAGE_KEY = "racex_selected_seat_colors_v1";
 
   const SEAT_MATERIALS = [
-    { id: "leather", label: "Nappa Leather", roughness: 0.54, metalness: 0.0, clearcoat: 0.0 },
-    { id: "alcantara", label: "Alcantara", roughness: 0.84, metalness: 0.0, clearcoat: 0.0 },
-    { id: "fabric", label: "Woven Fabric", roughness: 0.90, metalness: 0.0, clearcoat: 0.0 }
+    { id: "leather", label: "Nappa Leather", roughness: 0.50, metalness: 0.0, clearcoat: 0.0, shaderMode: 0 },
+    { id: "alcantara", label: "Alcantara", roughness: 0.86, metalness: 0.0, clearcoat: 0.0, shaderMode: 1 },
+    { id: "fabric", label: "Woven Fabric", roughness: 0.90, metalness: 0.0, clearcoat: 0.0, shaderMode: 2 }
   ];
 
-  const SEAT_STITCHINGS = [
-    { id: "crimson-sport", label: "Red Sport Stitch", hex: "#d41c2c" },
-    { id: "gold-diamond", label: "Gold Diamond Quilt", hex: "#d4af37" },
-    { id: "silver-contrast", label: "Silver Contrast Stitch", hex: "#d8dce2" },
-    { id: "tone-on-tone", label: "Tone-on-Tone Stitch", hex: null }
+  const SEAT_STITCH_STYLES = [
+    { id: "oem", label: "Factory OEM", shaderMode: 0 },
+    { id: "diamond", label: "Diamond Stitching", shaderMode: 1 },
+    { id: "horizontal", label: "Horizontal Stitching", shaderMode: 2 },
+    { id: "vertical", label: "Vertical Stitching", shaderMode: 3 },
+    { id: "hexagonal", label: "Hexagonal Stitching", shaderMode: 4 },
+    { id: "double", label: "Premium Double", shaderMode: 5 }
   ];
+
+  const SEAT_STITCH_COLORS = [
+    { id: "match", label: "Match Seat", hex: null },
+    { id: "black", label: "Black", hex: "#14161a" },
+    { id: "white", label: "White", hex: "#f0f2f5" },
+    { id: "red", label: "Red", hex: "#d41c2c" },
+    { id: "gold", label: "Gold", hex: "#d4af37" },
+    { id: "beige", label: "Beige", hex: "#dcc8a2" }
+  ];
+
+  const LEGACY_STITCH_COLOR_MAP = {
+    "tone-on-tone": "match",
+    "crimson-sport": "red",
+    "gold-diamond": "gold",
+    "silver-contrast": "white"
+  };
+
+  function normalizeSeatStitchColorId(id) {
+    if (!id) return "match";
+    const mapped = LEGACY_STITCH_COLOR_MAP[id] || id;
+    return SEAT_STITCH_COLORS.some((c) => c.id === mapped) ? mapped : "match";
+  }
+
+  const SEAT_STITCHINGS = SEAT_STITCH_COLORS;
+
+  const SEAT_PATTERNS = [
+    { id: "catalogue", label: "Model Catalogue", requiresTwoTone: false },
+    { id: "bolster-center", label: "Dual-Tone Bolsters", requiresTwoTone: true },
+    { id: "sport-wing", label: "Sport Wing Accent", requiresTwoTone: true },
+    { id: "upper-yoke", label: "Upper Shoulder Yoke", requiresTwoTone: true },
+    { id: "chest-shield", label: "Chest Shield", requiresTwoTone: true }
+  ];
+
+  const SEAT_PIPING_OPTIONS = [
+    { id: "none", label: "Clean Seam", hex: null, enabled: false, requiresTwoTone: false },
+    { id: "contrast", label: "Contrast Piping", hex: "contrast", enabled: true, requiresTwoTone: true },
+    { id: "gold", label: "Gold Piping", hex: "#d4af37", enabled: true, requiresTwoTone: false },
+    { id: "red", label: "Red Piping", hex: "#d41c2c", enabled: true, requiresTwoTone: false },
+    { id: "silver", label: "Silver Piping", hex: "#cfd5de", enabled: true, requiresTwoTone: false }
+  ];
+
+  function getStitchStyleSvg(styleId) {
+    switch (styleId) {
+      case "diamond":
+        return `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2 L26 14 L14 26 L2 14 Z M7 7 L21 21 M21 7 L7 21" fill="none" stroke="currentColor" stroke-width="1.35" stroke-dasharray="2.4 1.6"/></svg>`;
+      case "horizontal":
+        return `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 6 H25 M3 11.5 H25 M3 17 H25 M3 22.5 H25" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.8 1.5"/></svg>`;
+      case "vertical":
+        return `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 3 V25 M11.5 3 V25 M17 3 V25 M22.5 3 V25" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.8 1.5"/></svg>`;
+      case "hexagonal":
+        return `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 5 H15 L18 10 L15 15 H9 L6 10 Z M15 15 H21 L24 20 L21 25 H15 L12 20 Z" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>`;
+      case "double":
+        return `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="4" width="22" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.15" stroke-dasharray="2.6 1.5"/><rect x="6.5" y="7.5" width="15" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.15" stroke-dasharray="2.6 1.5"/></svg>`;
+      default:
+        return `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="4" width="18" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="1.25" opacity="0.65"/><path d="M8 10 H20 M8 18 H20" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.65"/></svg>`;
+    }
+  }
+
+  function getSeatPatternSvg(patternId, primary, secondary) {
+    const p = primary || "#d8c49e";
+    const s = secondary || p;
+    if (patternId === "bolster-center") {
+      return `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="2" width="10" height="5" rx="2" fill="${p}" stroke="rgba(255,255,255,0.28)" stroke-width="0.6"/><rect x="5" y="8" width="18" height="13" rx="3" fill="${s}"/><rect x="9" y="9" width="10" height="11" rx="2" fill="${p}"/><rect x="6" y="22" width="16" height="4" rx="2" fill="${s}"/><rect x="10" y="22.5" width="8" height="3" rx="1" fill="${p}"/></svg>`;
+    }
+    if (patternId === "sport-wing") {
+      return `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="2" width="10" height="5" rx="2" fill="${s}"/><rect x="5" y="8" width="18" height="13" rx="3" fill="${s}"/><path d="M7.5 10 L10 10 L9.5 19 L7 19 Z M20.5 10 L18 10 L18.5 19 L21 19 Z" fill="${p}"/><rect x="6" y="22" width="16" height="4" rx="2" fill="${s}"/></svg>`;
+    }
+    if (patternId === "upper-yoke") {
+      return `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="2" width="10" height="5" rx="2" fill="${s}"/><rect x="5" y="8" width="18" height="13" rx="3" fill="${p}"/><path d="M5 11 Q5 8 8 8 H20 Q23 8 23 11 V13 H5 Z" fill="${s}"/><rect x="6" y="22" width="16" height="4" rx="2" fill="${p}"/></svg>`;
+    }
+    if (patternId === "chest-shield") {
+      return `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="2" width="10" height="5" rx="2" fill="${p}"/><rect x="5" y="8" width="18" height="13" rx="3" fill="${s}"/><path d="M9 9 H19 V14 Q14 17 9 14 Z" fill="${p}"/><rect x="6" y="22" width="16" height="4" rx="2" fill="${s}"/></svg>`;
+    }
+    return `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="2" width="10" height="5" rx="2" fill="${p}" stroke="rgba(255,255,255,0.28)" stroke-width="0.6"/><rect x="5" y="8" width="18" height="13" rx="3" fill="${s}"/><rect x="9" y="10" width="10" height="10" rx="2" fill="${p}"/><rect x="6" y="22" width="16" height="4" rx="2" fill="${s}"/><rect x="10" y="22.5" width="8" height="3" rx="1" fill="${p}"/></svg>`;
+  }
 
   const HOTSPOTS = [
     {
@@ -455,9 +417,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       fallbackImage: "/assets/images/products/digital-instrument-cluster.jpg",
       options: {
         themes: [
-          { id: "sport-gold", label: "Sport Tach · Gold Telemetry" },
-          { id: "track-red", label: "Track Red · Boost & Lap" },
-          { id: "touring-map", label: "Touring · Full-Screen Nav" }
+          { id: "sport-gold", label: "Sport Tach · Gold Telemetry", productImageId: "cluster-sport-gold", sub: "12.3\" Curved HD IPS" },
+          { id: "track-red", label: "Track Red · Boost & Lap", productImageId: "cluster-track-red", sub: "12.3\" Curved HD IPS" },
+          { id: "touring-map", label: "Touring · Full-Screen Nav", productImageId: "cluster-touring-map", sub: "12.3\" Curved HD IPS" }
         ]
       }
     },
@@ -478,9 +440,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       fallbackImage: "/assets/images/products/digital-rear-mirror.jpg",
       options: {
         modes: [
-          { id: "rear-stream", label: "Full-HD Rear Stream" },
-          { id: "auto-dim", label: "Anti-Glare Auto-Dim" },
-          { id: "split-dual", label: "Split Front + Rear Feed" }
+          { id: "rear-stream", label: "Full-HD Rear Stream", productImageId: "mirror-rear-stream", sub: "Frameless Digital Mirror" },
+          { id: "auto-dim", label: "Anti-Glare Auto-Dim", productImageId: "mirror-auto-dim", sub: "Electrochromic Glass" },
+          { id: "split-dual", label: "Split Front + Rear Feed", productImageId: "mirror-split-dual", sub: "Dual-View Streaming" }
         ]
       }
     },
@@ -594,9 +556,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       fallbackImage: "/assets/images/products/dashcam-70mai-a510.png",
       options: {
         models: [
-          { id: "2k-hdr-gps", label: "2K QHD HDR + ADAS & GPS" },
-          { id: "4k-dual", label: "4K Sony STARVIS 2 Front+Cabin" },
-          { id: "compact-wifi", label: "Compact Wi-Fi Loop Recorder" }
+          { id: "2k-hdr-gps", label: "2K QHD HDR + ADAS & GPS", productImageId: "dashcam-2k-hdr-gps", sub: "Front Windshield Mount" },
+          { id: "4k-dual", label: "4K Sony STARVIS 2 Front+Cabin", productImageId: "dashcam-4k-dual", sub: "Dual-Channel Recording" },
+          { id: "compact-wifi", label: "Compact Wi-Fi Loop Recorder", productImageId: "dashcam-compact-wifi", sub: "Stealth Cylindrical Body" }
         ],
         mountPos: "Upper Windshield · Behind Rear-View Mirror (Hardwire Ready)"
       }
@@ -618,9 +580,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       fallbackImage: "/assets/images/products/dashcam-70mai-a400.png",
       options: {
         models: [
-          { id: "rear-1080p", label: "1080p Night-Vision Rear Cam" },
-          { id: "cabin-ir", label: "Interior IR Cabin Camera" },
-          { id: "reverse-ahd", label: "AHD Wide-Angle Reverse Cam" }
+          { id: "rear-1080p", label: "1080p Night-Vision Rear Cam", productImageId: "compact-rear-1080p", sub: "Compact Rear Mount" },
+          { id: "cabin-ir", label: "Interior IR Cabin Camera", productImageId: "compact-cabin-ir", sub: "Infrared Night Vision" },
+          { id: "reverse-ahd", label: "AHD Wide-Angle Reverse Cam", productImageId: "compact-reverse-ahd", sub: "Waterproof Metal Body" }
         ],
         mountPos: "Rear Windshield Header · Hidden Coaxial Routing"
       }
@@ -640,7 +602,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       keywords: ["seat cover", "nappa", "seat", "headrest", "cushion"],
       customType: "seats",
       options: {
-        colors: SEAT_COLORS,
         materials: SEAT_MATERIALS,
         stitchings: SEAT_STITCHINGS
       }
@@ -742,7 +703,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
     let savedCarId = null;
     try {
-      savedCarId = localStorage.getItem(CAR_SELECTION_KEY) || (savedConfig && savedConfig.selectedCarId) || null;
+      const rawCarId = localStorage.getItem(CAR_SELECTION_KEY) || (savedConfig && savedConfig.selectedCarId) || null;
+      savedCarId = rawCarId ? (LEGACY_MODEL_ID_MAP[rawCarId] || rawCarId) : null;
     } catch (_) { }
     const initialCarId = SHOWROOM_CARS.some((c) => c.id === savedCarId) ? savedCarId : SHOWROOM_CARS[0].id;
 
@@ -750,13 +712,23 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     try {
       const rawColors = localStorage.getItem(CAR_COLORS_STORAGE_KEY);
       if (rawColors) savedCarColors = JSON.parse(rawColors) || {};
+      else if (savedConfig && savedConfig.carColors) savedCarColors = savedConfig.carColors;
     } catch (_) { }
+
+    let savedSeatColors = {};
+    try {
+      const rawSeatColors = localStorage.getItem(SEAT_COLORS_STORAGE_KEY);
+      if (rawSeatColors) savedSeatColors = JSON.parse(rawSeatColors) || {};
+    } catch (_) { }
+
+    const initialSeatOption = getSeatCoverById(initialCarId, savedSeatColors[initialCarId]);
 
     const state = {
       viewMode: "exterior",
       interiorViewId: "cockpit",
       selectedCarId: initialCarId,
       carColors: savedCarColors,
+      seatColorsByCar: savedSeatColors,
       carFilterBrand: "All",
       carSearchQuery: "",
       driving: false,
@@ -766,11 +738,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       userInteracted: false,
       selections: {
         "seat-covers": {
-          colorId: "tan",
+          colorId: initialSeatOption ? initialSeatOption.id : "",
           materialId: "leather",
-          stitchingId: "tone-on-tone",
+          stitchStyleId: "oem",
+          stitchingId: "match",
+          patternId: "catalogue",
+          pipingId: "none",
           skuId: null,
-          variant: "Saddle Tan · Nappa Leather · Tone-on-Tone Stitch"
+          variant: `${initialSeatOption ? initialSeatOption.label : "Standard"} · Nappa Leather · Factory OEM`
         },
         "led-headlights": {
           beamId: "6000k",
@@ -843,7 +818,46 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     function getSelectedCarColor(car) {
       const target = car || getSelectedCar();
       const cid = state.carColors[target.id];
-      return target.colors.find((co) => co.id === cid) || target.colors.find((co) => co.id === target.defaultColorId) || target.colors[0];
+      const match = target.colors.find((co) => co.id === cid);
+      if (match) return match;
+      const fallback = target.colors.find((co) => co.id === target.defaultColorId) || target.colors[0];
+      if (cid && fallback) {
+        // Never carry over an unavailable colour ID onto a model
+        state.carColors[target.id] = fallback.id;
+      }
+      return fallback;
+    }
+    function getSelectedSeatColor(carId) {
+      const canonicalId = LEGACY_MODEL_ID_MAP[carId || state.selectedCarId] || carId || state.selectedCarId;
+      const savedId = state.seatColorsByCar[canonicalId];
+      const chosen = getSeatCoverById(canonicalId, savedId);
+      if (chosen && savedId !== chosen.id) {
+        // Never carry over an unavailable seat-cover colour ID onto another model
+        state.seatColorsByCar[canonicalId] = chosen.id;
+      }
+      return chosen;
+    }
+
+    // Reconcile persisted seat-cover selection strictly against the active model's catalogue
+    {
+      const validSeatOpt = getSelectedSeatColor(initialCarId);
+      if (validSeatOpt) {
+        const sSel = state.selections["seat-covers"] || {};
+        sSel.materialId = SEAT_MATERIALS.some((m) => m.id === sSel.materialId) ? sSel.materialId : "leather";
+        sSel.stitchStyleId = SEAT_STITCH_STYLES.some((st) => st.id === sSel.stitchStyleId) ? sSel.stitchStyleId : "oem";
+        sSel.stitchingId = normalizeSeatStitchColorId(sSel.stitchingId);
+        sSel.patternId = SEAT_PATTERNS.some((p) => p.id === sSel.patternId && (!p.requiresTwoTone || validSeatOpt.secondaryColour))
+          ? sSel.patternId
+          : "catalogue";
+        sSel.pipingId = SEAT_PIPING_OPTIONS.some((pp) => pp.id === sSel.pipingId && (!pp.requiresTwoTone || validSeatOpt.secondaryColour))
+          ? sSel.pipingId
+          : "none";
+        const matObj = SEAT_MATERIALS.find((m) => m.id === sSel.materialId) || SEAT_MATERIALS[0];
+        const stStyleObj = SEAT_STITCH_STYLES.find((st) => st.id === sSel.stitchStyleId) || SEAT_STITCH_STYLES[0];
+        sSel.colorId = validSeatOpt.id;
+        sSel.variant = `${validSeatOpt.label} · ${matObj.label} · ${stStyleObj.label}`;
+        state.selections["seat-covers"] = sSel;
+      }
     }
 
     const activeCar = getSelectedCar();
@@ -852,6 +866,17 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     containerEl.innerHTML = `
       <div class="sr3d-shell is-exterior" id="sr3d-shell">
         <div class="sr3d-stage-2d" id="sr3d-stage-2d" aria-label="2D Car Showroom">
+          <div class="sr3d-shutter-brand" id="sr3d-shutter-brand" aria-hidden="true">
+            <div class="sr3d-shutter-logo-box">
+              <img
+                src="/assets/logo/racex-logo.png?v=20261218q"
+                alt=""
+                class="sr3d-shutter-logo"
+                draggable="false"
+              />
+              <span class="sr3d-shutter-slats"></span>
+            </div>
+          </div>
           <div class="sr3d-stage-2d-bg" aria-hidden="true"></div>
 
           <div class="sr3d-wall-mount" id="sr3d-wall-mount" aria-label="Wall-mounted showroom video display">
@@ -938,20 +963,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
               <span class="sr3d-pin-tag">02 · Ceramic Film</span>
             </button>
           </div>
-          <div class="sr3d-floor-brand" aria-hidden="true">
-            <img
-              src="/assets/logo/racex-logo.png?v=20261218q"
-              alt=""
-              class="sr3d-floor-logo"
-              draggable="false"
-            />
-            <img
-              src="/assets/logo/racex-logo.png?v=20261218q"
-              alt=""
-              class="sr3d-floor-logo-reflection"
-              draggable="false"
-            />
-          </div>
         </div>
 
         <div class="sr3d-canvas-wrap" id="sr3d-canvas-wrap">
@@ -998,8 +1009,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           </button>
           <div class="sr3d-color-bar" id="sr3d-color-bar" role="region" aria-label="Exterior factory paint colors">
             <div class="sr3d-color-meta">
-              <span class="sr3d-color-kicker">FACTORY PAINT</span>
-              <span class="sr3d-color-name" id="sr3d-color-name">${escapeHtml(activeColor.name)}</span>
+              <span class="sr3d-color-kicker" id="sr3d-color-kicker">FACTORY PAINT · ${activeColor.paintType === "dual-tone" ? "DUAL TONE" : "SINGLE TONE"}</span>
+              <span class="sr3d-color-name" id="sr3d-color-name">${escapeHtml(activeColor.officialName)}</span>
             </div>
             <div class="sr3d-color-swatches" id="sr3d-color-swatches" role="radiogroup" aria-label="Car paint swatches"></div>
           </div>
@@ -1017,10 +1028,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           </button>
           <button type="button" class="sr3d-ctrl-btn sr3d-ctrl-3d-only" id="sr3d-btn-zoom-in" aria-label="Zoom in" title="Zoom In">+</button>
           <button type="button" class="sr3d-ctrl-btn sr3d-ctrl-3d-only" id="sr3d-btn-zoom-out" aria-label="Zoom out" title="Zoom Out">&minus;</button>
-          <button type="button" class="sr3d-ctrl-btn sr3d-ctrl-summary" id="sr3d-btn-summary">
-            <span>BUILD SUMMARY</span>
-            <span class="sr3d-badge" id="sr3d-summary-count">0</span>
-          </button>
         </div>
 
         <div class="sr3d-bottom-left">
@@ -1046,16 +1053,44 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
                 <span class="mono-label gold">RACEX GARAGE · ${SHOWROOM_CARS.length} MODELS</span>
                 <h3 class="sr3d-panel-title">SELECT YOUR CAR</h3>
               </div>
-              <button type="button" class="sr3d-panel-close" id="sr3d-car-picker-close" aria-label="Close car selector">CLOSE</button>
+              <button type="button" class="sr3d-panel-close sr3d-car-picker-close" id="sr3d-car-picker-close" aria-label="Close car selector">CLOSE</button>
             </div>
             <div class="sr3d-car-picker-tools">
-              <input
-                type="search"
-                id="sr3d-car-search"
-                class="input sr3d-car-search"
-                placeholder="Search Baleno, Brezza, Creta, Scorpio-N..."
-                aria-label="Search car models"
-              />
+              <div class="sr3d-expand-search" id="sr3d-car-search-wrap">
+                <button
+                  type="button"
+                  class="sr3d-expand-search-btn"
+                  id="sr3d-car-search-toggle"
+                  aria-label="Search cars"
+                  aria-expanded="false"
+                  aria-controls="sr3d-car-search"
+                  title="Search cars"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="9" cy="9" r="6"></circle>
+                    <path d="M13.6 13.6 L17.5 17.5"></path>
+                  </svg>
+                </button>
+                <input
+                  type="text"
+                  id="sr3d-car-search"
+                  class="sr3d-car-search-input"
+                  placeholder="Search Baleno, Brezza, Creta, XUV 7XO, Scorpio N..."
+                  aria-label="Search car models"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="sr3d-expand-search-clear"
+                  id="sr3d-car-search-clear"
+                  aria-label="Clear and close search"
+                  title="Clear search"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 4 L12 12 M12 4 L4 12"></path>
+                  </svg>
+                </button>
+              </div>
               <div class="sr3d-car-brands" id="sr3d-car-brands" role="tablist" aria-label="Filter by brand">
                 ${CAR_BRANDS.map(
       (b) => `<button type="button" class="sr3d-brand-chip${b === "All" ? " is-active" : ""}" data-car-brand="${escapeHtml(b)}">${escapeHtml(b)}</button>`
@@ -1108,6 +1143,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
     const shellEl = document.getElementById("sr3d-shell");
     const stage2dEl = document.getElementById("sr3d-stage-2d");
+    const shutterBrandEl = document.getElementById("sr3d-shutter-brand");
     const wallMountEl = document.getElementById("sr3d-wall-mount");
     const wallScreenEl = document.getElementById("sr3d-wall-screen");
     const wallDepthEl = document.getElementById("sr3d-wall-depth");
@@ -1115,9 +1151,11 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     const bgVideoEl = document.getElementById("sr3d-bg-video");
     const wallCapLabel = document.getElementById("sr3d-wall-cap-label");
     const wallCapCount = document.getElementById("sr3d-wall-cap-count");
+    const carFrameEl = document.getElementById("sr3d-car-frame");
     const carImgEl = document.getElementById("sr3d-car-img");
     const carPaintCanvas = document.getElementById("sr3d-car-canvas");
     const colorBarEl = document.getElementById("sr3d-color-bar");
+    const colorKickerEl = document.getElementById("sr3d-color-kicker");
     const colorNameEl = document.getElementById("sr3d-color-name");
     const colorSwatchesEl = document.getElementById("sr3d-color-swatches");
     const pinCabin2d = document.getElementById("sr3d-2d-pin-cabin");
@@ -1128,6 +1166,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     const carPickerBtn = document.getElementById("sr3d-btn-car-picker");
     const carPickerBackdrop = document.getElementById("sr3d-car-picker");
     const carPickerCloseBtn = document.getElementById("sr3d-car-picker-close");
+    const carSearchWrap = document.getElementById("sr3d-car-search-wrap");
+    const carSearchToggle = document.getElementById("sr3d-car-search-toggle");
+    const carSearchClear = document.getElementById("sr3d-car-search-clear");
     const carSearchInput = document.getElementById("sr3d-car-search");
     const carBrandsWrap = document.getElementById("sr3d-car-brands");
     const carGridEl = document.getElementById("sr3d-car-grid");
@@ -1220,43 +1261,49 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       const h = canvasWrap.clientHeight || window.innerHeight || 720;
       const aspect = Math.max(0.4, w / Math.max(1, h));
       const isNarrow = w < 768 || aspect < 1.15;
+      const isDesktopWide = w > 1366 && aspect >= 1.35;
 
-      if (!isNarrow) {
-        return {
-          isNarrow: false,
-          fov: 40,
-          distance: 5.55,
-          maxDistance: 6.6,
-          target: new THREE.Vector3(0, 0.74, 0),
-          pos: new THREE.Vector3(3.75, 1.62, 4.02),
-          elevations: [1.02, 1.68, 2.75, 0.72]
-        };
-      }
+      const fov = isNarrow
+        ? (aspect < 0.9 ? 48 : aspect < 1.08 ? 46 : 44)
+        : (isDesktopWide ? 38 : 40);
+      const margin = isNarrow ? 1.32 : (isDesktopWide ? 1.24 : 1.30);
+      const minDist = isNarrow ? 7.0 : (isDesktopWide ? 6.15 : 6.55);
 
-      const fov = aspect < 0.9 ? 48 : aspect < 1.08 ? 46 : 44;
       const vFovRad = THREE.MathUtils.degToRad(fov);
       const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
 
-      // Fit full car length (plus margin) horizontally at any 360° orbit angle without bumper clipping
-      const fitWidth = Math.max(exteriorBounds.size.x, exteriorBounds.size.z) * 1.24;
-      const fitHeight = (exteriorBounds.size.y + 0.65) * 1.28;
+      // Fit full vehicle bounds (plus margin) comfortably inside viewport with bottom clearance
+      const fitWidth = Math.max(exteriorBounds.size.x, exteriorBounds.size.z) * margin;
+      const fitHeight = (exteriorBounds.size.y + 0.65) * margin;
       const distH = (fitWidth * 0.5) / Math.max(0.18, Math.tan(hFovRad / 2));
       const distV = (fitHeight * 0.5) / Math.max(0.18, Math.tan(vFovRad / 2));
-      const distance = Math.max(distH, distV, 6.4);
+      const distance = Math.max(distH, distV, minDist);
 
-      const target = new THREE.Vector3(0, exteriorBounds.center.y, 0);
-      // Match classic 3/4 angle direction of desktop camera (4.1, 1.75, 4.35) scaled to responsive distance
-      const dir = new THREE.Vector3(4.1, 1.55 + distance * 0.14, 4.35).normalize();
+      const targetYOffset = isNarrow ? -0.04 : (isDesktopWide ? -0.06 : -0.09);
+      const target = new THREE.Vector3(0, exteriorBounds.center.y + targetYOffset, 0);
+
+      // Natural three-quarter front viewing angle
+      const baseAngle = isDesktopWide
+        ? new THREE.Vector3(3.95, 1.56, 4.25)
+        : (isNarrow
+            ? new THREE.Vector3(4.1, 1.55 + distance * 0.14, 4.35)
+            : new THREE.Vector3(4.0, 1.62, 4.3));
+      const dir = baseAngle.normalize();
       const pos = target.clone().addScaledVector(dir, distance);
 
       return {
-        isNarrow: true,
+        isNarrow,
         fov,
         distance,
-        maxDistance: Math.max(10.5, distance * 1.45),
+        maxDistance: Math.max(8.8, distance * 1.45),
         target,
         pos,
-        elevations: [1.35, pos.y, Math.max(3.6, pos.y + 1.5), 0.95]
+        elevations: [
+          isNarrow ? 1.35 : 1.08,
+          pos.y,
+          Math.max(isNarrow ? 3.6 : 2.9, pos.y + (isNarrow ? 1.5 : 1.15)),
+          isNarrow ? 0.95 : 0.78
+        ]
       };
     }
 
@@ -1786,6 +1833,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       // Measured perspective geometry of garage-backdrop.webp (1920x1080)
       const BG_W = 1920;
       const BG_H = 1080;
+      // Measured rolling shutter inner slat bounds in garage-backdrop.webp (1920x1080)
+      const SHUTTER_X1 = 216;
+      const SHUTTER_X2 = 629;
+      const SHUTTER_Y1 = 382;
+      const SHUTTER_Y2 = 725;
+      const SHUTTER_SLAT_PITCH = 11.96;
+      const SHUTTER_GROOVE_Y0 = 387.5;
+      const SHUTTER_LOGO_TOP_RATIO = 0.15;
       const VP_X = 934.59;
       const VP_Y = 562.96;
       const CORNER_X = 1620;
@@ -1866,6 +1921,28 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         const bgX = (stageW - renderW) * 0.5;
         const bgY = (stageH - renderH) * 0.5;
         const toStage = (ix, iy) => [bgX + ix * scale, bgY + iy * scale];
+
+        if (shutterBrandEl) {
+          const [sx1, sy1] = toStage(SHUTTER_X1, SHUTTER_Y1);
+          const [sx2, sy2] = toStage(SHUTTER_X2, SHUTTER_Y2);
+          const sw = sx2 - sx1;
+          const sh = sy2 - sy1;
+          const shutterVisible = sw >= 40 && sx2 > 0 && sx1 < stageW && sy2 > 0 && sy1 < stageH;
+          if (!shutterVisible) {
+            shutterBrandEl.style.display = "none";
+          } else {
+            const logoTopImgY = SHUTTER_Y1 + (SHUTTER_Y2 - SHUTTER_Y1) * SHUTTER_LOGO_TOP_RATIO;
+            const rawPhase = ((logoTopImgY - SHUTTER_GROOVE_Y0) % SHUTTER_SLAT_PITCH + SHUTTER_SLAT_PITCH) % SHUTTER_SLAT_PITCH;
+            const slatOffsetPx = -rawPhase * scale;
+            shutterBrandEl.style.display = "block";
+            shutterBrandEl.style.left = `${sx1.toFixed(2)}px`;
+            shutterBrandEl.style.top = `${sy1.toFixed(2)}px`;
+            shutterBrandEl.style.width = `${sw.toFixed(2)}px`;
+            shutterBrandEl.style.height = `${sh.toFixed(2)}px`;
+            shutterBrandEl.style.setProperty("--sr3d-slat-pitch", `${(SHUTTER_SLAT_PITCH * scale).toFixed(2)}px`);
+            shutterBrandEl.style.setProperty("--sr3d-slat-offset", `${slatOffsetPx.toFixed(2)}px`);
+          }
+        }
 
         const visMaxX = (stageW - bgX) / scale;
         const padImg = Math.max(10, 14 / scale);
@@ -2067,17 +2144,17 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         capCtx.fillRect(0, 0, 1024, 96);
         capCtx.fillStyle = "#d4a437";
         capCtx.fillRect(0, 0, 1024, 3);
-        capCtx.font = "600 22px monospace";
+        capCtx.font = "600 20px 'JetBrains Mono', monospace";
         capCtx.fillStyle = "#d4a437";
         capCtx.textBaseline = "middle";
         capCtx.fillText("NOW PLAYING", 34, 48);
         capCtx.fillStyle = "rgba(255,255,255,0.28)";
         capCtx.fillRect(218, 28, 2, 40);
-        capCtx.font = "700 32px sans-serif";
+        capCtx.font = "700 26px 'Race Sport', 'Oxanium', 'Chakra Petch', Arial, sans-serif";
         capCtx.fillStyle = "#f5f7fb";
         capCtx.fillText(item.label, 244, 49);
         const counter = `${String(idx + 1).padStart(2, "0")} / ${String(SHOWROOM_VIDEO_PLAYLIST.length).padStart(2, "0")}`;
-        capCtx.font = "700 26px monospace";
+        capCtx.font = "700 24px 'JetBrains Mono', monospace";
         capCtx.fillStyle = "#f0be40";
         const cw = capCtx.measureText(counter).width;
         capCtx.fillText(counter, 1024 - cw - 34, 49);
@@ -2120,6 +2197,11 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
       let currentIdx = 0;
       let wallDisposed = false;
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (!wallDisposed) drawWallCaption(currentIdx);
+        }).catch(() => {});
+      }
 
       // Full-screen "object-fit: cover" UV mapping so every video fills 100% edge-to-edge
       // inside the gold bezel with ZERO black sidebars or shrunken center box.
@@ -2314,29 +2396,43 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         mat.needsUpdate = true;
       });
 
-      // Seat Covers live 3D upholstery colour, material roughness & contrast stitching
+      // Seat Covers live 3D upholstery colour, material surface, quilting style, stitching colour, pattern & piping
       const seatSel = state.selections["seat-covers"] || {};
-      const colObj = SEAT_COLORS.find((c) => c.id === seatSel.colorId) || SEAT_COLORS[0];
+      const colObj = getSelectedSeatColor(state.selectedCarId);
+      const seatHex = (colObj && colObj.material3d && colObj.material3d.seatHex) || "#191b20";
+      const accentHex = (colObj && colObj.material3d && colObj.material3d.accentHex) || seatHex;
+      const defaultStitchHex = (colObj && colObj.material3d && colObj.material3d.defaultStitchHex) || seatHex;
+      const seatZones = colObj ? resolveSeatZonesForPattern(colObj, seatSel.patternId) : null;
       const matObj = SEAT_MATERIALS.find((m) => m.id === seatSel.materialId) || SEAT_MATERIALS[0];
-      const stitchObj = SEAT_STITCHINGS.find((s) => s.id === seatSel.stitchingId) || SEAT_STITCHINGS[0];
+      const stitchStyleObj = SEAT_STITCH_STYLES.find((s) => s.id === seatSel.stitchStyleId) || SEAT_STITCH_STYLES[0];
+      const stitchColorId = normalizeSeatStitchColorId(seatSel.stitchingId);
+      const stitchObj = SEAT_STITCH_COLORS.find((s) => s.id === stitchColorId) || SEAT_STITCH_COLORS[0];
+      const pipingObj = SEAT_PIPING_OPTIONS.find((p) => p.id === seatSel.pipingId) || SEAT_PIPING_OPTIONS[0];
+      const resolvedStitchHex = stitchObj.hex || defaultStitchHex;
+      const resolvedPipingHex =
+        pipingObj.hex === "contrast"
+          ? (colObj && colObj.secondaryColour) || accentHex
+          : pipingObj.hex || resolvedStitchHex;
 
       cabinRefs.seatMainMats.forEach((mat) => {
-        mat.color.set(colObj.hex);
-        mat.roughness = matObj.roughness;
-        mat.metalness = 0.0;
-        mat.envMapIntensity = 0.55;
-        mat.needsUpdate = true;
+        updateSeatZoneMaterial(mat, seatZones, seatHex, matObj.roughness, {
+          materialMode: matObj.shaderMode,
+          stitchStyle: stitchStyleObj.shaderMode,
+          stitchHex: resolvedStitchHex,
+          pipingEnabled: Boolean(pipingObj.enabled),
+          pipingHex: resolvedPipingHex
+        });
       });
       cabinRefs.doorArmrestMats.forEach((mat) => {
-        mat.color.set(colObj.hex);
+        mat.color.set(accentHex);
         mat.roughness = matObj.roughness;
         mat.needsUpdate = true;
       });
       cabinRefs.doorCardPainters.forEach((paint) => {
-        paint(colObj.hex, stitchObj.hex || colObj.hex, matObj.roughness);
+        paint(accentHex, resolvedStitchHex, matObj.roughness);
       });
       cabinRefs.seatStitchMats.forEach((mat) => {
-        mat.color.set(stitchObj.hex || colObj.hex);
+        mat.color.set(resolvedStitchHex);
         mat.needsUpdate = true;
       });
 
@@ -2413,6 +2509,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         // Seat upholstery & contrast stitching (clone mats so hover highlight/updates stay isolated)
         if (matName.startsWith("AO_Leather_Seats") || name.includes("Seat_Soft_Leather")) {
           obj.material = obj.material.clone();
+          prepareSeatZoneMesh(obj);
           cabinRefs.seatMainMats.push(obj.material);
           registerHotspotMesh(obj, "seat-covers", "interior");
           return;
@@ -2769,10 +2866,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         metalness: 0.82
       });
 
-      const seatSel = state.selections["seat-covers"] || {};
-      const seatColObj = SEAT_COLORS.find((c) => c.id === seatSel.colorId) || SEAT_COLORS[2];
+      const seatColObj = getSelectedSeatColor(state.selectedCarId);
       const armrestMat = new THREE.MeshStandardMaterial({
-        color: seatColObj.hex,
+        color: (seatColObj && seatColObj.material3d && seatColObj.material3d.accentHex) || "#191b20",
         roughness: 0.54,
         metalness: 0.0
       });
@@ -3324,10 +3420,10 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     function buildPremiumDoorCards() {
       cabinRefs.doorCardPainters.length = 0;
       const seatSel = state.selections["seat-covers"] || {};
-      const seatColObj = SEAT_COLORS.find((c) => c.id === seatSel.colorId) || SEAT_COLORS[2];
+      const seatColObj = getSelectedSeatColor(state.selectedCarId);
       const stitchObj = SEAT_STITCHINGS.find((s) => s.id === seatSel.stitchingId) || SEAT_STITCHINGS[0];
-      const initialLeather = seatColObj.hex || "#94562e";
-      const initialStitch = stitchObj.hex || "#e6c373";
+      const initialLeather = (seatColObj && seatColObj.material3d && seatColObj.material3d.accentHex) || "#191b20";
+      const initialStitch = stitchObj.hex || (seatColObj && seatColObj.material3d && seatColObj.material3d.defaultStitchHex) || "#e6c373";
 
       ["FL", "FR"].forEach((side) => {
         const ds = doorState[side];
@@ -3664,8 +3760,112 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       });
     }
 
-    // Pixel-accurate offscreen HSL car paint cache (instant swatch switching!)
-    const paintCache = new Map(); // car.id -> { w, h, srcData, lumArr, maskArr }
+    // Softly neutralizes ONLY semi-transparent neutral studio floor shadows and bright studio haze
+    // strictly below the car body — never touching opaque (alpha >= 228) tire rubber, rims, or bumpers.
+    // Returns { tireBottomPct, carFitScale } for grounded contact shadows & balanced per-model framing.
+    function cleanStudioFloorShadow(data, w, h) {
+      const shadowBandStart = Math.floor(h * 0.78);
+      const hazeBandStart = Math.floor(h * 0.88);
+
+      for (let y = shadowBandStart; y < h; y++) {
+        const rowOffset = y * w * 4;
+        const inHazeBand = y >= hazeBandStart;
+        for (let x = 0; x < w; x++) {
+          const p = rowOffset + x * 4;
+          const a = data[p + 3];
+          if (a < 8) continue;
+          const r = data[p];
+          const g = data[p + 1];
+          const b = data[p + 2];
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+          const isSemiNeutralShadow = a < 228 && sat <= 20;
+          const isStudioFloorHaze = inHazeBand && lum >= 165 && sat <= 14;
+          if (isSemiNeutralShadow || isStudioFloorHaze) {
+            data[p] = 0;
+            data[p + 1] = 0;
+            data[p + 2] = 0;
+            data[p + 3] = Math.round(a * 0.65);
+          }
+        }
+      }
+
+      // Measure solid car bounding box (alpha >= 225) for balanced per-model showroom scaling
+      let solidMinX = w;
+      let solidMaxX = 0;
+      let solidMinY = h;
+      let solidMaxY = 0;
+      let frTireY = 0;
+      const frStart = Math.floor(w * 0.44);
+      const frEnd = Math.ceil(w * 0.64);
+
+      for (let y = 0; y < h; y++) {
+        const rowOffset = y * w * 4;
+        const inTireBand = y >= shadowBandStart;
+        for (let x = 0; x < w; x++) {
+          if (data[rowOffset + x * 4 + 3] >= 225) {
+            if (x < solidMinX) solidMinX = x;
+            if (x > solidMaxX) solidMaxX = x;
+            if (y < solidMinY) solidMinY = y;
+            if (y > solidMaxY) solidMaxY = y;
+            if (inTireBand && x >= frStart && x < frEnd && y > frTireY) {
+              frTireY = y;
+            }
+          }
+        }
+      }
+
+      const rawPct = frTireY > 0 ? (frTireY / h) * 100 : 96.5;
+      const tireBottomPct = Math.max(88, Math.min(99.5, rawPct));
+      const contentHeightPct = solidMaxY > solidMinY ? (solidMaxY - solidMinY) / h : 0.80;
+      const carFitScale = Math.max(0.90, Math.min(1.0, 0.86 / Math.max(0.82, contentHeightPct)));
+      return { tireBottomPct, carFitScale };
+    }
+
+    function applyCarGroundMetrics(metrics) {
+      if (!carFrameEl) return;
+      const tireBottomPct = typeof metrics === "number" ? metrics : (metrics && metrics.tireBottomPct) || 96.5;
+      const carFitScale = metrics && typeof metrics === "object" && typeof metrics.carFitScale === "number"
+        ? metrics.carFitScale
+        : 1.0;
+      const groundBottom = Math.max(0.5, 100 - tireBottomPct);
+      const groundShift = Math.max(0, Math.min(2.5, 97.5 - tireBottomPct));
+      carFrameEl.style.setProperty("--sr3d-ground-bottom", `${groundBottom.toFixed(2)}%`);
+      carFrameEl.style.setProperty("--sr3d-ground-shift", `${groundShift.toFixed(2)}%`);
+      carFrameEl.style.setProperty("--sr3d-car-fit", carFitScale.toFixed(3));
+    }
+
+    const originalCleanCache = new Map(); // imagePath -> { w, h, imgData, tireBottomPct, carFitScale }
+
+    function loadCleanImageBySrc(src) {
+      if (originalCleanCache.has(src)) return Promise.resolve(originalCleanCache.get(src));
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const maxW = 1200;
+          const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+          const w = Math.max(1, Math.round(img.naturalWidth * scale));
+          const h = Math.max(1, Math.round(img.naturalHeight * scale));
+          const off = document.createElement("canvas");
+          off.width = w;
+          off.height = h;
+          const ctx = off.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const { tireBottomPct, carFitScale } = cleanStudioFloorShadow(imgData.data, w, h);
+          const entry = { w, h, imgData, tireBottomPct, carFitScale };
+          originalCleanCache.set(src, entry);
+          resolve(entry);
+        };
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    // Pixel-accurate offscreen HSL car paint cache (supports single-tone & dual-tone roofs)
+    const paintCache = new Map(); // car.id -> { w, h, srcData, lumArr, satArr, maskArr, tireBottomPct, carFitScale }
     let paintReqToken = 0;
 
     function loadCarPaintCache(car) {
@@ -3686,10 +3886,12 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           ctx.drawImage(img, 0, 0, w, h);
           const imgData = ctx.getImageData(0, 0, w, h);
           const d = imgData.data;
+          const { tireBottomPct, carFitScale } = cleanStudioFloorShadow(d, w, h);
           const pm = car.paintMeta;
           const total = w * h;
           const rawMask = new Float32Array(total);
           const lumArr = new Float32Array(total);
+          const satArr = new Float32Array(total);
 
           for (let i = 0; i < total; i++) {
             const p = i * 4;
@@ -3697,6 +3899,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
             const r = d[p], g = d[p + 1], b = d[p + 2];
             const [ph, ps, pl] = rgbToHsl(r, g, b);
             lumArr[i] = pl;
+            satArr[i] = ps;
             if (pl > 0.94 || pl < 0.02) continue;
             const wHue = 1 - smoothstep(pm.hueTol * 0.48, pm.hueTol, hueDistDeg(ph, pm.baseHue));
             let satScore = ps;
@@ -3723,7 +3926,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
             }
           }
 
-          const entry = { w, h, srcData: d, lumArr, maskArr };
+          const entry = { w, h, srcData: d, lumArr, satArr, maskArr, tireBottomPct, carFitScale };
           paintCache.set(car.id, entry);
           resolve(entry);
         };
@@ -3732,29 +3935,68 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       });
     }
 
+    function shadePaintPixel(th, ts, tl, isNeutral, isMatte, pl, baseLum) {
+      const norm = Math.max(0.15, Math.min(2.0, pl / baseLum));
+      let nl, ns;
+      if (isNeutral) {
+        ns = ts * (isMatte ? 0.25 : 0.40);
+        if (tl > 0.72) {
+          nl = Math.max(0.36, Math.min(0.97, tl * (0.65 + 0.33 * Math.pow(Math.min(1.5, norm), 0.58))));
+        } else if (tl > 0.35) {
+          nl = Math.max(0.14, Math.min(0.93, tl * (0.42 + 0.62 * Math.pow(Math.min(1.65, norm), 0.76))));
+        } else {
+          nl = Math.max(0.03, Math.min(0.85, tl * (0.28 + 0.92 * Math.pow(Math.min(2.0, norm), 1.25))));
+        }
+        if (isMatte && pl > 0.60) {
+          nl = Math.min(nl, 0.72 + (nl - 0.72) * 0.45);
+        }
+      } else {
+        const satCurve = Math.max(0.30, Math.min(1.12, 1.12 - Math.max(0, norm - 1.18) * 0.58));
+        ns = Math.max(0, Math.min(0.95, ts * satCurve * (isMatte ? 0.78 : 1)));
+        const lumCurve = Math.pow(Math.min(1.9, norm), 0.82);
+        nl = Math.max(0.04, Math.min(0.95, tl * (0.30 + 0.72 * lumCurve)));
+        if (!isMatte && pl > 0.70) {
+          const sp = (pl - 0.70) / 0.25;
+          nl = Math.min(0.97, nl + sp * 0.22);
+          ns *= 1 - sp * 0.55;
+        }
+      }
+      return hslToRgb(th, ns, nl);
+    }
+
     function renderCarColorVisual(car, colorObj) {
       const col = colorObj || getSelectedCarColor(car);
+      if (!col) return;
+      const isDualTone = col.paintType === "dual-tone" && Boolean(col.roofColour);
+      if (colorKickerEl) {
+        colorKickerEl.textContent = `FACTORY PAINT · ${isDualTone ? "DUAL TONE" : "SINGLE TONE"}`;
+      }
       if (colorNameEl) {
-        colorNameEl.textContent = col.roof && col.hex !== col.roof ? `${col.name} · Dual-Tone` : col.name;
+        colorNameEl.textContent = col.officialName;
       }
 
       const vehicleInput = document.getElementById("sr3d-enq-vehicle");
       if (vehicleInput && !vehicleInput.dataset.userEdited) {
-        vehicleInput.value = `${car.fullName} — ${col.name}`;
+        vehicleInput.value = `${car.fullName} — ${col.officialName}`;
+      }
+
+      const badgeThumbSrc = col.hasDedicatedImage && col.imagePath ? col.imagePath : car.src;
+      if (carBadgeThumb && carBadgeThumb.getAttribute("src") !== badgeThumbSrc) {
+        carBadgeThumb.src = badgeThumbSrc;
       }
 
       const token = ++paintReqToken;
-      if (col.isOriginal || !carPaintCanvas) {
-        if (carPaintCanvas) carPaintCanvas.hidden = true;
+      const dedicatedSrc = col.hasDedicatedImage && col.imagePath ? col.imagePath : null;
+      if (dedicatedSrc || !carPaintCanvas) {
+        const displaySrc = dedicatedSrc || car.src;
         if (carImgEl) {
-          carImgEl.hidden = false;
-          if (carImgEl.getAttribute("src") !== car.src) {
+          if (carImgEl.getAttribute("src") !== displaySrc) {
             carImgEl.classList.add("is-swapping");
             const pre = new Image();
             pre.onload = () => {
               if (token !== paintReqToken) return;
-              carImgEl.src = car.src;
-              carImgEl.alt = `${car.fullName} (${col.name})`;
+              carImgEl.src = displaySrc;
+              carImgEl.alt = `${car.fullName} (${col.officialName})`;
               carImgEl.classList.remove("is-swapping");
             };
             pre.onerror = () => {
@@ -3762,33 +4004,72 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
               carImgEl.src = car.src;
               carImgEl.classList.remove("is-swapping");
             };
-            pre.src = car.src;
+            pre.src = displaySrc;
           } else {
-            carImgEl.alt = `${car.fullName} (${col.name})`;
+            carImgEl.alt = `${car.fullName} (${col.officialName})`;
             carImgEl.classList.remove("is-swapping");
           }
+          if (!carPaintCanvas) carImgEl.hidden = false;
+        }
+        if (carPaintCanvas) {
+          loadCleanImageBySrc(displaySrc)
+            .then((entry) => {
+              if (token !== paintReqToken || !carPaintCanvas) return;
+              const { w, h, imgData, tireBottomPct, carFitScale } = entry;
+              if (carPaintCanvas.width !== w || carPaintCanvas.height !== h) {
+                carPaintCanvas.width = w;
+                carPaintCanvas.height = h;
+              }
+              carPaintCanvas.style.aspectRatio = `${w} / ${h}`;
+              const ctx = carPaintCanvas.getContext("2d");
+              ctx.putImageData(imgData, 0, 0);
+              applyCarGroundMetrics({ tireBottomPct, carFitScale });
+              carPaintCanvas.setAttribute("aria-label", `${car.fullName} (${col.officialName})`);
+              carPaintCanvas.hidden = false;
+              if (carImgEl) carImgEl.hidden = true;
+            })
+            .catch(() => {
+              if (token !== paintReqToken) return;
+              if (carPaintCanvas) carPaintCanvas.hidden = true;
+              if (carImgEl) carImgEl.hidden = false;
+            });
         }
         return;
       }
 
-      // Compute pixel-accurate paint recolor on canvas
+      // Compute pixel-accurate paint recolor on canvas (body + dual-tone/single-tone roof)
       loadCarPaintCache(car)
         .then((entry) => {
           if (token !== paintReqToken || !carPaintCanvas) return;
-          const { w, h, srcData, lumArr, maskArr } = entry;
+          const { w, h, srcData, lumArr, satArr, maskArr, tireBottomPct, carFitScale } = entry;
           if (carPaintCanvas.width !== w || carPaintCanvas.height !== h) {
             carPaintCanvas.width = w;
             carPaintCanvas.height = h;
           }
+          carPaintCanvas.style.aspectRatio = `${w} / ${h}`;
           const ctx = carPaintCanvas.getContext("2d");
           const outImg = ctx.createImageData(w, h);
           const out = outImg.data;
-          const [tr, tg, tb] = hexToRgbTuple(col.hex);
+          const pm = car.paintMeta;
+          const [tr, tg, tb] = hexToRgbTuple(col.bodyColour);
           const [th, ts, tl] = rgbToHsl(tr, tg, tb);
           const isNeutral = ts < 0.14;
-          const baseLum = Math.max(0.12, car.paintMeta.baseLum);
-          const total = w * h;
+          const isMatte = col.finish === "matte";
+          const baseLum = Math.max(0.12, pm.baseLum);
 
+          const targetRoofHex = isDualTone ? col.roofColour : col.bodyColour;
+          const [rr, rg, rb] = hexToRgbTuple(targetRoofHex);
+          const [rth, rts, rtl] = rgbToHsl(rr, rg, rb);
+          const roofIsNeutral = rts < 0.14;
+          const baseRoofType = pm.baseRoofType || "body";
+          const roofCutY = (typeof pm.roofCutY === "number" ? pm.roofCutY : 0.34) * h;
+          const roofCapMaxY = (typeof pm.roofCapMaxY === "number" ? pm.roofCapMaxY : 0.18) * h;
+          const shouldRetintBlackRoofCap =
+            baseRoofType === "black" && (!isDualTone || rtl > 0.20);
+          const shouldRetintBodyRoof =
+            baseRoofType === "body" && isDualTone;
+
+          const total = w * h;
           for (let i = 0; i < total; i++) {
             const p = i * 4;
             const srcA = srcData[p + 3];
@@ -3796,40 +4077,52 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
               out[p + 3] = 0;
               continue;
             }
-            const m = maskArr[i];
+            const y = Math.floor(i / w);
+            const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
+            const pl = lumArr[i];
+            let m = maskArr[i];
+
+            if (shouldRetintBlackRoofCap && y < roofCapMaxY && m < 0.35) {
+              // Select dark painted metallic roof cap above windscreen while skipping bright silver rails & glass
+              const capVertFade = 1 - smoothstep(roofCapMaxY * 0.72, roofCapMaxY, y);
+              const isDarkCap = pl >= 0.025 && pl <= 0.30 && satArr[i] < 0.22;
+              if (isDarkCap && capVertFade > 0.02) {
+                const capLum = Math.max(0.08, Math.min(0.45, pl * 1.65));
+                const [nr, ng, nb] = shadePaintPixel(rth, rts, rtl, roofIsNeutral, isMatte, capLum, 0.22);
+                const wCap = capVertFade * 0.90;
+                out[p] = Math.round(r + (nr - r) * wCap);
+                out[p + 1] = Math.round(g + (ng - g) * wCap);
+                out[p + 2] = Math.round(b + (nb - b) * wCap);
+                out[p + 3] = srcA;
+                continue;
+              }
+            }
+
             if (m < 0.015) {
-              out[p] = srcData[p];
-              out[p + 1] = srcData[p + 1];
-              out[p + 2] = srcData[p + 2];
+              out[p] = r;
+              out[p + 1] = g;
+              out[p + 2] = b;
               out[p + 3] = srcA;
               continue;
             }
-            const r = srcData[p], g = srcData[p + 1], b = srcData[p + 2];
-            const pl = lumArr[i];
-            const norm = Math.max(0.15, Math.min(2.0, pl / baseLum));
-            let nl, ns;
-            if (isNeutral) {
-              ns = ts * 0.40;
-              if (tl > 0.72) {
-                nl = Math.max(0.36, Math.min(0.97, tl * (0.65 + 0.33 * Math.pow(Math.min(1.5, norm), 0.58))));
-              } else if (tl > 0.35) {
-                nl = Math.max(0.14, Math.min(0.93, tl * (0.42 + 0.62 * Math.pow(Math.min(1.65, norm), 0.76))));
-              } else {
-                nl = Math.max(0.03, Math.min(0.85, tl * (0.28 + 0.92 * Math.pow(Math.min(2.0, norm), 1.25))));
-              }
-            } else {
-              const satCurve = Math.max(0.30, Math.min(1.12, 1.12 - Math.max(0, norm - 1.18) * 0.58));
-              ns = Math.max(0, Math.min(0.95, ts * satCurve));
-              const lumCurve = Math.pow(Math.min(1.9, norm), 0.82);
-              nl = Math.max(0.04, Math.min(0.95, tl * (0.30 + 0.72 * lumCurve)));
-              if (pl > 0.70) {
-                const sp = (pl - 0.70) / 0.25;
-                nl = Math.min(0.97, nl + sp * 0.22);
-                ns *= 1 - sp * 0.55;
-              }
+
+            if (shouldRetintBodyRoof && y < roofCutY + h * 0.025) {
+              const roofBlend = 1 - smoothstep(roofCutY - h * 0.025, roofCutY + h * 0.025, y);
+              const [br, bg, bb] = shadePaintPixel(th, ts, tl, isNeutral, isMatte, pl, baseLum);
+              const [cr, cg, cb] = shadePaintPixel(rth, rts, rtl, roofIsNeutral, false, pl, baseLum);
+              const em = isNeutral ? Math.min(1, m * 1.18) : m;
+              const tr2 = br + (cr - br) * roofBlend;
+              const tg2 = bg + (cg - bg) * roofBlend;
+              const tb2 = bb + (cb - bb) * roofBlend;
+              out[p] = Math.round(r + (tr2 - r) * em);
+              out[p + 1] = Math.round(g + (tg2 - g) * em);
+              out[p + 2] = Math.round(b + (tb2 - b) * em);
+              out[p + 3] = srcA;
+              continue;
             }
+
             const em = isNeutral ? Math.min(1, m * 1.18) : m;
-            const [nr, ng, nb] = hslToRgb(th, ns, nl);
+            const [nr, ng, nb] = shadePaintPixel(th, ts, tl, isNeutral, isMatte, pl, baseLum);
             out[p] = Math.round(r + (nr - r) * em);
             out[p + 1] = Math.round(g + (ng - g) * em);
             out[p + 2] = Math.round(b + (nb - b) * em);
@@ -3837,7 +4130,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           }
 
           ctx.putImageData(outImg, 0, 0);
-          carPaintCanvas.setAttribute("aria-label", `${car.fullName} (${col.name})`);
+          applyCarGroundMetrics({ tireBottomPct, carFitScale });
+          carPaintCanvas.setAttribute("aria-label", `${car.fullName} (${col.officialName})`);
           carPaintCanvas.hidden = false;
           if (carImgEl) carImgEl.hidden = true;
         })
@@ -3855,26 +4149,49 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       if (!colorSwatchesEl) return;
       const target = car || getSelectedCar();
       const activeCol = getSelectedCarColor(target);
-      colorSwatchesEl.innerHTML = target.colors
-        .map((co) => {
-          const isAct = co.id === activeCol.id;
-          const swatchBg = co.roof && co.hex !== co.roof
-            ? `linear-gradient(135deg, ${co.roof} 0%, ${co.roof} 42%, ${co.hex} 42%, ${co.hex} 100%)`
-            : co.hex;
-          return `
-            <button
-              type="button"
-              class="sr3d-color-swatch${isAct ? " is-active" : ""}"
-              data-car-color-id="${escapeHtml(co.id)}"
-              role="radio"
-              aria-checked="${isAct ? "true" : "false"}"
-              aria-label="${escapeHtml(co.name)}${co.roof && co.hex !== co.roof ? " dual-tone" : ""}"
-              title="${escapeHtml(co.name)}${co.roof && co.hex !== co.roof ? " (Dual-Tone)" : ""}"
-            >
-              <span class="sr3d-color-dot" style="background: ${swatchBg};"></span>
-            </button>`;
-        })
-        .join("");
+      const singleTone = target.colors.filter((co) => co.paintType === "single-tone");
+      const dualTone = target.colors.filter((co) => co.paintType === "dual-tone");
+      const showGroupLabels = singleTone.length > 0 && dualTone.length > 0;
+
+      const buildSwatchHtml = (co) => {
+        const isAct = activeCol && co.id === activeCol.id;
+        const isDual = co.paintType === "dual-tone" && Boolean(co.roofColour);
+        const swatchBg = isDual
+          ? `linear-gradient(135deg, ${co.roofColour} 0%, ${co.roofColour} 44%, ${co.bodyColour} 44%, ${co.bodyColour} 100%)`
+          : co.bodyColour;
+        const finishClass = co.finish ? ` is-${escapeHtml(co.finish)}` : "";
+        const variantSuffix = Array.isArray(co.variantAvailability) && co.variantAvailability.length
+          ? ` · ${co.variantAvailability.join(", ")}`
+          : "";
+        const tooltip = `${co.officialName}${isDual ? " (Dual-Tone)" : ""}${variantSuffix}`;
+        return `
+          <button
+            type="button"
+            class="sr3d-color-swatch${isAct ? " is-active" : ""}${isDual ? " is-dual-tone" : ""}"
+            data-car-color-id="${escapeHtml(co.id)}"
+            role="radio"
+            aria-checked="${isAct ? "true" : "false"}"
+            aria-label="${escapeHtml(tooltip)}"
+            title="${escapeHtml(tooltip)}"
+          >
+            <span class="sr3d-color-dot${finishClass}${isDual ? " is-dual-tone" : ""}" style="background: ${swatchBg};"></span>
+          </button>`;
+      };
+
+      if (showGroupLabels) {
+        colorSwatchesEl.innerHTML = `
+          <div class="sr3d-color-group" role="group" aria-label="Single-tone factory paints">
+            <span class="sr3d-color-group-label">SINGLE TONE</span>
+            <div class="sr3d-color-group-list">${singleTone.map(buildSwatchHtml).join("")}</div>
+          </div>
+          <span class="sr3d-color-divider" aria-hidden="true"></span>
+          <div class="sr3d-color-group" role="group" aria-label="Dual-tone factory paints">
+            <span class="sr3d-color-group-label">DUAL TONE</span>
+            <div class="sr3d-color-group-list">${dualTone.map(buildSwatchHtml).join("")}</div>
+          </div>`;
+      } else {
+        colorSwatchesEl.innerHTML = target.colors.map(buildSwatchHtml).join("");
+      }
 
       colorSwatchesEl.querySelectorAll("[data-car-color-id]").forEach((btn) => {
         btn.addEventListener("click", (e) => {
@@ -3892,25 +4209,70 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
             b.setAttribute("aria-checked", match ? "true" : "false");
           });
           renderCarColorVisual(target, chosen);
+          if (summaryPanel && !summaryPanel.hidden) renderSummaryPanel();
         });
       });
     }
 
     function applySelectedCar(carId) {
-      const next = SHOWROOM_CARS.find((c) => c.id === carId);
+      const canonicalId = LEGACY_MODEL_ID_MAP[carId] || carId;
+      const next = SHOWROOM_CARS.find((c) => c.id === canonicalId);
       if (!next) return;
       state.selectedCarId = next.id;
       try {
         localStorage.setItem(CAR_SELECTION_KEY, next.id);
       } catch (_) { }
 
-      if (carBadgeThumb) carBadgeThumb.src = next.src;
+      // Reset selected colour if unavailable on the new model
+      const existingCid = state.carColors[next.id];
+      const validExisting = next.colors.find((co) => co.id === existingCid);
+      const selectedCol = validExisting || next.colors.find((co) => co.id === next.defaultColorId) || next.colors[0];
+      if (!validExisting && selectedCol) {
+        state.carColors[next.id] = selectedCol.id;
+        try {
+          localStorage.setItem(CAR_COLORS_STORAGE_KEY, JSON.stringify(state.carColors));
+        } catch (_) { }
+      }
+
+      if (carBadgeThumb) {
+        carBadgeThumb.src = selectedCol && selectedCol.hasDedicatedImage && selectedCol.imagePath
+          ? selectedCol.imagePath
+          : next.src;
+      }
       if (carBadgeBrand) carBadgeBrand.textContent = next.brand;
       if (carBadgeName) carBadgeName.textContent = next.name;
 
-      const selectedCol = getSelectedCarColor(next);
       renderCarColorSwatches(next);
       renderCarColorVisual(next, selectedCol);
+
+      // Reset seat-cover colour & layout override strictly to the newly selected model's catalogue
+      const nextSeatCol = getSelectedSeatColor(next.id);
+      if (nextSeatCol) {
+        const sSel = state.selections["seat-covers"] || {
+          materialId: "leather",
+          stitchStyleId: "oem",
+          stitchingId: "match",
+          patternId: "catalogue",
+          pipingId: "none"
+        };
+        sSel.patternId = "catalogue";
+        if (!nextSeatCol.secondaryColour && sSel.pipingId === "contrast") {
+          sSel.pipingId = "none";
+        }
+        const matObj = SEAT_MATERIALS.find((m) => m.id === sSel.materialId) || SEAT_MATERIALS[0];
+        const stStyleObj = SEAT_STITCH_STYLES.find((st) => st.id === sSel.stitchStyleId) || SEAT_STITCH_STYLES[0];
+        sSel.colorId = nextSeatCol.id;
+        sSel.variant = `${nextSeatCol.label} · ${matObj.label} · ${stStyleObj.label}`;
+        state.selections["seat-covers"] = sSel;
+        try {
+          localStorage.setItem(SEAT_COLORS_STORAGE_KEY, JSON.stringify(state.seatColorsByCar));
+        } catch (_) { }
+        apply3DCustomisationUpdates();
+      }
+      if (state.selectedHotspotId === "seat-covers" && customPanel && !customPanel.hidden) {
+        const seatHs = HOTSPOTS.find((h) => h.id === "seat-covers");
+        if (seatHs) renderCustomisationPanel(seatHs);
+      }
 
       if (pinCabin2d) {
         pinCabin2d.style.left = next.pointers.cabin[0] + "%";
@@ -3927,30 +4289,61 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       }
 
       renderCarGrid();
+      renderSummaryPanel();
     }
 
-    // Initialize swatches and restore any saved color for the default/saved car
+    // Initialize swatches and render grounded visual for the active car & colour
     renderCarColorSwatches(activeCar);
-    if (!activeColor.isOriginal) {
-      renderCarColorVisual(activeCar, activeColor);
+    renderCarColorVisual(activeCar, activeColor);
+
+    function setCarSearchExpanded(expanded, { focus = false } = {}) {
+      if (!carSearchWrap) return;
+      const hasVal = Boolean((state.carSearchQuery || "").trim());
+      carSearchWrap.classList.toggle("is-expanded", Boolean(expanded));
+      carSearchWrap.classList.toggle("has-value", hasVal);
+      if (carSearchToggle) carSearchToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+      if (expanded && focus && carSearchInput) {
+        window.setTimeout(() => carSearchInput.focus(), 40);
+      }
+    }
+
+    function clearAndCollapseCarSearch() {
+      state.carSearchQuery = "";
+      if (carSearchInput) carSearchInput.value = "";
+      if (carSearchWrap) carSearchWrap.classList.remove("has-value");
+      setCarSearchExpanded(false);
+      renderCarGrid();
     }
 
     function renderCarGrid() {
       if (!carGridEl) return;
       const q = (state.carSearchQuery || "").trim().toLowerCase();
       const brand = state.carFilterBrand || "All";
-      const list = SHOWROOM_CARS.filter((c) => {
+      const matchesQuery = (c) =>
+        !q ||
+        c.name.toLowerCase().includes(q) ||
+        c.brand.toLowerCase().includes(q) ||
+        c.fullName.toLowerCase().includes(q) ||
+        c.body.toLowerCase().includes(q);
+
+      let list = SHOWROOM_CARS.filter((c) => {
         if (brand !== "All" && c.brand !== brand) return false;
-        if (!q) return true;
-        return (
-          c.name.toLowerCase().includes(q) ||
-          c.brand.toLowerCase().includes(q) ||
-          c.body.toLowerCase().includes(q)
-        );
+        return matchesQuery(c);
       });
+      if (q && list.length === 0 && brand !== "All") {
+        list = SHOWROOM_CARS.filter(matchesQuery);
+      }
 
       if (!list.length) {
-        carGridEl.innerHTML = `<div class="sr3d-car-empty">No cars match "${escapeHtml(state.carSearchQuery)}".</div>`;
+        carGridEl.innerHTML = `
+          <div class="sr3d-car-empty">
+            <p class="sr3d-car-empty-text">No cars match "${escapeHtml(state.carSearchQuery)}".</p>
+            <button type="button" class="sr3d-car-empty-btn" data-car-clear-search>CLEAR SEARCH</button>
+          </div>`;
+        const resetBtn = carGridEl.querySelector("[data-car-clear-search]");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => clearAndCollapseCarSearch());
+        }
         return;
       }
 
@@ -3983,7 +4376,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       renderCarGrid();
       carPickerBackdrop.hidden = false;
       if (carPickerBtn) carPickerBtn.setAttribute("aria-expanded", "true");
-      if (carSearchInput) window.setTimeout(() => carSearchInput.focus(), 40);
+      setCarSearchExpanded(Boolean((state.carSearchQuery || "").trim()), { focus: false });
     }
 
     function closeCarPicker() {
@@ -4002,12 +4395,41 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
     if (carPickerCloseBtn) carPickerCloseBtn.addEventListener("click", () => closeCarPicker());
     if (carPickerBackdrop) {
       carPickerBackdrop.addEventListener("click", (e) => {
-        if (e.target === carPickerBackdrop) closeCarPicker();
+        if (e.target === carPickerBackdrop) {
+          closeCarPicker();
+          return;
+        }
+        if (
+          carSearchWrap &&
+          carSearchWrap.classList.contains("is-expanded") &&
+          !(state.carSearchQuery || "").trim() &&
+          !carSearchWrap.contains(e.target)
+        ) {
+          setCarSearchExpanded(false);
+        }
       });
+    }
+    if (carSearchToggle) {
+      carSearchToggle.addEventListener("click", () => {
+        const isExpanded = carSearchWrap && carSearchWrap.classList.contains("is-expanded");
+        if (!isExpanded) {
+          setCarSearchExpanded(true, { focus: true });
+        } else if (!(state.carSearchQuery || "").trim()) {
+          setCarSearchExpanded(false);
+        } else if (carSearchInput) {
+          carSearchInput.focus();
+        }
+      });
+    }
+    if (carSearchClear) {
+      carSearchClear.addEventListener("click", () => clearAndCollapseCarSearch());
     }
     if (carSearchInput) {
       carSearchInput.addEventListener("input", (e) => {
         state.carSearchQuery = e.target.value || "";
+        if (carSearchWrap) {
+          carSearchWrap.classList.toggle("has-value", Boolean(state.carSearchQuery.trim()));
+        }
         renderCarGrid();
       });
     }
@@ -4045,6 +4467,10 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
     const onKeyDown = (e) => {
       if (e.key === "Escape" && carPickerBackdrop && !carPickerBackdrop.hidden) {
+        if (carSearchWrap && carSearchWrap.classList.contains("is-expanded")) {
+          clearAndCollapseCarSearch();
+          return;
+        }
         closeCarPicker();
       }
     };
@@ -4574,6 +5000,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
     function renderCustomisationPanel(hs) {
       if (!customPanelBody) return;
+      const prevPanelScroll = customPanelBody.scrollTop;
+      const prevPanelHsId = customPanelBody.dataset.activeHsId || "";
+      customPanelBody.dataset.activeHsId = hs.id;
       if (customPanelKicker) customPanelKicker.textContent = `${hs.num} · ${hs.zone.toUpperCase()} ACCESSORY`;
       if (customPanelTitle) customPanelTitle.textContent = hs.name.toUpperCase();
 
@@ -4582,11 +5011,249 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       const activeSku = matches.find((m) => m.id === sel.skuId) || matches[0] || null;
       if (activeSku && !sel.skuId) sel.skuId = activeSku.id;
 
-      const seatColObj = SEAT_COLORS.find((c) => c.id === sel.colorId) || SEAT_COLORS[0];
-      const leadImg =
-        hs.id === "seat-covers"
-          ? seatColObj.preview
-          : (activeSku && activeSku.image) || hs.fallbackImage || "";
+      const currentCar = getSelectedCar();
+      const modelSeatColors = getSeatCoversForModel(currentCar.id);
+      const seatColObj = getSelectedSeatColor(currentCar.id);
+      if (hs.customType === "seats") {
+        if (customPanelKicker) customPanelKicker.textContent = `${hs.num} · SEAT COVER STUDIO`;
+        if (customPanelTitle) customPanelTitle.textContent = "SEAT COVERS";
+        if (seatColObj) sel.colorId = seatColObj.id;
+        sel.materialId = SEAT_MATERIALS.some((m) => m.id === sel.materialId) ? sel.materialId : "leather";
+        sel.stitchStyleId = SEAT_STITCH_STYLES.some((s) => s.id === sel.stitchStyleId) ? sel.stitchStyleId : "oem";
+        sel.stitchingId = normalizeSeatStitchColorId(sel.stitchingId);
+        const isTwoToneSeat = Boolean(seatColObj && seatColObj.secondaryColour);
+        sel.patternId = SEAT_PATTERNS.some((p) => p.id === sel.patternId && (!p.requiresTwoTone || isTwoToneSeat))
+          ? sel.patternId
+          : "catalogue";
+        sel.pipingId = SEAT_PIPING_OPTIONS.some((pp) => pp.id === sel.pipingId && (!pp.requiresTwoTone || isTwoToneSeat))
+          ? sel.pipingId
+          : "none";
+
+        const activeMat = SEAT_MATERIALS.find((m) => m.id === sel.materialId) || SEAT_MATERIALS[0];
+        const availablePatterns = SEAT_PATTERNS.filter((p) => !p.requiresTwoTone || isTwoToneSeat);
+        const availablePipings = SEAT_PIPING_OPTIONS.filter((pp) => !pp.requiresTwoTone || isTwoToneSeat);
+        const seatThumbSrc = seatColObj ? seatColObj.imagePath : "";
+        const seatThumbAlt = `${currentCar.fullName} — ${seatColObj ? seatColObj.label : "Seat Cover"}`;
+
+        customPanelBody.innerHTML = `
+          <div class="sr3d-seat-vehicle-card">
+            ${
+              seatThumbSrc
+                ? `<button type="button" class="sr3d-item-thumb sr3d-seat-studio-thumb" data-hero-zoom-src="${escapeHtml(seatThumbSrc)}" data-hero-zoom-title="${escapeHtml(seatThumbAlt)}" data-hero-zoom-source="existing" aria-label="Enlarge ${escapeHtml(seatThumbAlt)}" title="Click to enlarge catalogue preview">
+                    <img src="${escapeHtml(seatThumbSrc)}" alt="${escapeHtml(seatThumbAlt)}" draggable="false" />
+                    <span class="sr3d-item-thumb-zoom" aria-hidden="true">&#x2922;</span>
+                  </button>`
+                : ""
+            }
+            <div class="sr3d-seat-vehicle-meta">
+              <span class="sr3d-seat-vehicle-kicker">${escapeHtml(currentCar.brand.toUpperCase())}</span>
+              <strong class="sr3d-seat-vehicle-name">${escapeHtml(currentCar.name)}</strong>
+              <span class="sr3d-seat-vehicle-sub">${escapeHtml(seatColObj ? seatColObj.label : "Standard")} · ${escapeHtml(activeMat.label)}</span>
+            </div>
+          </div>
+
+          <div class="sr3d-opt-group">
+            <span class="sr3d-opt-label">SEAT COVER COLOUR (${modelSeatColors.length})</span>
+            <div class="sr3d-swatch-row">
+              ${modelSeatColors
+                .map((c) => {
+                  const isTwoTone = Boolean(c.secondaryColour);
+                  const dotBg = isTwoTone
+                    ? `linear-gradient(135deg, ${c.primaryColour} 0%, ${c.primaryColour} 50%, ${c.secondaryColour} 50%, ${c.secondaryColour} 100%)`
+                    : c.primaryColour;
+                  const isActive = seatColObj && seatColObj.id === c.id;
+                  return `
+                    <button type="button" class="sr3d-swatch ${isActive ? "is-active" : ""}" data-seat-color="${escapeHtml(c.id)}" title="${escapeHtml(c.label)}" aria-pressed="${isActive ? "true" : "false"}">
+                      <span class="sr3d-swatch-dot${isTwoTone ? " is-two-tone" : ""}" style="background:${escapeHtml(dotBg)}"></span>
+                      <span>${escapeHtml(c.label)}</span>
+                    </button>`;
+                })
+                .join("")}
+            </div>
+          </div>
+
+          <div class="sr3d-opt-group">
+            <span class="sr3d-opt-label">MATERIAL TYPE</span>
+            <div class="sr3d-chip-row">
+              ${SEAT_MATERIALS.map(
+                (m) => `<button type="button" class="sr3d-chip ${sel.materialId === m.id ? "is-active" : ""}" data-seat-mat="${escapeHtml(m.id)}">${escapeHtml(m.label)}</button>`
+              ).join("")}
+            </div>
+          </div>
+
+          <div class="sr3d-opt-group">
+            <span class="sr3d-opt-label">STITCHING STYLE</span>
+            <div class="sr3d-visual-grid">
+              ${SEAT_STITCH_STYLES.map(
+                (st) => `
+                  <button type="button" class="sr3d-visual-tile ${sel.stitchStyleId === st.id ? "is-active" : ""}" data-seat-stitch-style="${escapeHtml(st.id)}" aria-pressed="${sel.stitchStyleId === st.id ? "true" : "false"}">
+                    <span class="sr3d-visual-icon">${getStitchStyleSvg(st.id)}</span>
+                    <span class="sr3d-visual-label">${escapeHtml(st.label)}</span>
+                  </button>`
+              ).join("")}
+            </div>
+          </div>
+
+          <div class="sr3d-opt-group">
+            <span class="sr3d-opt-label">STITCHING COLOUR</span>
+            <div class="sr3d-swatch-row">
+              ${SEAT_STITCH_COLORS.map((sc) => {
+                const dotBg = sc.hex || (seatColObj && seatColObj.material3d && seatColObj.material3d.defaultStitchHex) || "#d4af37";
+                const isActive = sel.stitchingId === sc.id;
+                return `
+                  <button type="button" class="sr3d-swatch ${isActive ? "is-active" : ""}" data-seat-stitch="${escapeHtml(sc.id)}" title="${escapeHtml(sc.label)}" aria-pressed="${isActive ? "true" : "false"}">
+                    <span class="sr3d-swatch-dot" style="background:${escapeHtml(dotBg)}"></span>
+                    <span>${escapeHtml(sc.label)}</span>
+                  </button>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="sr3d-opt-group">
+            <span class="sr3d-opt-label">SEAT-COVER PATTERN</span>
+            <div class="sr3d-visual-grid">
+              ${availablePatterns.map(
+                (pt) => `
+                  <button type="button" class="sr3d-visual-tile ${sel.patternId === pt.id ? "is-active" : ""}" data-seat-pattern="${escapeHtml(pt.id)}" aria-pressed="${sel.patternId === pt.id ? "true" : "false"}">
+                    <span class="sr3d-visual-icon">${getSeatPatternSvg(pt.id, seatColObj ? seatColObj.primaryColour : "#d8c49e", seatColObj ? seatColObj.secondaryColour : null)}</span>
+                    <span class="sr3d-visual-label">${escapeHtml(pt.label)}</span>
+                  </button>`
+              ).join("")}
+            </div>
+          </div>
+
+          <div class="sr3d-opt-group">
+            <span class="sr3d-opt-label">PIPING &amp; EDGE FINISH</span>
+            <div class="sr3d-swatch-row">
+              ${availablePipings.map((pp) => {
+                const pipeColor =
+                  pp.hex === "contrast"
+                    ? (seatColObj && seatColObj.secondaryColour) || "#d4af37"
+                    : pp.hex;
+                const isActive = sel.pipingId === pp.id;
+                return `
+                  <button type="button" class="sr3d-swatch ${isActive ? "is-active" : ""}" data-seat-piping="${escapeHtml(pp.id)}" aria-pressed="${isActive ? "true" : "false"}">
+                    <span class="sr3d-pipe-bar${pp.enabled ? "" : " is-none"}" style="${pipeColor ? `background:${escapeHtml(pipeColor)}` : ""}"></span>
+                    <span>${escapeHtml(pp.label)}</span>
+                  </button>`;
+              }).join("")}
+            </div>
+          </div>
+        `;
+
+        const seatThumbBtn = customPanelBody.querySelector(".sr3d-seat-studio-thumb");
+        if (seatThumbBtn) {
+          const sImg = seatThumbBtn.querySelector("img");
+          if (sImg) attachImageFallback(sImg);
+          seatThumbBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openProductLightbox({
+              src: seatThumbBtn.getAttribute("data-hero-zoom-src") || "",
+              alt: seatThumbBtn.getAttribute("data-hero-zoom-title") || seatThumbAlt,
+              title: seatThumbBtn.getAttribute("data-hero-zoom-title") || seatThumbAlt,
+              subtitle: `${currentCar.brand} ${currentCar.name} · Seat Cover Catalogue`,
+              imageSource: "existing",
+              triggerEl: seatThumbBtn
+            });
+          });
+        }
+
+        if (prevPanelHsId === hs.id) {
+          customPanelBody.scrollTop = prevPanelScroll;
+        } else {
+          customPanelBody.scrollTop = 0;
+        }
+
+        const commitSeatStudio = () => {
+          const c = getSelectedSeatColor(state.selectedCarId);
+          const m = SEAT_MATERIALS.find((x) => x.id === sel.materialId) || SEAT_MATERIALS[0];
+          const stStyle = SEAT_STITCH_STYLES.find((x) => x.id === sel.stitchStyleId) || SEAT_STITCH_STYLES[0];
+          sel.colorId = c ? c.id : sel.colorId;
+          sel.variant = `${c ? c.label : "Standard"} · ${m.label} · ${stStyle.label}`;
+          state.selections[hs.id] = sel;
+          state.configuredIds.add(hs.id);
+          updateSummaryBadge();
+          apply3DCustomisationUpdates();
+          renderCustomisationPanel(hs);
+        };
+
+        customPanelBody.querySelectorAll("[data-seat-color]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pickedId = btn.getAttribute("data-seat-color");
+            const valid = getSeatCoverById(state.selectedCarId, pickedId);
+            if (!valid) return;
+            state.seatColorsByCar[state.selectedCarId] = valid.id;
+            try {
+              localStorage.setItem(SEAT_COLORS_STORAGE_KEY, JSON.stringify(state.seatColorsByCar));
+            } catch (_) { }
+            sel.colorId = valid.id;
+            sel.patternId = "catalogue";
+            if (!valid.secondaryColour && sel.pipingId === "contrast") {
+              sel.pipingId = "none";
+            }
+            commitSeatStudio();
+          });
+        });
+        customPanelBody.querySelectorAll("[data-seat-mat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            sel.materialId = btn.getAttribute("data-seat-mat");
+            commitSeatStudio();
+          });
+        });
+        customPanelBody.querySelectorAll("[data-seat-stitch-style]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            sel.stitchStyleId = btn.getAttribute("data-seat-stitch-style");
+            commitSeatStudio();
+          });
+        });
+        customPanelBody.querySelectorAll("[data-seat-stitch]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            sel.stitchingId = btn.getAttribute("data-seat-stitch");
+            commitSeatStudio();
+          });
+        });
+        customPanelBody.querySelectorAll("[data-seat-pattern]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            sel.patternId = btn.getAttribute("data-seat-pattern");
+            commitSeatStudio();
+          });
+        });
+        customPanelBody.querySelectorAll("[data-seat-piping]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            sel.pipingId = btn.getAttribute("data-seat-piping");
+            commitSeatStudio();
+          });
+        });
+        return;
+      }
+
+      // Resolve studio option image for 04 Digital Cluster, 05 Rear Mirror, 10 Front Dash Cam, 11 Compact Cam
+      let activeStudioImg = null;
+      if (hs.customType === "cluster" && hs.options && Array.isArray(hs.options.themes)) {
+        const t = hs.options.themes.find((x) => x.id === sel.themeId) || hs.options.themes[0];
+        if (t && t.productImageId) activeStudioImg = STUDIO_PRODUCT_IMAGES[t.productImageId] || null;
+      } else if (hs.customType === "mirror" && hs.options && Array.isArray(hs.options.modes)) {
+        const m = hs.options.modes.find((x) => x.id === sel.modeId) || hs.options.modes[0];
+        if (m && m.productImageId) activeStudioImg = STUDIO_PRODUCT_IMAGES[m.productImageId] || null;
+      } else if (hs.customType === "camera" && hs.options && Array.isArray(hs.options.models)) {
+        const cm = hs.options.models.find((x) => x.id === sel.modelId) || hs.options.models[0];
+        if (cm && cm.productImageId) activeStudioImg = STUDIO_PRODUCT_IMAGES[cm.productImageId] || null;
+      }
+
+      const activeSkuImg = activeSku ? resolveProductImage(activeSku, hs.name) : null;
+      const leadImgEntry =
+        hs.id === "seat-covers" && seatColObj
+          ? {
+              imagePath: seatColObj.imagePath,
+              imageSource: "existing",
+              altText: `${currentCar.fullName} — ${seatColObj.label}`
+            }
+          : activeStudioImg ||
+            (activeSkuImg && activeSkuImg.imagePath ? activeSkuImg : null) ||
+            (hs.fallbackImage ? { imagePath: hs.fallbackImage, imageSource: "existing", altText: hs.name } : null);
+      const leadImg = leadImgEntry ? leadImgEntry.imagePath : "";
+      const leadImgSource = leadImgEntry ? leadImgEntry.imageSource : "existing";
 
       const priceBadge =
         activeSku && activeSku.pricePaise > 0
@@ -4600,17 +5267,24 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       if (hs.customType === "seats") {
         customControlsHtml = `
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">SEAT COVER COLOUR (LIVE 3D SEATS)</span>
+            <span class="sr3d-opt-label">SEAT COVER COLOUR · ${escapeHtml(currentCar.name.toUpperCase())} (${modelSeatColors.length})</span>
             <div class="sr3d-swatch-row">
-              ${SEAT_COLORS.map(
-          (c) => `
-                <button type="button" class="sr3d-swatch ${sel.colorId === c.id ? "is-active" : ""}" data-seat-color="${escapeHtml(c.id)}" title="${escapeHtml(c.label)}">
-                  <span class="sr3d-swatch-dot" style="background:${escapeHtml(c.hex)}"></span>
+              ${modelSeatColors
+            .map((c) => {
+              const isTwoTone = Boolean(c.secondaryColour);
+              const dotBg = isTwoTone
+                ? `linear-gradient(135deg, ${c.primaryColour} 0%, ${c.primaryColour} 50%, ${c.secondaryColour} 50%, ${c.secondaryColour} 100%)`
+                : c.primaryColour;
+              const isActive = seatColObj && seatColObj.id === c.id;
+              return `
+                <button type="button" class="sr3d-swatch ${isActive ? "is-active" : ""}" data-seat-color="${escapeHtml(c.id)}" title="${escapeHtml(c.label)}" aria-pressed="${isActive ? "true" : "false"}">
+                  <span class="sr3d-swatch-dot${isTwoTone ? " is-two-tone" : ""}" style="background:${escapeHtml(dotBg)}"></span>
                   <span>${escapeHtml(c.label)}</span>
-                </button>`
-        ).join("")}
+                </button>`;
+            })
+            .join("")}
             </div>
-            <p class="sr3d-spec-note">${escapeHtml(seatColObj.photoNote || "")}</p>
+            <p class="sr3d-spec-note">Live 3D seats updated to ${escapeHtml(currentCar.fullName)} — ${escapeHtml(seatColObj ? seatColObj.label : "Standard")}</p>
           </div>
           <div class="sr3d-opt-group">
             <span class="sr3d-opt-label">MATERIAL</span>
@@ -4685,12 +5359,23 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       } else if (hs.customType === "cluster") {
         customControlsHtml = `
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">CLUSTER DISPLAY LAYOUT</span>
-            <div class="sr3d-chip-row">
+            <span class="sr3d-opt-label">CLUSTER DISPLAY LAYOUT (${hs.options.themes.length})</span>
+            <div class="sr3d-model-list">
               ${hs.options.themes
-            .map(
-              (th) =>
-                `<button type="button" class="sr3d-chip ${sel.themeId === th.id ? "is-active" : ""}" data-clus-theme="${escapeHtml(th.id)}">${escapeHtml(th.label)}</button>`
+            .map((th) =>
+              renderConfiguratorProductCardHtml({
+                imageEntry: STUDIO_PRODUCT_IMAGES[th.productImageId] || {
+                  imagePath: hs.fallbackImage || "",
+                  imageSource: "existing",
+                  altText: th.label
+                },
+                title: th.label,
+                subtitle: th.sub || '12.3" Curved HD IPS',
+                priceLabel: "Enquiry",
+                isActive: sel.themeId === th.id,
+                selectAttrName: "data-clus-theme",
+                selectAttrValue: th.id
+              })
             )
             .join("")}
             </div>
@@ -4699,12 +5384,23 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       } else if (hs.customType === "mirror") {
         customControlsHtml = `
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">MIRROR DISPLAY OPTION</span>
-            <div class="sr3d-chip-row">
+            <span class="sr3d-opt-label">MIRROR DISPLAY OPTION (${hs.options.modes.length})</span>
+            <div class="sr3d-model-list">
               ${hs.options.modes
-            .map(
-              (md) =>
-                `<button type="button" class="sr3d-chip ${sel.modeId === md.id ? "is-active" : ""}" data-mir-mode="${escapeHtml(md.id)}">${escapeHtml(md.label)}</button>`
+            .map((md) =>
+              renderConfiguratorProductCardHtml({
+                imageEntry: STUDIO_PRODUCT_IMAGES[md.productImageId] || {
+                  imagePath: hs.fallbackImage || "",
+                  imageSource: "existing",
+                  altText: md.label
+                },
+                title: md.label,
+                subtitle: md.sub || "Frameless Digital Mirror",
+                priceLabel: "Enquiry",
+                isActive: sel.modeId === md.id,
+                selectAttrName: "data-mir-mode",
+                selectAttrValue: md.id
+              })
             )
             .join("")}
             </div>
@@ -4749,12 +5445,23 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
             <p class="sr3d-spec-note">${escapeHtml(hs.options.mountPos)}</p>
           </div>
           <div class="sr3d-opt-group">
-            <span class="sr3d-opt-label">CAMERA CONFIGURATION</span>
-            <div class="sr3d-chip-row">
+            <span class="sr3d-opt-label">CAMERA CONFIGURATION (${hs.options.models.length})</span>
+            <div class="sr3d-model-list">
               ${hs.options.models
-            .map(
-              (cm) =>
-                `<button type="button" class="sr3d-chip ${sel.modelId === cm.id ? "is-active" : ""}" data-cam-model="${escapeHtml(cm.id)}">${escapeHtml(cm.label)}</button>`
+            .map((cm) =>
+              renderConfiguratorProductCardHtml({
+                imageEntry: STUDIO_PRODUCT_IMAGES[cm.productImageId] || {
+                  imagePath: hs.fallbackImage || "",
+                  imageSource: "existing",
+                  altText: cm.label
+                },
+                title: cm.label,
+                subtitle: cm.sub || "",
+                priceLabel: "Enquiry",
+                isActive: sel.modelId === cm.id,
+                selectAttrName: "data-cam-model",
+                selectAttrValue: cm.id
+              })
             )
             .join("")}
             </div>
@@ -4769,13 +5476,22 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
             <span class="sr3d-opt-label">AVAILABLE RACEX MODELS (${matches.length})</span>
             <div class="sr3d-model-list">
               ${matches
-            .map(
-              (m) => `
-                <button type="button" class="sr3d-model-item ${activeSku && activeSku.id === m.id ? "is-active" : ""}" data-sku-select="${escapeHtml(m.id)}">
-                  <span class="sr3d-model-name">${escapeHtml(m.name)}</span>
-                  <span class="sr3d-model-price">${m.pricePaise > 0 && store ? escapeHtml(store.formatINR(m.pricePaise)) : "Enquiry"}</span>
-                </button>`
-            )
+            .map((m) => {
+              const imgEntry = resolveProductImage(m, hs.name);
+              const priceLabel = m.pricePaise > 0 && store ? store.formatINR(m.pricePaise) : "Enquiry";
+              const subText = Array.isArray(m.variants) && m.variants.length > 0 && !m.name.includes(m.variants[0])
+                ? m.variants[0]
+                : (m.brand && m.brand !== "RACEX" ? m.brand : "");
+              return renderConfiguratorProductCardHtml({
+                imageEntry: imgEntry,
+                title: m.name,
+                subtitle: subText,
+                priceLabel,
+                isActive: Boolean(activeSku && activeSku.id === m.id),
+                selectAttrName: "data-sku-select",
+                selectAttrValue: m.id
+              });
+            })
             .join("")}
             </div>
           </div>`
@@ -4824,7 +5540,10 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
               <p class="sr3d-swatch-caption">${escapeHtml(seatColObj.photoNote)}</p>
             </div>`
           : leadImg
-            ? `<div class="sr3d-prod-thumb"><img src="${escapeHtml(leadImg)}" alt="${escapeHtml(hs.name)}" /></div>`
+            ? `<button type="button" class="sr3d-prod-thumb sr3d-prod-thumb-btn" data-hero-zoom-src="${escapeHtml(leadImg)}" data-hero-zoom-title="${escapeHtml(leadImgEntry ? leadImgEntry.altText : hs.name)}" data-hero-zoom-source="${escapeHtml(leadImgSource)}" aria-label="Enlarge preview image for ${escapeHtml(hs.name)}" title="Click to enlarge preview">
+                <img src="${escapeHtml(leadImg)}" alt="${escapeHtml(leadImgEntry ? leadImgEntry.altText : hs.name)}" draggable="false" />
+                <span class="sr3d-item-thumb-zoom" aria-hidden="true">&#x2922;</span>
+              </button>`
             : "";
 
       const HOTSPOT_VIDEO_CARDS = {
@@ -4932,18 +5651,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         ${variantsHtml}
         ${specsHtml}
         ${compatHtml}
-
-        <div class="sr3d-panel-actions">
-          <button type="button" class="btn btn-gold-primary btn-full" id="sr3d-apply-build-btn">
-            SELECT FOR BUILD SUMMARY
-          </button>
-          ${activeSku && activeSku.id && activeSku.stock > 0
-          ? `<button type="button" class="btn btn-outline btn-full" id="sr3d-add-cart-btn" data-sku-id="${escapeHtml(activeSku.id)}">
-                   ADD SKU TO GARAGE CART
-                 </button>`
-          : ""
-        }
-        </div>
       `;
 
       const androidHeroVideo = customPanelBody.querySelector(".sr3d-android-hero-video");
@@ -4951,6 +5658,33 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
         androidHeroVideo.muted = true;
         const p = androidHeroVideo.play();
         if (p && typeof p.catch === "function") p.catch(() => { });
+      }
+
+      // Bind universal click-to-zoom thumbnails & error fallbacks (never triggers product selection)
+      bindProductThumbnails(customPanelBody);
+      const heroThumbBtn = customPanelBody.querySelector(".sr3d-prod-thumb-btn");
+      if (heroThumbBtn) {
+        const hImg = heroThumbBtn.querySelector("img");
+        if (hImg) attachImageFallback(hImg);
+        heroThumbBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openProductLightbox({
+            src: heroThumbBtn.getAttribute("data-hero-zoom-src") || "",
+            alt: heroThumbBtn.getAttribute("data-hero-zoom-title") || hs.name,
+            title: heroThumbBtn.getAttribute("data-hero-zoom-title") || hs.name,
+            subtitle: hs.name,
+            imageSource: heroThumbBtn.getAttribute("data-hero-zoom-source") === "generated" ? "generated" : "existing",
+            triggerEl: heroThumbBtn
+          });
+        });
+      }
+
+      // Preserve scroll position when re-rendering the same hotspot panel
+      if (prevPanelHsId === hs.id) {
+        customPanelBody.scrollTop = prevPanelScroll;
+      } else {
+        customPanelBody.scrollTop = 0;
       }
 
       const commitSelection = (rerender = true) => {
@@ -4978,16 +5712,24 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       });
 
       const refreshSeatLabel = () => {
-        const c = SEAT_COLORS.find((x) => x.id === sel.colorId) || SEAT_COLORS[0];
+        const c = getSelectedSeatColor(state.selectedCarId);
         const m = SEAT_MATERIALS.find((x) => x.id === sel.materialId) || SEAT_MATERIALS[0];
         const st = SEAT_STITCHINGS.find((x) => x.id === sel.stitchingId) || SEAT_STITCHINGS[0];
-        sel.variant = `${c.label} · ${m.label} · ${st.label}`;
+        sel.colorId = c ? c.id : sel.colorId;
+        sel.variant = `${c ? c.label : "Standard"} · ${m.label} · ${st.label}`;
         commitSelection(true);
       };
 
       customPanelBody.querySelectorAll("[data-seat-color]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          sel.colorId = btn.getAttribute("data-seat-color");
+          const pickedId = btn.getAttribute("data-seat-color");
+          const valid = getSeatCoverById(state.selectedCarId, pickedId);
+          if (!valid) return;
+          state.seatColorsByCar[state.selectedCarId] = valid.id;
+          try {
+            localStorage.setItem(SEAT_COLORS_STORAGE_KEY, JSON.stringify(state.seatColorsByCar));
+          } catch (_) { }
+          sel.colorId = valid.id;
           refreshSeatLabel();
         });
       });
@@ -5083,34 +5825,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           commitSelection(true);
         });
       });
-
-      const applyBtn = document.getElementById("sr3d-apply-build-btn");
-      if (applyBtn) {
-        applyBtn.addEventListener("click", () => {
-          state.configuredIds.add(hs.id);
-          updateSummaryBadge();
-          applyBtn.textContent = "ADDED TO BUILD SUMMARY ✓";
-          window.setTimeout(() => {
-            if (applyBtn) applyBtn.textContent = "SELECT FOR BUILD SUMMARY";
-          }, 1500);
-        });
-      }
-
-      const cartBtn = document.getElementById("sr3d-add-cart-btn");
-      if (cartBtn && store) {
-        cartBtn.addEventListener("click", () => {
-          const skuId = cartBtn.getAttribute("data-sku-id");
-          const res = store.addToCart(skuId, 1);
-          if (res && res.ok) {
-            cartBtn.textContent = "ADDED TO CART ✓";
-            const badge = document.getElementById("nav-cart-count");
-            if (badge) badge.textContent = String(store.getCartCount());
-            window.dispatchEvent(new CustomEvent("racex:cart-updated"));
-          } else {
-            cartBtn.textContent = (res && res.reason) || "UNAVAILABLE";
-          }
-        });
-      }
     }
 
     // -------------------------------------------------------------------------
@@ -5157,8 +5871,31 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
       if (!summaryBody) return;
       const { rows, verifiedSubtotalPaise, enquiryOnlyCount } = buildSummaryRows();
       const user = store && store.auth ? store.auth.getUser() : null;
+      const sumCar = getSelectedCar();
+      const sumColor = getSelectedCarColor(sumCar);
+      const isSumDual = sumColor && sumColor.paintType === "dual-tone" && Boolean(sumColor.roofColour);
+      const sumSwatchBg = sumColor
+        ? (isSumDual
+          ? `linear-gradient(135deg, ${sumColor.roofColour} 0%, ${sumColor.roofColour} 44%, ${sumColor.bodyColour} 44%, ${sumColor.bodyColour} 100%)`
+          : sumColor.bodyColour)
+        : "#1e3d6b";
+      const sumVariantText = sumColor && Array.isArray(sumColor.variantAvailability) && sumColor.variantAvailability.length
+        ? ` · ${sumColor.variantAvailability.join(", ")}`
+        : "";
 
       summaryBody.innerHTML = `
+        <div class="sr3d-sum-vehicle">
+          <span class="sr3d-sum-vehicle-swatch" style="background: ${escapeHtml(sumSwatchBg)};" aria-hidden="true"></span>
+          <div class="sr3d-sum-vehicle-info">
+            <span class="sr3d-sum-vehicle-brand">${escapeHtml(sumCar.brand)} · ${escapeHtml(sumCar.body)}</span>
+            <strong class="sr3d-sum-vehicle-name">${escapeHtml(sumCar.name)}</strong>
+            ${sumColor
+          ? `<span class="sr3d-sum-vehicle-paint">${escapeHtml(sumColor.officialName)} (${isSumDual ? "Dual-Tone" : "Single-Tone"}${escapeHtml(sumVariantText)})</span>`
+          : ""
+        }
+          </div>
+        </div>
+
         <div class="sr3d-sum-list">
           ${rows.length === 0
           ? `<p class="sr3d-spec-note">No accessories selected yet. Click any 3D component on the car to configure it.</p>`
@@ -5204,7 +5941,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
           <span class="sr3d-opt-label">SEND BUILD ENQUIRY TO RACEX STUDIO</span>
           <input type="text" id="sr3d-enq-name" class="input" placeholder="Your name" value="${escapeHtml(user ? user.name : "")}" required />
           <input type="tel" id="sr3d-enq-phone" class="input" placeholder="10-digit mobile number" maxlength="10" value="${escapeHtml(user ? user.mobile || "" : "")}" required />
-          <input type="text" id="sr3d-enq-vehicle" class="input" placeholder="Vehicle make & model (e.g. Creta / Thar)" value="${escapeHtml(getSelectedCar().fullName + " — " + getSelectedCarColor(getSelectedCar()).name)}" required />
+          <input type="text" id="sr3d-enq-vehicle" class="input" placeholder="Vehicle make & model (e.g. Creta / XUV 7XO)" value="${escapeHtml(sumCar.fullName + (sumColor ? " — " + sumColor.officialName : ""))}" required />
           <button type="submit" class="btn btn-gold-primary btn-full" id="sr3d-send-enq-btn">SEND ENQUIRY</button>
           <div id="sr3d-enq-feedback" class="sr3d-feedback" aria-live="polite"></div>
         </form>
@@ -5232,6 +5969,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
               JSON.stringify({
                 savedAt: new Date().toISOString(),
                 selectedCarId: state.selectedCarId,
+                carColors: state.carColors,
                 selections: state.selections,
                 configuredIds: Array.from(state.configuredIds)
               })

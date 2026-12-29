@@ -3978,11 +3978,98 @@
     }, 2400);
   }
 
+  function getCartItemQty(productId) {
+    if (!productId) return 0;
+    const found = STORE.getCart().find((it) => it && it.id === productId);
+    return found ? Number(found.qty || 0) : 0;
+  }
+
+  function ensureInlineStepperForButton(btn) {
+    let stepper = btn.nextElementSibling;
+    const id = btn.getAttribute("data-product-id");
+    if (!stepper || !stepper.classList.contains("inline-qty-stepper") || stepper.getAttribute("data-product-id") !== id) {
+      stepper = document.createElement("div");
+      stepper.className = "inline-qty-stepper";
+      stepper.setAttribute("data-product-id", id || "");
+      stepper.hidden = true;
+      if (btn.classList.contains("btn-full") || btn.classList.contains("racex-add-btn")) {
+        stepper.classList.add("is-full");
+      }
+      if (btn.classList.contains("general-product-btn")) {
+        stepper.classList.add("is-compact");
+      }
+      stepper.innerHTML = `
+        <button type="button" class="iqs-btn iqs-dec" aria-label="Decrease quantity">&minus;</button>
+        <span class="iqs-val" aria-live="polite">1</span>
+        <button type="button" class="iqs-btn iqs-inc" aria-label="Increase quantity">+</button>
+      `;
+      btn.insertAdjacentElement("afterend", stepper);
+
+      const decBtn = stepper.querySelector(".iqs-dec");
+      const incBtn = stepper.querySelector(".iqs-inc");
+      decBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const cur = getCartItemQty(id);
+        STORE.updateQty(id, cur - 1);
+        updateCartBadges();
+        syncQuickAddControls(document);
+        if (cur <= 1) {
+          const prod = STORE.getProduct(id);
+          showCartToast(`Removed from cart: ${prod ? prod.name : "Item"}`);
+        }
+      });
+      incBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const prod = STORE.getProduct(id);
+        const res = STORE.addToCart(id, 1);
+        if (!res.ok) {
+          showCartToast(res.reason || "Unable to add more", true);
+          return;
+        }
+        updateCartBadges();
+        triggerCartTruckAnimation();
+        syncQuickAddControls(document);
+        if (res.clamped) {
+          showCartToast(`Max ${res.maxAllowed} per order: ${prod ? prod.name : "Item"}`);
+        }
+      });
+    }
+    return stepper;
+  }
+
+  function syncQuickAddControls(root = document) {
+    if (!root) return;
+    root.querySelectorAll(".btn-quick-add[data-product-id]").forEach((btn) => {
+      const id = btn.getAttribute("data-product-id");
+      if (!id) return;
+      const qty = getCartItemQty(id);
+      const stepper = ensureInlineStepperForButton(btn);
+      if (qty > 0) {
+        const prod = STORE.getProduct(id);
+        const maxAllowed = prod
+          ? Math.min(Number(prod.stock || 0), CFG.store.maxQtyPerLine)
+          : CFG.store.maxQtyPerLine;
+        const valEl = stepper.querySelector(".iqs-val");
+        const incBtn = stepper.querySelector(".iqs-inc");
+        if (valEl) valEl.textContent = String(qty);
+        if (incBtn) incBtn.disabled = qty >= maxAllowed;
+        btn.hidden = true;
+        stepper.hidden = false;
+      } else {
+        btn.hidden = false;
+        stepper.hidden = true;
+      }
+    });
+  }
+
   function bindQuickAddButtons(root = document) {
     if (!root) return;
     root.querySelectorAll(".btn-quick-add").forEach((btn) => {
       if (btn.dataset.quickAddBound === "1") return;
       btn.dataset.quickAddBound = "1";
+      ensureInlineStepperForButton(btn);
       btn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -3995,7 +4082,6 @@
           showCartToast(res.reason || "Unable to add item to cart", true);
           return;
         }
-        btn.dataset.adding = "1";
         updateCartBadges();
         triggerCartTruckAnimation();
         const itemLabel = prod ? prod.name : "Item";
@@ -4004,20 +4090,10 @@
             ? `Added to cart (max ${res.maxAllowed} per order): ${itemLabel}`
             : `Added to cart: ${itemLabel}`
         );
-        const span = btn.querySelector("span");
-        const orig = btn.dataset.origLabel || (span ? span.textContent.trim() : btn.textContent.trim());
-        btn.dataset.origLabel = orig;
-        if (span) span.textContent = "ADDED ✓";
-        else btn.textContent = "ADDED";
-        btn.disabled = true;
-        window.setTimeout(() => {
-          if (span) span.textContent = orig;
-          else btn.textContent = orig;
-          btn.disabled = false;
-          delete btn.dataset.adding;
-        }, 950);
+        syncQuickAddControls(document);
       });
     });
+    syncQuickAddControls(root);
   }
 
   function renderSummaryBoxHtml(summary, { showCheckoutBtn = false } = {}) {
@@ -4097,6 +4173,7 @@
   function bindCartItemAndCouponHandlers(container, onUpdate) {
     const syncAfterCartChange = async () => {
       updateCartBadges();
+      syncQuickAddControls(document);
       if (STORE.getAppliedCoupon()) {
         const re = await STORE.revalidateCoupon();
         if (re && re.removed && re.error) {
@@ -4742,10 +4819,58 @@
     const shopLedBg = document.getElementById("shop-led-bg");
     const shopLedVideo = document.getElementById("shop-led-bg-video");
 
+    const SHOP_ALL_BG_VIDEOS = [
+      "/assets/videos/car-glass-films-bg.mp4",
+      "/assets/videos/android-systems-bg.mp4",
+      "/assets/videos/led-projectors-bg.mp4",
+      "/assets/videos/led-headlight-bg.mp4",
+      "/assets/videos/car-speakers-bg.mp4",
+      "/assets/videos/android-frames-bg.mp4",
+      "/assets/videos/car-mats-bg.mp4",
+      "/assets/videos/steering-accessories-bg.mp4",
+      "/assets/videos/horns-bg.mp4",
+      "/assets/videos/seat-covers-bg.mp4"
+    ];
+    let shopAllVideoIdx = 0;
+
+    function playShopBgVideoSrc(src, loopSingle) {
+      if (!shopLedBg || !shopLedVideo || !src) return;
+      shopLedVideo.loop = Boolean(loopSingle);
+      const sourceEl = shopLedVideo.querySelector("source");
+      const currentSrc = shopLedVideo.getAttribute("data-active-src") || (sourceEl ? sourceEl.getAttribute("src") : "");
+      if (currentSrc !== src) {
+        if (sourceEl) sourceEl.setAttribute("src", src);
+        shopLedVideo.setAttribute("src", src);
+        shopLedVideo.setAttribute("data-active-src", src);
+        shopLedVideo.load();
+      }
+      shopLedVideo.hidden = false;
+      shopLedBg.hidden = false;
+      if (!reducedMotionQuery.matches) {
+        shopLedVideo.muted = true;
+        shopLedVideo.playsInline = true;
+        const p = shopLedVideo.play();
+        if (p && typeof p.catch === "function") p.catch(() => { });
+      } else {
+        shopLedVideo.pause();
+      }
+    }
+
+    if (shopLedVideo && shopLedVideo.dataset.playlistBound !== "1") {
+      shopLedVideo.dataset.playlistBound = "1";
+      const advanceAllPlaylist = () => {
+        if (String(shopFilterState.category || "").trim().toLowerCase() !== "all") return;
+        shopAllVideoIdx = (shopAllVideoIdx + 1) % SHOP_ALL_BG_VIDEOS.length;
+        playShopBgVideoSrc(SHOP_ALL_BG_VIDEOS[shopAllVideoIdx], false);
+      };
+      shopLedVideo.addEventListener("ended", advanceAllPlaylist);
+      shopLedVideo.addEventListener("error", advanceAllPlaylist);
+    }
+
     function syncShopCategoryVideoBg() {
       const isAll = String(shopFilterState.category || "").trim().toLowerCase() === "all";
       const targetSrc = isAll
-        ? "/assets/videos/car-glass-films-bg.mp4"
+        ? SHOP_ALL_BG_VIDEOS[shopAllVideoIdx]
         : getCategoryVideoSrc(shopFilterState.category);
       const hasVideo = Boolean(targetSrc);
       if (shopStorePage) {
@@ -4753,24 +4878,7 @@
       }
       if (!shopLedBg || !shopLedVideo) return;
       if (hasVideo) {
-        const sourceEl = shopLedVideo.querySelector("source");
-        const currentSrc = shopLedVideo.getAttribute("data-active-src") || (sourceEl ? sourceEl.getAttribute("src") : "");
-        if (currentSrc !== targetSrc) {
-          if (sourceEl) sourceEl.setAttribute("src", targetSrc);
-          shopLedVideo.setAttribute("src", targetSrc);
-          shopLedVideo.setAttribute("data-active-src", targetSrc);
-          shopLedVideo.load();
-        }
-        shopLedVideo.hidden = false;
-        shopLedBg.hidden = false;
-        if (!reducedMotionQuery.matches) {
-          shopLedVideo.muted = true;
-          shopLedVideo.playsInline = true;
-          const p = shopLedVideo.play();
-          if (p && typeof p.catch === "function") p.catch(() => { });
-        } else {
-          shopLedVideo.pause();
-        }
+        playShopBgVideoSrc(targetSrc, !isAll);
       } else {
         shopLedVideo.pause();
         shopLedVideo.hidden = true;
