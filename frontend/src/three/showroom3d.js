@@ -3902,6 +3902,7 @@ import {
     function renderCarColorVisual(car, colorObj) {
       const col = colorObj || getSelectedCarColor(car);
       if (!col) return;
+      const isDualTone = col.paintType === "dual-tone" && Boolean(col.roofColour);
 
       const vehicleInput = document.getElementById("sr3d-enq-vehicle");
       if (vehicleInput && !vehicleInput.dataset.userEdited) {
