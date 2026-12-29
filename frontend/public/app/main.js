@@ -1465,6 +1465,20 @@
     return String((p && p.category) || "").trim().toLowerCase() === "general products";
   }
 
+  const HIDDEN_SHOP_CATEGORIES = new Set([
+    "general products",
+    "detailing",
+    "lighting",
+    "protection",
+    "safety",
+    "interior"
+  ]);
+
+  function isHiddenFromShop(p) {
+    const cat = String((p && p.category) || "").trim().toLowerCase();
+    return HIDDEN_SHOP_CATEGORIES.has(cat);
+  }
+
   // ---- Home Page Render ----
   function getFeaturedProductsList() {
     const all = STORE.getProducts().filter((p) => !isGeneralProduct(p));
@@ -4643,7 +4657,7 @@
     }
 
     function renderCategoryChips() {
-      const products = STORE.getProducts().filter((p) => !isGeneralProduct(p));
+      const products = STORE.getProducts().filter((p) => !isHiddenFromShop(p));
       const dynamicCats = Array.from(
         new Set(products.map((p) => p.category).filter(Boolean))
       );
@@ -4651,7 +4665,7 @@
         .map((c) => c.category || c.label)
         .filter(Boolean);
       const sortedCats = Array.from(new Set([...dynamicCats, ...navCats]))
-        .filter((c) => c && c.trim().toLowerCase() !== "general products")
+        .filter((c) => c && !HIDDEN_SHOP_CATEGORIES.has(c.trim().toLowerCase()))
         .sort((a, b) => a.localeCompare(b));
       const framesIdx = sortedCats.findIndex((c) => c.toLowerCase() === "android frames");
       const projectorsIdx = sortedCats.findIndex((c) => c.toLowerCase() === "led projectors");
@@ -4733,7 +4747,7 @@
 
     function updateGrid() {
       syncShopCategoryVideoBg();
-      const products = STORE.getProducts().filter((p) => !isGeneralProduct(p));
+      const products = STORE.getProducts().filter((p) => !isHiddenFromShop(p));
       const q = shopFilterState.search.trim();
       let list = products.filter((p) => {
         const matchCat = shopFilterState.category === "All" || productMatchesCategory(p, shopFilterState.category);
