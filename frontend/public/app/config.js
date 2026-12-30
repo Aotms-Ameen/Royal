@@ -142,39 +142,6 @@ window.RACEX_CONFIG = {
           { modelName: "Exter", vehicleImage: "assets/images/vehicles/hyundai-exter.jpg", bodyType: "csuv", compatibleSeatCoverProducts: ["racing-black-red", "dual-tone-sport", "saddle-tan-quilted", "champagne-luxury"] },
           { modelName: "Alcazar", vehicleImage: "assets/images/vehicles/hyundai-alcazar.jpg", bodyType: "suv", compatibleSeatCoverProducts: ["saddle-tan-quilted", "champagne-luxury", "racing-black-red", "dual-tone-sport"] }
         ]
-      },
-      {
-        id: "kia",
-        name: "Kia",
-        officialLogo: "assets/images/makes/kia.svg",
-        models: [
-          { modelName: "Seltos", vehicleImage: "assets/images/vehicles/kia-seltos.jpg", bodyType: "csuv", compatibleSeatCoverProducts: ["racing-black-red", "saddle-tan-quilted", "dual-tone-sport", "champagne-luxury"] },
-          { modelName: "Sonet", vehicleImage: "assets/images/vehicles/kia-sonet.jpg", bodyType: "csuv", compatibleSeatCoverProducts: ["racing-black-red", "dual-tone-sport", "saddle-tan-quilted", "champagne-luxury"] },
-          { modelName: "Carens", vehicleImage: "assets/images/vehicles/kia-carens.jpg", bodyType: "mpv", compatibleSeatCoverProducts: ["champagne-luxury", "saddle-tan-quilted", "dual-tone-sport", "racing-black-red"] },
-          { modelName: "Carnival", vehicleImage: "assets/images/vehicles/kia-carnival.jpg", bodyType: "mpv", compatibleSeatCoverProducts: ["champagne-luxury", "saddle-tan-quilted", "dual-tone-sport", "racing-black-red"] }
-        ]
-      },
-      {
-        id: "skoda",
-        name: "Skoda",
-        officialLogo: "assets/images/makes/skoda.svg",
-        models: [
-          { modelName: "Slavia", vehicleImage: "assets/images/vehicles/skoda-slavia.jpg", bodyType: "sedan", compatibleSeatCoverProducts: ["saddle-tan-quilted", "racing-black-red", "champagne-luxury", "dual-tone-sport"] },
-          { modelName: "Kushaq", vehicleImage: "assets/images/vehicles/skoda-kushaq.jpg", bodyType: "csuv", compatibleSeatCoverProducts: ["racing-black-red", "saddle-tan-quilted", "dual-tone-sport", "champagne-luxury"] },
-          { modelName: "Kylaq", vehicleImage: "assets/images/vehicles/skoda-kylaq.jpg", bodyType: "csuv", compatibleSeatCoverProducts: ["dual-tone-sport", "racing-black-red", "saddle-tan-quilted", "champagne-luxury"] },
-          { modelName: "Superb", vehicleImage: "assets/images/vehicles/skoda-superb.jpg", bodyType: "sedan", compatibleSeatCoverProducts: ["champagne-luxury", "saddle-tan-quilted", "dual-tone-sport", "racing-black-red"] }
-        ]
-      },
-      {
-        id: "volkswagen",
-        name: "Volkswagen",
-        officialLogo: "assets/images/makes/volkswagen.svg",
-        models: [
-          { modelName: "Polo", vehicleImage: "assets/images/vehicles/vw-polo.jpg", bodyType: "hatch", compatibleSeatCoverProducts: ["racing-black-red", "dual-tone-sport", "saddle-tan-quilted", "champagne-luxury"] },
-          { modelName: "Virtus", vehicleImage: "assets/images/vehicles/vw-virtus.jpg", bodyType: "sedan", compatibleSeatCoverProducts: ["racing-black-red", "saddle-tan-quilted", "dual-tone-sport", "champagne-luxury"] },
-          { modelName: "Taigun", vehicleImage: "assets/images/vehicles/vw-taigun.jpg", bodyType: "csuv", compatibleSeatCoverProducts: ["racing-black-red", "dual-tone-sport", "saddle-tan-quilted", "champagne-luxury"] },
-          { modelName: "Tiguan", vehicleImage: "assets/images/vehicles/vw-tiguan.jpg", bodyType: "suv", compatibleSeatCoverProducts: ["champagne-luxury", "saddle-tan-quilted", "dual-tone-sport", "racing-black-red"] }
-        ]
       }
     ]
   },

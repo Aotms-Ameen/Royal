@@ -4737,25 +4737,17 @@
       const meta = resolveCategoryMeta(initialCategory);
       shopFilterState.category = meta ? meta.category || meta.label : initialCategory.trim();
       shopFilterState.search = "";
-      if (shopFilterState.category !== "Android Frames") {
-        shopFilterState.frameSize = "";
-        shopFilterState.frameType = "";
-      }
     } else if (initialQuery !== null) {
       shopFilterState.search = initialQuery;
       shopFilterState.category = "All";
-      shopFilterState.frameSize = "";
-      shopFilterState.frameType = "";
     } else if (!shopReturnState.restorePending) {
       shopFilterState.search = "";
       shopFilterState.category = "All";
-      shopFilterState.make = "";
-      shopFilterState.model = "";
-      shopFilterState.frameSize = "";
-      shopFilterState.frameType = "";
     }
-
-    const allMakes = (CFG.navigation && CFG.navigation.seatCoverMakes) || [];
+    shopFilterState.make = "";
+    shopFilterState.model = "";
+    shopFilterState.frameSize = "";
+    shopFilterState.frameType = "";
 
     appEl.innerHTML = `
       <div class="store-page" id="shop-store-page">
@@ -4786,33 +4778,6 @@
             <div class="shop-sort-meta shop-filter-meta">
               <span id="shop-result-count" class="mono-label"></span>
               <div class="shop-fitment-selects">
-                <label for="shop-vehicle-make" class="sr-only">Filter by car manufacturer</label>
-                <select id="shop-vehicle-make" class="select">
-                  <option value="">All Vehicles (Universal + Specific)</option>
-                  ${allMakes.map((m) => `<option value="${escapeHtml(m.name)}" ${shopFilterState.make === m.name ? "selected" : ""}>${escapeHtml(m.name)}</option>`).join("")}
-                </select>
-                <label for="shop-vehicle-model" class="sr-only">Filter by car model</label>
-                <select id="shop-vehicle-model" class="select" ${shopFilterState.make ? "" : "disabled"}>
-                  <option value="">All Models</option>
-                </select>
-                <label for="shop-frame-size" class="sr-only">Filter Android Frames by screen size</label>
-                <select id="shop-frame-size" class="select" ${shopFilterState.category === "Android Frames" ? "" : "hidden"}>
-                  <option value="">All Sizes</option>
-                  <option value="9&quot;" ${shopFilterState.frameSize === '9"' ? "selected" : ""}>9" Frame</option>
-                  <option value="10&quot;" ${shopFilterState.frameSize === '10"' ? "selected" : ""}>10" Frame</option>
-                  <option value="Sony 8000/8100" ${shopFilterState.frameSize === "Sony 8000/8100" ? "selected" : ""}>Sony 8000 / 8100</option>
-                  <option value="Converter" ${shopFilterState.frameSize === "Converter" ? "selected" : ""}>Size Converters</option>
-                  <option value="OEM Fit" ${shopFilterState.frameSize === "OEM Fit" ? "selected" : ""}>OEM Fit</option>
-                </select>
-                <label for="shop-frame-type" class="sr-only">Filter Android Frames by type</label>
-                <select id="shop-frame-type" class="select" ${shopFilterState.category === "Android Frames" ? "" : "hidden"}>
-                  <option value="">All Types</option>
-                  <option value="Standard Fascia + Harness" ${shopFilterState.frameType === "Standard Fascia + Harness" ? "selected" : ""}>Fascia + Harness</option>
-                  <option value="With CANBUS Decoder" ${shopFilterState.frameType === "With CANBUS Decoder" ? "selected" : ""}>With CANBUS</option>
-                  <option value="Sony 8000 / 8100 Frame" ${shopFilterState.frameType === "Sony 8000 / 8100 Frame" ? "selected" : ""}>Sony 8000/8100</option>
-                  <option value="Frame Only" ${shopFilterState.frameType === "Frame Only" ? "selected" : ""}>Frame Only</option>
-                  <option value="Size Converter" ${shopFilterState.frameType === "Size Converter" ? "selected" : ""}>Converter</option>
-                </select>
                 <label for="shop-sort" class="sr-only">Sort products</label>
                 <select id="shop-sort" class="select">
                   <option value="featured" ${shopFilterState.sort === "featured" ? "selected" : ""}>Sort</option>
@@ -4832,113 +4797,9 @@
 
     const searchInput = document.getElementById("shop-search");
     const chipsWrap = document.getElementById("shop-chips");
-    const makeSelect = document.getElementById("shop-vehicle-make");
-    const modelSelect = document.getElementById("shop-vehicle-model");
-    const frameSizeSelect = document.getElementById("shop-frame-size");
-    const frameTypeSelect = document.getElementById("shop-frame-type");
     const sortSelect = document.getElementById("shop-sort");
     const countEl = document.getElementById("shop-result-count");
     const gridMount = document.getElementById("shop-grid-mount");
-
-    function populateMakeSelect() {
-      if (!makeSelect) return;
-      const isFrames = shopFilterState.category === "Android Frames";
-      if (isFrames) {
-        const frameMap = getAndroidFrameMakeModelMap(STORE.getProducts());
-        const makesList = Array.from(frameMap.keys()).sort((a, b) => {
-          if (a === "Universal") return 1;
-          if (b === "Universal") return -1;
-          return a.localeCompare(b);
-        });
-        if (shopFilterState.make && !makesList.includes(shopFilterState.make)) {
-          shopFilterState.make = "";
-          shopFilterState.model = "";
-        }
-        makeSelect.innerHTML = `<option value="">All Android Frame Makes</option>` +
-          makesList.map((name) => `<option value="${escapeHtml(name)}" ${shopFilterState.make === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("");
-      } else {
-        const names = allMakes.map((m) => m.name);
-        if (shopFilterState.make && !names.includes(shopFilterState.make)) {
-          shopFilterState.make = "";
-          shopFilterState.model = "";
-        }
-        makeSelect.innerHTML = `<option value="">All Vehicles (Universal + Specific)</option>` +
-          allMakes.map((m) => `<option value="${escapeHtml(m.name)}" ${shopFilterState.make === m.name ? "selected" : ""}>${escapeHtml(m.name)}</option>`).join("");
-      }
-    }
-
-    function populateModelSelect() {
-      if (!modelSelect) return;
-      const isFrames = shopFilterState.category === "Android Frames";
-      if (!shopFilterState.make) {
-        shopFilterState.model = "";
-        modelSelect.innerHTML = `<option value="">All Models</option>`;
-        modelSelect.disabled = true;
-        return;
-      }
-      let models = [];
-      if (isFrames) {
-        const frameMap = getAndroidFrameMakeModelMap(STORE.getProducts());
-        const set = frameMap.get(shopFilterState.make);
-        models = set ? Array.from(set).sort((a, b) => a.localeCompare(b)) : [];
-      } else {
-        const mk = allMakes.find((m) => m.name === shopFilterState.make);
-        models = mk ? (mk.models || []).map((m) => (typeof m === "string" ? m : m.modelName)).filter(Boolean) : [];
-      }
-      if (models.length === 0) {
-        shopFilterState.model = "";
-        modelSelect.innerHTML = `<option value="">All ${escapeHtml(shopFilterState.make)}</option>`;
-        modelSelect.disabled = true;
-        return;
-      }
-      if (!models.includes(shopFilterState.model)) shopFilterState.model = "";
-      modelSelect.disabled = false;
-      modelSelect.innerHTML = `<option value="">All ${escapeHtml(shopFilterState.make)} Models</option>` +
-        models.map((mdl) => `<option value="${escapeHtml(mdl)}" ${shopFilterState.model === mdl ? "selected" : ""}>${escapeHtml(mdl)}</option>`).join("");
-    }
-
-    function syncFrameFilterVisibility() {
-      const isFrames = shopFilterState.category === "Android Frames";
-      if (frameSizeSelect) {
-        frameSizeSelect.hidden = !isFrames;
-        frameSizeSelect.value = isFrames ? shopFilterState.frameSize : "";
-      }
-      if (frameTypeSelect) {
-        frameTypeSelect.hidden = !isFrames;
-        frameTypeSelect.value = isFrames ? shopFilterState.frameType : "";
-      }
-      populateMakeSelect();
-      populateModelSelect();
-    }
-
-    syncFrameFilterVisibility();
-
-    if (makeSelect) {
-      makeSelect.addEventListener("change", () => {
-        shopFilterState.make = makeSelect.value;
-        shopFilterState.model = "";
-        populateModelSelect();
-        updateGrid();
-      });
-    }
-    if (modelSelect) {
-      modelSelect.addEventListener("change", () => {
-        shopFilterState.model = modelSelect.value;
-        updateGrid();
-      });
-    }
-    if (frameSizeSelect) {
-      frameSizeSelect.addEventListener("change", () => {
-        shopFilterState.frameSize = frameSizeSelect.value;
-        updateGrid();
-      });
-    }
-    if (frameTypeSelect) {
-      frameTypeSelect.addEventListener("change", () => {
-        shopFilterState.frameType = frameTypeSelect.value;
-        updateGrid();
-      });
-    }
 
     function renderCategoryChips() {
       const products = STORE.getProducts().filter((p) => !isHiddenFromShop(p));
@@ -4983,7 +4844,6 @@
             shopFilterState.frameType = "";
           }
           chipsWrap.querySelectorAll(".chip-btn").forEach((c) => c.classList.toggle("is-active", c === chip));
-          syncFrameFilterVisibility();
           updateGrid();
         });
       });
@@ -5067,9 +4927,7 @@
       let list = products.filter((p) => {
         const matchCat = shopFilterState.category === "All" || productMatchesCategory(p, shopFilterState.category);
         const matchQuery = !q || productMatchesSearch(p, q);
-        const matchVehicle = productMatchesVehicle(p, shopFilterState.make, shopFilterState.model);
-        const matchFrame = shopFilterState.category !== "Android Frames" || productMatchesFrameFilters(p, shopFilterState.frameSize, shopFilterState.frameType);
-        return matchCat && matchQuery && matchVehicle && matchFrame;
+        return matchCat && matchQuery;
       });
 
       if (shopFilterState.sort === "price-asc") {
@@ -5136,7 +4994,6 @@
 
     function hydrateShop() {
       renderCategoryChips();
-      syncFrameFilterVisibility();
       updateGrid();
     }
 
