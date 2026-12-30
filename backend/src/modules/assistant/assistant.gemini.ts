@@ -323,20 +323,18 @@ export async function synthesizeGeminiSpeech(
   const delivery = language === "te" || (language === "auto" && /[\u0C00-\u0C7F]/.test(spoken))
     ? "Speak fluent everyday Vijayawada Telugu. Keep the same relaxed voice and rhythm when saying English car names."
     : "Use natural, conversational Indian English.";
-  const speechPrompt = [
-    "Read only the transcript aloud, exactly as written. Do not translate or add commentary.",
-    delivery,
-    "Speak to one customer in a quiet showroom, friendly and conversational, at normal speed. Use connected phrases and natural sentence pauses. Say prices clearly. Avoid announcer emphasis or exaggerated pitch.",
-    "Transcript:",
-    spoken,
-  ].join("\n");
+  const style = delivery + " Warm, clear, conversational, at a natural pace. Brief pauses between sentences.";
 
   const model = (env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts").trim();
   const voiceName = (env.GEMINI_TTS_VOICE || "Despina").trim();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY.trim())}`;
 
   const body = {
-    contents: [{ parts: [{ text: speechPrompt }] }],
+    contents: [{ parts: [
+      /^gemini-3\.8-/.test(model)
+        ? { text: spoken, speech_metadata: { style } }
+        : { text: spoken },
+    ] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: {
