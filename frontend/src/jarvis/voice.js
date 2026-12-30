@@ -186,6 +186,10 @@ export function createRecognizer(handlers) {
 export function normalizeForSpeech(text, langCode) {
   const telugu = String(langCode || "").toLowerCase().startsWith("te");
   return String(text || "")
+    .replace(/\bRaceX\b/gi, "Race X")
+    .replace(/\b(LED|USB|GPS|HD|DSP|RMS|AC)\b/gi, word => word.toUpperCase().split("").join(" "))
+    .replace(/₹\s*(\d+(?:,\d+)*(?:\.\d+)?)/g, (_, amount) =>
+      " " + amount.replace(/,/g, "") + (telugu ? " రూపాయలు" : " rupees"))
     .replace(/₹\s*/g, telugu ? " రూపాయలు " : " rupees ")
     .replace(/[—–]/g, ", ")
     .replace(/[•·]/g, ", ")
@@ -411,7 +415,7 @@ export function createSpeaker(handlers) {
       } else {
         utterance.lang = langCode;
       }
-      utterance.rate = options.rate ?? 1.02;
+      utterance.rate = options.rate ?? 0.94;
       utterance.pitch = options.pitch ?? 1;
       utterance.volume = 1;
 
