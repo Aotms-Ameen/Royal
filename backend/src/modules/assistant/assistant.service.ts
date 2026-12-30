@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { getSettings } from "../settings/settings.service";
 import { detectLanguage, runRuleEngine } from "./assistant.engine";
+import { geminiEnabled, runGeminiChat, runGeminiVoiceChat } from "./assistant.gemini";
 import { getOllamaHealth, ollamaEnabled, runOllamaChat } from "./assistant.llm";
 import { buildSuggestions } from "./assistant.replies";
-import type { AssistantChatInput, AssistantLanguage } from "./assistant.schema";
+import type { AssistantChatInput, AssistantLanguage, AssistantVoiceInput } from "./assistant.schema";
 import {
   getOrCreateSession,
   MAX_REMEMBERED_PRODUCTS,
@@ -45,7 +46,7 @@ export type AssistantChatResponse = {
   sessionId: string;
   reply: string;
   language: AssistantLanguage;
-  provider: "ollama" | "rules";
+  provider: "gemini" | "ollama" | "rules";
   intent: AssistantIntent;
   products: AssistantProductCard[];
   suggestions: string[];
@@ -55,7 +56,7 @@ export type AssistantChatResponse = {
 
 export type AssistantStatus = {
   ok: true;
-  provider: "ollama" | "rules";
+  provider: "gemini" | "ollama" | "rules";
   llm: {
     enabled: boolean;
     reachable: boolean;
@@ -171,14 +172,25 @@ export async function handleAssistantChat(input: AssistantChatInput): Promise<As
   const language = detectLanguage(input.message, input.language);
 
   let reply: string;
-  let provider: "ollama" | "rules" = "rules";
+  let provider: "gemini" | "ollama" | "rules" = "rules";
   let intent: AssistantIntent;
   let products: AssistantProduct[];
   let toolsUsed: string[];
   let suggestions: string[];
 
+  const geminiResult =
+    geminiEnabled()
+      ? await runGeminiChat({
+          text: input.message,
+          language,
+          session,
+          catalogue,
+          lowStockThreshold,
+        })
+      : null;
+
   const llmResult =
-    ollamaEnabled() && catalogue.length > 0
+    !geminiResult && ollamaEnabled() && catalogue.length > 0
       ? await runOllamaChat({
           text: input.message,
           language,
@@ -188,7 +200,14 @@ export async function handleAssistantChat(input: AssistantChatInput): Promise<As
         })
       : null;
 
-  if (llmResult) {
+  if (geminiResult) {
+    provider = "gemini";
+    reply = geminiResult.reply;
+    intent = "llm";
+    products = geminiResult.products;
+    toolsUsed = [];
+    suggestions = buildSuggestions(geminiResult.language);
+  } else if (llmResult) {
     provider = "ollama";
     reply = llmResult.reply;
     intent = "llm";
@@ -228,12 +247,67 @@ export async function handleAssistantChat(input: AssistantChatInput): Promise<As
   };
 }
 
+export async function handleAssistantVoice(input: AssistantVoiceInput): Promise<AssistantChatResponse & { transcript: string }> {
+  const session = getOrCreateSession(input.sessionId ?? randomUUID());
+  const [catalogue, settings] = await Promise.all([loadAssistantCatalogue(), getSettings()]);
+  const lowStockThreshold = settings.inventory.lowStockThreshold;
+
+  const voiceResult = await runGeminiVoiceChat({
+    audioBase64: input.audioBase64,
+    mimeType: input.mimeType,
+    language: input.language,
+    session,
+    catalogue,
+    lowStockThreshold,
+  });
+
+  if (!voiceResult || !voiceResult.transcript) {
+    const lang: AssistantLanguage = input.language === "te" ? "te" : "en";
+    return {
+      sessionId: session.id,
+      transcript: "",
+      reply:
+        lang === "te"
+          ? "సరిగ్గా వినిపించలేదు. దయచేసి మళ్లీ మాట్లాడండి."
+          : "I couldn't hear clearly — please tap the mic and speak again.",
+      language: lang,
+      provider: "gemini",
+      intent: "llm",
+      products: [],
+      suggestions: buildSuggestions(lang),
+      toolsUsed: [],
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  session.language = voiceResult.language;
+  recordTurn(session, "user", voiceResult.transcript);
+  recordTurn(session, "assistant", voiceResult.reply);
+
+  return {
+    sessionId: session.id,
+    transcript: voiceResult.transcript,
+    reply: voiceResult.reply,
+    language: voiceResult.language,
+    provider: "gemini",
+    intent: "llm",
+    products: voiceResult.products.slice(0, CARD_LIMIT).map((product) => toProductCard(product, lowStockThreshold)),
+    suggestions: buildSuggestions(voiceResult.language),
+    toolsUsed: [],
+    generatedAt: new Date().toISOString(),
+  };
+}
+
 export async function getAssistantStatus(): Promise<AssistantStatus> {
   const health = await getOllamaHealth();
 
   return {
     ok: true,
-    provider: health.enabled && health.reachable && health.modelInstalled ? "ollama" : "rules",
+    provider: geminiEnabled()
+      ? "gemini"
+      : health.enabled && health.reachable && health.modelInstalled
+        ? "ollama"
+        : "rules",
     llm: health,
     features: {
       languages: ["en", "te"],

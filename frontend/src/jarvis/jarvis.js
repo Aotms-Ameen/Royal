@@ -325,6 +325,240 @@ export function initJarvis() {
     }
   }
 
+  let realMicLevel = 0;
+  let mediaStream = null;
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let audioCtx = null;
+  let vadRaf = 0;
+  let recordingActive = false;
+  let recordingCancelFlag = false;
+  let recordingMaxTimer = 0;
+  let speechDetected = false;
+  let lastVoiceAt = 0;
+
+  function canUseMediaRecorder() {
+    return Boolean(
+      typeof navigator !== "undefined" &&
+      navigator.mediaDevices &&
+      typeof navigator.mediaDevices.getUserMedia === "function" &&
+      typeof window.MediaRecorder === "function"
+    );
+  }
+
+  function pickRecorderMimeType() {
+    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+    if (typeof window.MediaRecorder !== "function" || typeof window.MediaRecorder.isTypeSupported !== "function") {
+      return "";
+    }
+    return candidates.find((type) => window.MediaRecorder.isTypeSupported(type)) || "";
+  }
+
+  function cleanupAudioCapture() {
+    window.clearTimeout(recordingMaxTimer);
+    recordingMaxTimer = 0;
+    if (vadRaf) cancelAnimationFrame(vadRaf);
+    vadRaf = 0;
+    recordingActive = false;
+    realMicLevel = 0;
+    if (audioCtx) {
+      try { audioCtx.close(); } catch (_) { /* ignore */ }
+      audioCtx = null;
+    }
+    if (mediaStream) {
+      mediaStream.getTracks().forEach((t) => {
+        try { t.stop(); } catch (_) { /* ignore */ }
+      });
+      mediaStream = null;
+    }
+    mediaRecorder = null;
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = String(reader.result || "");
+        const idx = result.indexOf(",");
+        resolve(idx >= 0 ? result.slice(idx + 1) : result);
+      };
+      reader.onerror = () => reject(new Error("Failed to read recorded audio."));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function callAssistantVoice(audioBase64, mimeType) {
+    const payload = { audioBase64, mimeType, sessionId, language: languageSetting };
+    const env = window.__ROYAL_ENV__ || {};
+    const bases = Array.from(new Set([env.apiBaseUrl || "/api/v1", env.apiFallbackBaseUrl || "http://localhost:4000/api/v1"]));
+    let lastError = null;
+    for (let i = 0; i < bases.length; i += 1) {
+      const base = bases[i];
+      try {
+        const res = await fetch(`${base}/assistant/voice`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          credentials: "include",
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          const apiError = data && data.error ? data.error : {};
+          const err = new Error(apiError.message || `Voice request failed (${res.status}).`);
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      } catch (error) {
+        lastError = error;
+        const retryable = error && (error.name === "TypeError" || error.status === 404 || error.status >= 500);
+        if (i < bases.length - 1 && retryable) continue;
+        throw error;
+      }
+    }
+    throw lastError || new Error("Voice service is unreachable.");
+  }
+
+  async function handleRecordedBlob(blob, mimeType) {
+    if (!panelOpen || !blob || blob.size < 300) {
+      setState("idle", "I didn't hear anything. Tap the mic and try again.");
+      return;
+    }
+    hideWelcome();
+    hasConversation = true;
+    suggestionsEl.textContent = "";
+    setState("processing", "Listening & thinking…");
+    const typing = appendTyping();
+    try {
+      const audioBase64 = await blobToBase64(blob);
+      const data = await callAssistantVoice(audioBase64, mimeType || "audio/webm");
+      typing.remove();
+      if (!data) throw new Error("Empty voice response.");
+      if (data.transcript) {
+        appendUserMessage(data.transcript);
+      }
+      appendAssistantMessage(data);
+      renderSuggestions(data.suggestions);
+      if (data.language === "en" || data.language === "te") lastReplyLanguage = data.language;
+      if (panelOpen) void speakReply(data);
+      else setState("idle");
+    } catch (error) {
+      typing.remove();
+      const note = friendlyRequestError(error);
+      appendSystemNotice(note);
+      setState("error", note);
+    }
+  }
+
+  async function startMediaRecorderListening() {
+    recordingCancelFlag = false;
+    speechDetected = false;
+    audioChunks = [];
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      const name = (err && err.name) || "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        handleRecognitionError("not-allowed");
+      } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        handleRecognitionError("audio-capture");
+      } else {
+        handleRecognitionError("start-failed");
+      }
+      return;
+    }
+    if (!panelOpen || muted) {
+      cleanupAudioCapture();
+      return;
+    }
+
+    const mimeType = pickRecorderMimeType();
+    try {
+      mediaRecorder = mimeType
+        ? new window.MediaRecorder(mediaStream, { mimeType })
+        : new window.MediaRecorder(mediaStream);
+    } catch (_) {
+      mediaRecorder = new window.MediaRecorder(mediaStream);
+    }
+
+    const actualMime = mediaRecorder.mimeType || mimeType || "audio/webm";
+    mediaRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+    };
+    mediaRecorder.onstop = () => {
+      const wasCanceled = recordingCancelFlag;
+      const heardSpeech = speechDetected;
+      const chunks = audioChunks.slice();
+      audioChunks = [];
+      cleanupAudioCapture();
+      if (wasCanceled) return;
+      if (!heardSpeech && chunks.length < 4) {
+        setState("idle", "I didn't hear anything. Tap the mic and speak clearly.");
+        return;
+      }
+      if (!heardSpeech) {
+        setState("idle", "I didn't hear any voice. Check your microphone input and try again.");
+        return;
+      }
+      const blob = new Blob(chunks, { type: actualMime });
+      void handleRecordedBlob(blob, actualMime);
+    };
+
+    // Real-time microphone level meter + automatic silence detection (VAD)
+    const AudioCtxCtor = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtxCtor) {
+      try {
+        audioCtx = new AudioCtxCtor();
+        const src = audioCtx.createMediaStreamSource(mediaStream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+        const samples = new Uint8Array(analyser.fftSize);
+        const startedAt = performance.now();
+        lastVoiceAt = startedAt;
+        const vadTick = (now) => {
+          if (!recordingActive || !audioCtx) return;
+          analyser.getByteTimeDomainData(samples);
+          let sum = 0;
+          for (let i = 0; i < samples.length; i += 1) {
+            const v = (samples[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / samples.length);
+          realMicLevel = Math.min(1, rms * 6.5);
+          if (rms > 0.025) {
+            speechDetected = true;
+            lastVoiceAt = now;
+          }
+          // Auto-stop ~1.4s after user finishes speaking, or after 6s of total silence
+          if ((speechDetected && now - lastVoiceAt > 1400) || (!speechDetected && now - startedAt > 6500)) {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+              mediaRecorder.stop();
+              return;
+            }
+          }
+          vadRaf = requestAnimationFrame(vadTick);
+        };
+        recordingActive = true;
+        vadRaf = requestAnimationFrame(vadTick);
+      } catch (_) {
+        recordingActive = true;
+      }
+    } else {
+      recordingActive = true;
+    }
+
+    recordingMaxTimer = window.setTimeout(() => {
+      if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+    }, 12000);
+
+    mediaRecorder.start(150);
+    voiceMode = true;
+    clearInterim();
+    inputEl.placeholder = "Type a question…";
+    setState("listening", languageSetting === "te" ? "వినిపిస్తోంది… మాట్లాడండి. (పూర్తయ్యాక మళ్ళీ ట్యాప్ చేయండి)" : "Listening… speak now. Tap mic again to send.");
+  }
+
   function startLevelLoop() {
     if (levelRaf) return;
     const tick = (now) => {
@@ -336,9 +570,13 @@ export function initJarvis() {
 
       let level = 0.12;
       if (state === "listening") {
-        const t = (now - syntheticStart) / 1000;
-        level = 0.26 + 0.16 * Math.sin(t * 2.4) + 0.07 * Math.sin(t * 5.9 + 1.1);
-        if (now < interimBoostUntil) level += 0.22;
+        if (recordingActive && realMicLevel > 0.01) {
+          level = Math.max(0.18, Math.min(1, realMicLevel * 1.15));
+        } else {
+          const t = (now - syntheticStart) / 1000;
+          level = 0.22 + 0.12 * Math.sin(t * 2.4) + 0.05 * Math.sin(t * 5.9 + 1.1);
+          if (now < interimBoostUntil) level += 0.22;
+        }
       } else if (state === "speaking") {
         const t = (now - syntheticStart) / 1000;
         level = 0.34 + 0.24 * Math.abs(Math.sin(t * 6.8)) + 0.08 * Math.sin(t * 13.7 + 0.4);
@@ -808,7 +1046,7 @@ export function initJarvis() {
     return "en-IN";
   }
 
-  async function startListening() {
+  function startListening() {
     if (!panelOpen || state === "processing") return;
     ensureVoice();
 
@@ -817,20 +1055,19 @@ export function initJarvis() {
       return;
     }
 
-    if (!recognizer) {
-      setState("idle", "Voice input isn't supported in this browser — type your question below.");
-      inputEl.focus({ preventScroll: true });
-      return;
-    }
-
     window.clearTimeout(errorTimer);
     window.clearTimeout(autoListenTimer);
     if (speaker) speaker.cancel();
 
-    const permission = await getMicrophonePermission();
-    if (!panelOpen) return;
-    if (permission === "denied") {
-      handleRecognitionError("not-allowed");
+    // Prefer native Gemini voice recording (works reliably across all browsers & Telugu/English)
+    if (canUseMediaRecorder()) {
+      void startMediaRecorderListening();
+      return;
+    }
+
+    if (!recognizer) {
+      setState("idle", "Voice input isn't supported in this browser — type your question below.");
+      inputEl.focus({ preventScroll: true });
       return;
     }
 
@@ -848,6 +1085,14 @@ export function initJarvis() {
   }
 
   function stopListening(silent = false) {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      // Stop and send the captured audio immediately when tapped during listening!
+      recordingCancelFlag = silent;
+      try { mediaRecorder.stop(); } catch (_) { cleanupAudioCapture(); }
+      clearInterim();
+      if (silent && state === "listening") setState("idle");
+      return;
+    }
     voiceMode = false;
     if (recognizer) recognizer.abort();
     clearInterim();
@@ -919,6 +1164,11 @@ export function initJarvis() {
     voiceMode = false;
     window.clearTimeout(autoListenTimer);
     window.clearTimeout(errorTimer);
+    recordingCancelFlag = true;
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      try { mediaRecorder.stop(); } catch (_) { /* ignore */ }
+    }
+    cleanupAudioCapture();
     if (recognizer) recognizer.abort();
     if (speaker) speaker.cancel();
     clearInterim();

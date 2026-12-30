@@ -1024,9 +1024,13 @@ body.menu-open .jarvis-root {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0 14px 8px;
-  max-height: 68px;
+  padding: 8px 14px 8px;
+  border-top: 1px solid rgba(204, 156, 45, 0.16);
+  background: rgba(8, 8, 8, 0.92);
+  max-height: 76px;
   overflow-y: auto;
+  position: relative;
+  z-index: 2;
 }
 
 .jarvis-suggestions:empty {

@@ -78,6 +78,10 @@ const schema = z.object({
     ),
   OLLAMA_MODEL: z.string().default(""),
 
+  // Optional cloud LLM for the JARVIS assistant (Google Gemini).
+  GEMINI_API_KEY: z.string().default(""),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
+
   TRUST_PROXY: booleanish.default("false"),
 });
 

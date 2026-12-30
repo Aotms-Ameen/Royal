@@ -19,6 +19,31 @@ export const assistantChatSchema = z
   })
   .strict();
 
+export const assistantVoiceSchema = z
+  .object({
+    audioBase64: z
+      .string()
+      .trim()
+      .min(100, "No audio captured.")
+      .max(6_000_000, "Audio clip is too large — keep it under 15 seconds."),
+    mimeType: z
+      .string()
+      .trim()
+      .min(5)
+      .max(80)
+      .default("audio/webm"),
+    sessionId: z
+      .string()
+      .trim()
+      .min(6, "sessionId is too short.")
+      .max(80, "sessionId is too long.")
+      .regex(/^[A-Za-z0-9_-]+$/, "sessionId may only contain letters, digits, - and _.")
+      .optional(),
+    language: z.enum(["auto", "en", "te"]).default("auto"),
+  })
+  .strict();
+
 export type AssistantChatInput = z.infer<typeof assistantChatSchema>;
+export type AssistantVoiceInput = z.infer<typeof assistantVoiceSchema>;
 
 export type AssistantLanguage = "en" | "te";

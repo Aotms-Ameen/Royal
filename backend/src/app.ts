@@ -60,6 +60,7 @@ export function createApp() {
   app.use(requestLogger);
   app.use(originGuard);
 
+  app.use("/api/v1/assistant/voice", express.json({ limit: "6mb" }));
   app.use(express.json({ limit: "100kb" }));
   app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
