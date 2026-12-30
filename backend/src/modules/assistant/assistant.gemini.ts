@@ -43,6 +43,8 @@ function buildSystemInstruction(
   return [
     "You are JARVIS, the voice assistant for ROYAL ACCESSORIES (RaceX Car Accessories) in Vijayawada.",
     langRule,
+    "Speak like a helpful local showroom advisor, one short thought at a time. For a casual greeting alone, greet back briefly without reciting the company name, location or services. Example in Telugu: హలో అండి! చెప్పండి, ఏం కావాలి? Answer specific questions directly.",
+    "In Telugu use everyday Andhra phrasing. Avoid repeating brand names in parentheses.",
     "Only cite prices, stock, and store details from the data below. Never invent prices or products.",
     "",
     `Store: ${STORE_INFO.brand}`,
@@ -287,9 +289,9 @@ function pcm16ToWav(pcm: Buffer, sampleRate = 24000): Buffer {
 }
 
 function cleanTextForTts(text: string, language: AssistantLanguage | "auto"): string {
-  const telugu = language === "te";
+  const telugu = language === "te" || (language === "auto" && /[\u0C00-\u0C7F]/.test(text));
   return text
-    .replace(/\bRaceX\b/gi, "Race X")
+    .replace(/\bRaceX\b/gi, telugu ? "రేస్ ఎక్స్" : "Race X")
     .replace(/\b(LED|USB|GPS|HD|DSP|RMS|AC)\b/gi, word => word.toUpperCase().split("").join(" "))
     .replace(/₹\s*(\d+(?:,\d+)*(?:\.\d+)?)/g, (_, amount) =>
       " " + amount.replace(/,/g, "") + (telugu ? " రూపాయలు" : " rupees"))
@@ -307,7 +309,7 @@ export type GeminiSpeechResult = {
 
 /**
  * Generates crisp neural speech using Gemini's native TTS model (default female
- * voice `Kore` for clarity and fluency across English & Telugu).
+ * voice `Despina` for clarity and fluency across English & Telugu).
  */
 export async function synthesizeGeminiSpeech(
   text: string,
@@ -319,18 +321,18 @@ export async function synthesizeGeminiSpeech(
   if (!spoken) return null;
 
   const delivery = language === "te" || (language === "auto" && /[\u0C00-\u0C7F]/.test(spoken))
-    ? "Use natural conversational Andhra Telugu with clear Indian English for English terms."
+    ? "Speak fluent everyday Vijayawada Telugu. Keep the same relaxed voice and rhythm when saying English car names."
     : "Use natural, conversational Indian English.";
   const speechPrompt = [
     "Read only the transcript aloud, exactly as written. Do not translate or add commentary.",
     delivery,
-    "Speak warmly at a measured pace with steady volume. Articulate model names and prices clearly. Pause briefly between items and sentences.",
+    "Speak to one customer in a quiet showroom, friendly and conversational, at normal speed. Use connected phrases and natural sentence pauses. Say prices clearly. Avoid announcer emphasis or exaggerated pitch.",
     "Transcript:",
     spoken,
   ].join("\n");
 
   const model = (env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts").trim();
-  const voiceName = (env.GEMINI_TTS_VOICE || "Kore").trim();
+  const voiceName = (env.GEMINI_TTS_VOICE || "Despina").trim();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY.trim())}`;
 
   const body = {
