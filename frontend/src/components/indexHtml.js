@@ -237,8 +237,8 @@ export function renderIndexShell() {
               disablepictureinpicture disableremoteplayback
               controlslist="nodownload noplaybackrate noremoteplayback nofullscreen"
               tabindex="-1" oncontextmenu="return false;" preload="auto"
-              poster="f4/ezgif-frame-048.jpg?v=20261217red" aria-hidden="true">
-              <source src="c4.mp4" type="video/mp4" />
+              poster="/assets/images/royal-footer-poster.jpg?v=20261230a" aria-hidden="true">
+              <source src="c4.mp4?v=20261230a" type="video/mp4" />
             </video>
           </div>
           <svg class="royal-mask-outline" viewBox="0 0 1000 210" preserveAspectRatio="none" aria-hidden="true">
