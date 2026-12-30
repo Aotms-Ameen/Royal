@@ -1341,7 +1341,7 @@ export function initJarvis() {
     if (!cleanText) return null;
     const payload = { text: cleanText, language: language === "te" ? "te" : "en" };
     const env = window.__ROYAL_ENV__ || {};
-    const bases = Array.from(new Set([env.apiBaseUrl || "/api/v1", env.apiFallbackBaseUrl || "http://localhost:4000/api/v1"]));
+    const bases = Array.from(new Set([env.apiBaseUrl || "/api/v1", env.apiFallbackBaseUrl].filter(base => base && (!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(base) || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)))));
     let lastError = null;
     for (let i = 0; i < bases.length; i += 1) {
       const base = bases[i];
@@ -1385,7 +1385,7 @@ export function initJarvis() {
     }, AUTO_LISTEN_DELAY_MS);
   }
 
-  async function speakReplyWithBrowserFallback(data, langCode, token) {
+  async function speakReplyWithBrowserFallback(data, langCode, token, reason) {
     if (!panelOpen) return;
     if (!speaker) {
       setState("idle", "Voice playback isn't available right now — replies are shown as text.");
@@ -1409,8 +1409,9 @@ export function initJarvis() {
       return;
     }
 
-    setState("speaking", telugu ? "డివైస్ వాయిస్ · తెలుగు" : "Device voice · English");
-    pendingVoiceNote = "";
+    const label = telugu ? "డివైస్ వాయిస్ · తెలుగు" : "Device voice · English";
+    pendingVoiceNote = label + " · " + reason;
+    setState("speaking", pendingVoiceNote);
     const started = speaker.speak(data.reply, langCode);
     if (!started) {
       finishSpeaking("error");
@@ -1441,6 +1442,8 @@ export function initJarvis() {
         : "Speaking… tap the orb or mic to interrupt.",
     );
 
+    let reason = "No audio";
+    let playback = false;
     // Primary: native Gemini neural female voice (identical clarity across Chrome & all devices).
     try {
       const blob = await fetchGeminiSpeechBlob(replyText, replyLang, controller ? controller.signal : undefined);
@@ -1448,6 +1451,7 @@ export function initJarvis() {
       ttsAbort = null;
       if (!blob) throw new Error("Empty Gemini audio.");
 
+      playback = true;
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audio.preload = "auto";
@@ -1479,11 +1483,15 @@ export function initJarvis() {
     } catch (error) {
       if (activeToken !== ttsToken || (!panelOpen && !allowBackgroundAudio)) return;
       if (error && error.name === "AbortError") return;
+      reason = error?.status ? "HTTP " + error.status
+        : error?.name === "NotAllowedError" ? "Playback blocked"
+        : playback ? "Playback failed"
+        : error?.name === "TypeError" ? "Network error" : "Invalid audio";
       cancelGeminiTts();
     }
 
     // Offline / fallback only: browser speechSynthesis if Gemini TTS is temporarily unreachable.
-    await speakReplyWithBrowserFallback(data, langCode, ttsToken);
+    await speakReplyWithBrowserFallback(data, langCode, ttsToken, reason);
   }
 
   function finishSpeaking(reason) {
