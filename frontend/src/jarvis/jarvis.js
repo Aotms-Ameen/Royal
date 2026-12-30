@@ -1385,7 +1385,7 @@ export function initJarvis() {
     }, AUTO_LISTEN_DELAY_MS);
   }
 
-  async function speakReplyWithBrowserFallback(data, langCode) {
+  async function speakReplyWithBrowserFallback(data, langCode, token) {
     if (!panelOpen) return;
     if (!speaker) {
       setState("idle", "Voice playback isn't available right now — replies are shown as text.");
@@ -1393,8 +1393,8 @@ export function initJarvis() {
       return;
     }
 
-    await speaker.waitForVoices(700);
-    if (!panelOpen) return;
+    await speaker.waitForVoices(1500);
+    if (!panelOpen || token !== ttsToken) return;
 
     if (speaker.listVoices().length === 0) {
       setState("idle", "Voice playback isn't available on this device — replies are shown as text.");
@@ -1402,24 +1402,14 @@ export function initJarvis() {
       return;
     }
 
-    const teFallback = data.language === "te" && !speaker.hasVoiceFor("te-IN");
-    if (teFallback && !speaker.canSpeakFallback("te-IN")) {
-      setState("idle", "Telugu voice isn't installed on this device — reply shown as text.");
+    const telugu = langCode === "te-IN";
+    if (telugu && !speaker.hasVoiceFor(langCode)) {
+      setState("idle", "ప్రస్తుతం తెలుగు వాయిస్ అందుబాటులో లేదు. సమాధానం స్క్రీన్‌పై చూడండి.");
       if (voiceMode && !muted) scheduleAutoListen();
       return;
     }
 
-    setState(
-      "speaking",
-      teFallback
-        ? pickLocal(
-            "Telugu voice isn't installed — speaking with an English voice.",
-            "తెలుగు వాయిస్ లేదు — ఇంగ్లీష్ వాయిస్‌తో చదువుతున్నాను."
-          )
-        : data.language === "te"
-          ? "సమాధానం చెప్తోంది… మాట్లాడితే ఆపగలరు."
-          : "Speaking… tap the orb or mic to interrupt.",
-    );
+    setState("speaking", telugu ? "డివైస్ వాయిస్ · తెలుగు" : "Device voice · English");
     pendingVoiceNote = "";
     const started = speaker.speak(data.reply, langCode);
     if (!started) {
@@ -1429,7 +1419,7 @@ export function initJarvis() {
 
   async function speakReply(data) {
     const replyText = String((data && data.reply) || "").trim();
-    const replyLang = data && data.language === "te" ? "te" : "en";
+    const replyLang = (data && data.language === "te") || /[\u0C00-\u0C7F]/.test(replyText) ? "te" : "en";
     const langCode = replyLang === "te" ? "te-IN" : "en-IN";
     if (!replyText) {
       setState("idle");
@@ -1468,7 +1458,7 @@ export function initJarvis() {
         audio.onplaying = () => {
           if (activeToken !== ttsToken) return;
           syntheticStart = performance.now();
-          if (state !== "speaking") setState("speaking");
+          setState("speaking", replyLang === "te" ? "Gemini · తెలుగు" : "Gemini · English");
         };
         audio.onended = () => {
           if (activeToken !== ttsToken) return;
@@ -1493,7 +1483,7 @@ export function initJarvis() {
     }
 
     // Offline / fallback only: browser speechSynthesis if Gemini TTS is temporarily unreachable.
-    await speakReplyWithBrowserFallback(data, langCode);
+    await speakReplyWithBrowserFallback(data, langCode, ttsToken);
   }
 
   function finishSpeaking(reason) {
