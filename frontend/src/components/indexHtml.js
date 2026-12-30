@@ -1,33 +1,18 @@
 /**
  * JavaScript conversion of royal-car-main/index.html
- * Preserves 100% of the original markup, IDs, classes, ARIA attributes, and JSON-LD schema.
+ * Preserves original markup, IDs, classes, ARIA attributes, and layout.
+ *
+ * Structured data (AutoPartsStore, FAQ, product, breadcrumb schemas) is emitted
+ * by the SEO generator (seo/shared.mjs + seo/site.mjs) so the build and the
+ * SPA runtime stay on one source of truth.
  */
 
-export function injectStructuredData() {
-  if (document.querySelector('script[data-racex-schema]')) return;
-  const script = document.createElement('script');
-  script.type = 'application/ld+json';
-  script.setAttribute('data-racex-schema', 'true');
-  script.textContent = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'AutoPartsStore',
-    name: 'ROYAL ACCESSORIES',
-    telephone: '+919912438876',
-    logo: 'assets/logo/racex-logo.png',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '#2B, Beside New Andhra Hospital, Beside 5th Number Bus stop, Governerpet',
-      addressLocality: 'Vijayawada',
-      addressRegion: 'Andhra Pradesh',
-      postalCode: '520002',
-      addressCountry: 'IN',
-    },
-  });
-  document.head.appendChild(script);
-}
-
 export function renderIndexShell() {
-  const rawHash = (window.location.hash || "#/").split("?")[0].replace(/^#/, "") || "/";
+  const hash = window.location.hash || "";
+  const rawRoute = /^#\//.test(hash)
+    ? hash.slice(1)
+    : (window.location.pathname || "/") + (window.location.search || "");
+  const rawHash = (rawRoute || "/").split("?")[0] || "/";
   const isHomeLanding =
     rawHash === "/" ||
     rawHash === "/services" ||
@@ -201,17 +186,24 @@ export function renderIndexShell() {
         </div>
         <div class="footer-links-col">
           <span class="mono-label orange">STUDIO</span>
+          <a href="#/about" data-cursor="VIEW">About Us</a>
+          <a href="#/services" data-scroll-target="services" data-cursor="VIEW">Services</a>
+          <a href="#/product/racex-rxc-performance-glass-film-5yr" data-cursor="VIEW">RaceX Window Films</a>
           <a href="#/visit" data-scroll-target="visit" data-cursor="VIEW">Visit</a>
         </div>
         <div class="footer-links-col">
           <span class="mono-label orange">STORE</span>
           <a href="#/shop" data-cursor="VIEW">Shop</a>
+          <a href="#/seat-covers" data-cursor="VIEW">Seat Covers</a>
+          <a href="#/general-products" data-cursor="VIEW">General Products</a>
           <a href="#/cart" data-cursor="VIEW">Cart</a>
           <a href="#/login" id="footer-auth-link" data-cursor="VIEW">Login</a>
         </div>
         <div class="footer-links-col">
           <span class="mono-label orange">CONNECT</span>
-          <a href="tel:+919912438876" id="footer-phone" data-cursor="VIEW">9912438876</a>
+          <a href="tel:+916309941111" id="footer-phone" data-cursor="VIEW">63099 41111</a>
+          <a href="mailto:royalaccessories7712racex@gmail.com" data-cursor="VIEW">Email us</a>
+          <a href="https://www.google.com/maps/search/?api=1&query=Royal+Car+Accessories,+2B,+Beside+New+Andhra+Hospital,+Beside+5th+Number+Bus+Stop,+Governorpet,+Vijayawada+520002,+Andhra+Pradesh" target="_blank" rel="noopener noreferrer" data-cursor="VIEW">Get directions</a>
           <span class="footer-hours" id="footer-hours">Open · Closes 9 PM</span>
         </div>
       </div>
@@ -223,8 +215,8 @@ export function renderIndexShell() {
             <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
             <circle cx="12" cy="10" r="2.5" />
           </svg>
-          <span><strong>ROYAL ACCESSORIES</strong> &middot; #2B, Beside New Andhra Hospital, Beside 5th Number Bus stop,
-            Governerpet, Vijayawada-520002, Andhra Pradesh.</span>
+          <span><strong>ROYAL ACCESSORIES</strong> &middot; #2B, Beside New Andhra Hospital, Beside 5th Number Bus Stop,
+            Governorpet, Vijayawada – 520002, Andhra Pradesh, India.</span>
         </div>
       </div>
     </div>
@@ -314,6 +306,5 @@ export function mountIndexShell() {
     window.history.scrollRestoration = "manual";
   }
   window.scrollTo(0, 0);
-  injectStructuredData();
   document.body.innerHTML = renderIndexShell();
 }

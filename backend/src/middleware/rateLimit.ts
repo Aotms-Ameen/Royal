@@ -77,3 +77,14 @@ export const couponLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: 20,
 });
+
+/**
+ * JARVIS voice assistant: a natural conversation sends a handful of turns per
+ * minute, so 80 turns per 5 minutes per IP leaves room for real conversations
+ * while keeping scripted abuse out.
+ */
+export const assistantLimiter = rateLimit({
+  ...common,
+  windowMs: 5 * 60 * 1000,
+  limit: 80,
+});

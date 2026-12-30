@@ -180,6 +180,15 @@
       }
     },
 
+    assistant: {
+      chat(payload) {
+        return request("/assistant/chat", { method: "POST", body: payload, timeoutMs: 45000 });
+      },
+      status() {
+        return request("/assistant/status");
+      }
+    },
+
     orders: {
       listMine(params) {
         return request("/orders" + buildQuery(params));

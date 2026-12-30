@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "./lib/prisma";
 import { logger } from "./lib/logger";
 import { adminSummaryRouter } from "./modules/admin/summary.routes";
+import { assistantRouter } from "./modules/assistant/assistant.routes";
 import { adminAuditRouter } from "./modules/audit/admin-audit.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { adminCategoriesRouter } from "./modules/categories/admin-categories.routes";
@@ -51,6 +52,9 @@ routes.use("/auth", authRouter);
 
 // Public: the landing-page enquiry form.
 routes.use("/enquiries", enquiriesRouter);
+
+// Public: JARVIS voice assistant (read-only catalogue tools, rate-limited).
+routes.use("/assistant", assistantRouter);
 
 // Public: the shop and its checkout. Prices are always read server-side.
 routes.use("/products", productsRouter);

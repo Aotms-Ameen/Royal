@@ -7,11 +7,19 @@ import './styles/InfiniteMenu.css';
 import './styles/ShopCardEffects.css';
 import './styles/SwarmCursor.css';
 import './styles/AdminConsole.css';
+import './styles/SeoSections.css';
+import './jarvis/jarvis.css';
 import { mountIndexShell } from './components/indexHtml.js';
 import { createHeroGoldShaderScene } from './three/HeroGoldShaderScene.js';
+import { initJarvis } from './jarvis/jarvis.js';
+import './seo/runtime.js';
+import './seo/analytics.js';
 
 // 1. Render complete index.html DOM shell via JavaScript
 mountIndexShell();
+
+// 1a. Mount the floating JARVIS voice assistant after the shell exists
+initJarvis();
 
 // 1b. Expose safe frontend-only API env vars to the classic app scripts
 window.__ROYAL_ENV__ = {

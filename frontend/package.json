@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "seo:validate": "node seo/validate.mjs",
+    "build:seo": "vite build && node seo/validate.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

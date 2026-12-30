@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'node:path';
+import { vitePluginSeo } from './seo/vite-plugin-seo.mjs';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, '');
@@ -14,6 +15,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    plugins: [vitePluginSeo({ siteUrl: env.SITE_URL || env.VITE_SITE_URL })],
     server: {
       port: 5173,
       proxy: proxyConfig,

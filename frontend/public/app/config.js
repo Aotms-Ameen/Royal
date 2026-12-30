@@ -444,15 +444,16 @@ window.RACEX_CONFIG = {
 
   // Real studio contact details
   contact: {
-    phoneDisplay: "9912438876",
-    phoneTel: "+919912438876",
-    whatsappNumber: "919912438876",
-    email: "",
-    address: "#2B, Beside New Andhra Hospital, Beside 5th Number Bus stop, Governerpet, Vijayawada-520002, Andhra Pradesh.",
+    phoneDisplay: "63099 41111",
+    phoneTel: "+916309941111",
+    phoneHref: "+916309941111",
+    whatsappNumber: "916309941111",
+    email: "royalaccessories7712racex@gmail.com",
+    address: "#2B, Beside New Andhra Hospital, Beside 5th Number Bus Stop, Governorpet, Vijayawada – 520002, Andhra Pradesh, India.",
     cityTag: "VIJAYAWADA · ANDHRA PRADESH",
-    // TODO: add the opening time and weekly days once confirmed
+    // TODO: confirm opening time and weekly days before publishing in structured data
     hours: "Open · Closes 9 PM",
-    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Royal+Car+Accessories,+2B,+Beside+New+Andhra+Hospital,+Beside+5th+Number+Bus+stop,+Governerpet,+Vijayawada+520002,+Andhra+Pradesh"
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Royal+Car+Accessories,+2B,+Beside+New+Andhra+Hospital,+Beside+5th+Number+Bus+Stop,+Governorpet,+Vijayawada+520002,+Andhra+Pradesh"
   },
 
   // Online store shipping, GST, coupons & checkout settings

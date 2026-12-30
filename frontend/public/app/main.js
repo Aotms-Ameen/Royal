@@ -57,8 +57,51 @@
     );
   }
 
+  // Resolve the active route from either a legacy hash (#/shop) or a clean path
+  // (/shop). Clean paths are canonical for SEO; hash routes still work.
+  function readRouteFromLocation() {
+    const hash = window.location.hash || "";
+    if (/^#\//.test(hash)) return hash.slice(1) || "/";
+    const pathname = window.location.pathname || "/";
+    const search = window.location.search || "";
+    return (pathname || "/") + search;
+  }
+
+  function routeUrlForPath(routePath) {
+    const p = String(routePath || "/");
+    return p.startsWith("/") ? p : "/" + p;
+  }
+
+  function normalizeLocationToPath(routePath) {
+    if (!/^#\//.test(window.location.hash || "")) return;
+    try {
+      window.history.replaceState(window.history.state, "", routeUrlForPath(routePath));
+    } catch { }
+  }
+
+  function navigateToPath(routePath) {
+    const target = routeUrlForPath(routePath);
+    const current = (window.location.pathname || "/") + (window.location.search || "");
+    if (target === current) {
+      resolveRoute();
+      return;
+    }
+    try {
+      window.history.pushState({ hc: activeHistoryIdx + 1 }, "", target);
+      resolveRoute();
+    } catch {
+      window.location.hash = "#" + target;
+    }
+  }
+
+  function emitRouteRendered(detail) {
+    try {
+      window.dispatchEvent(new CustomEvent("racex:route-rendered", { detail: Object.assign({ path: readRouteFromLocation() }, detail || {}) }));
+    } catch { }
+  }
+
   const landedOnHome = (() => {
-    const p = (window.location.hash || "#/").replace(/^#/, "") || "/";
+    const p = (readRouteFromLocation() || "/").split("?")[0] || "/";
     return (
       p === "/" ||
       p === "/services" ||
@@ -189,6 +232,61 @@
       desc: "Ergonomic suede neck pillows and contoured seat cushions tailored for supportive posture on every journey."
     }
   };
+
+  // Visible FAQ content — mirrors the FAQPage structured data in /seo/shared.mjs
+  // so the on-page Q&A and the JSON-LD stay in sync (AEO).
+  const HOME_FAQS = [
+    {
+      q: "What are automotive window films?",
+      a: "Automotive window films are thin, optical-grade laminates applied to a car's glass to manage solar heat, ultraviolet radiation and glare while keeping the view clear. RaceX window films from Royal Car Accessories are installed on side and rear glass, with fitment confirmed for your specific vehicle at the Vijayawada studio."
+    },
+    {
+      q: "What are the benefits of automotive window films?",
+      a: "Quality films reduce cabin heat load, block a high share of ultraviolet radiation, cut glare, help protect interior trims and upholstery from fading, and add daytime privacy. RaceX films are built for solar heat control with optical clarity so night driving stays comfortable."
+    },
+    {
+      q: "What is the difference between carbon-infused and nano-ceramic films?",
+      a: "RaceX RXG is a carbon-infused film with a 3-year stated warranty, while RXC is a nano-ceramic film with a 5-year stated warranty. Carbon-infused films use carbon particles for heat and glare control at an accessible price point; nano-ceramic films use ceramic nano-particles for strong infrared rejection and clarity. Both RaceX films are non-metallic, are stated to block up to 99% of UV rays and reject up to 89% of infrared rays."
+    },
+    {
+      q: "How do automotive films help reduce solar heat?",
+      a: "The sun's heat reaches the cabin mainly as visible light and infrared radiation. Solar-control films reject a portion of infrared energy and absorb or reflect part of the visible spectrum, so less heat enters through the glass and the air-conditioning system has less work to do."
+    },
+    {
+      q: "How does UV protection work?",
+      a: "Ultraviolet radiation carries little heat but causes interior fading and skin exposure. UV-blocking window films capture UV rays before they pass through the glass, helping protect dashboards, seats and occupants. RaceX films are stated to block up to 99% of UV rays."
+    },
+    {
+      q: "What is infrared rejection?",
+      a: "Infrared (IR) radiation is the invisible part of sunlight that carries most of the heat. Infrared rejection describes how much of that IR energy a film prevents from passing through glass. Higher IR rejection generally means less radiant heat inside the car, although total heat control also depends on visible light transmission and film construction."
+    },
+    {
+      q: "Do non-metallic films affect GPS connectivity?",
+      a: "No. RaceX carbon-infused (RXG) and nano-ceramic (RXC) films are non-metallic, so they do not use the metal layers that can weaken GPS, mobile signal, Wi-Fi or keyless-entry reception. That makes them a practical choice for modern connected cars."
+    },
+    {
+      q: "How should automotive window films be maintained?",
+      a: "Follow the fitter's curing advice, which usually means keeping windows rolled up and avoiding cleaning for the first few days after installation. After that, clean with a soft microfibre cloth and a mild soap-and-water solution. Avoid ammonia-based glass cleaners, abrasive pads and sharp scrapers, which can scratch the film surface."
+    },
+    {
+      q: "How do I select the appropriate RaceX film?",
+      a: "Compare RXG and RXC by warranty period, heat-rejection expectations, visibility at night and budget. RXC nano-ceramic is the premium pick for stronger infrared rejection and clarity with a 5-year stated warranty; RXG carbon-infused is the value-focused 3-year option. Share your car model and usage with the studio so fitment and permitted visible-light transmission can be confirmed."
+    },
+    {
+      q: "Where is Royal Car Accessories located in Vijayawada?",
+      a: "Royal Car Accessories is at #2B, Beside New Andhra Hospital, Beside 5th Number Bus Stop, Governorpet, Vijayawada – 520002, Andhra Pradesh. Call 63099 41111 or email royalaccessories7712racex@gmail.com to confirm availability and book a fitting slot."
+    },
+    {
+      q: "Are automotive window films legal in India?",
+      a: "Indian vehicle glazing is regulated under the Central Motor Vehicles Rules and applicable standards, which specify permitted visible light transmission and other conditions. UV rejection or infrared rejection on its own does not make an installation road-legal. Royal Car Accessories confirms permitted film options for your vehicle and explains compliance before fitting; this information is technical and not legal advice."
+    }
+  ];
+
+  function isGlassFilmProduct(product) {
+    return /glass\s*film|window\s*film|sun\s*film|tint/i.test(
+      [product && product.category, product && product.name, product && product.slug].filter(Boolean).join(" ")
+    );
+  }
 
   function preloadServiceImages() {
     Object.values(SHOWCASE_ACCESSORY_MEDIA).forEach((entry) => {
@@ -2015,6 +2113,7 @@
                   <span class="hero-line"><span class="accent-word">ORDINARY</span></span>
                 </h1>
                 <p class="hero-subtitle">Premium automotive upgrades. Precision detailing. Protection that makes every drive exceptional.</p>
+                <h2 class="sr-only">RaceX automotive window films, Android infotainment, car audio and premium car accessories in Governorpet, Vijayawada</h2>
               </div>
             </div>
 
@@ -2155,6 +2254,9 @@
               <span class="line-mask"><span class="line-inner">COMPLETE AUTOMOTIVE <span class="gold-word">ACCESSORIES</span></span></span>
               <span class="line-mask" data-stagger="1"><span class="line-inner">UPGRADE YOUR DRIVE</span></span>
             </h2>
+            <p class="section-intro body-copy">
+              From <a href="#/product/racex-rxc-performance-glass-film-5yr">RaceX automotive window films</a> and Android infotainment to LED lighting, car audio and custom interior upgrades, explore the car accessories we fit at our Governorpet, Vijayawada studio. <a href="#/shop">Browse the full accessories catalogue</a> or <a href="#/about">learn more about Royal Car Accessories</a>.
+            </p>
           </div>
         </div>
 
@@ -2167,6 +2269,7 @@
       <!-- SECTION 4 — INTERACTIVE 3D CAR SHOWROOM & CONFIGURATOR -->
       <section id="section-dismantle" class="pinned-wrapper" style="height: ${CFG.sections.dismantleHeightVh}vh;" aria-label="Interactive 3D Car Showroom">
         <div class="sticky-stage">
+          <h2 class="sr-only">Interactive 3D car showroom — explore Android systems, LED headlight bulbs, car glass films, speakers, seat covers and car mats</h2>
           <div id="showroom-3d-mount" class="showroom-3d-mount"></div>
 
           <div class="stage-progress-track" aria-hidden="true">
@@ -2188,6 +2291,10 @@
               </h2>
             </div>
           </div>
+
+          <p class="section-intro body-copy">
+            Shop RaceX glass films, LED headlight bulbs, projectors, Android frames, stereos, speakers and everyday car accessories in Vijayawada. Every price is listed in INR including 18% GST and fitted at our Governorpet studio. <a href="#/shop">Shop all products</a>.
+          </p>
 
           <div class="racex-subhead-row">
             <span class="mono-label racex-subhead-kicker" id="home-featured-heading">FEATURED ACCESSORIES</span>
@@ -2230,6 +2337,9 @@
             <h2 class="display-store reveal-headline">
               <span class="line-mask"><span class="line-inner">Everyday <span class="accent-word">essentials</span>, built to last</span></span>
             </h2>
+            <p class="section-intro body-copy">
+              Seat covers, neck pillows, floor mats, steering covers, sunshades, chrome kits and car care essentials for daily driving. <a href="#/general-products">View all general products</a> or <a href="#/seat-covers">explore model-specific seat covers</a>.
+            </p>
           </div>
 
           <div class="pricing-table-wrap general-products-shell">
@@ -2312,6 +2422,9 @@
               <p class="body-copy" style="margin-top: 18px;">
                 Looking for the right upgrade, protection solution or customization for your vehicle? Talk to the ROYAL ACCESSORIES team and let us help you find the right solution.
               </p>
+              <p class="section-intro body-copy">
+                Planning a studio visit in Vijayawada? <a href="#/services">See all automotive services</a>, <a href="#/seat-covers">explore custom seat covers</a> or <a href="#/shop">browse the accessories catalogue</a> before you arrive.
+              </p>
 
               <div class="visit-contact-list">
                 <div class="visit-contact-row">
@@ -2356,14 +2469,14 @@
                     ${CFG.images.shopfront
         ? mediaSlotHtml({
           src: CFG.images.shopfront,
-          alt: "ROYAL ACCESSORIES shopfront — Governerpet, Vijayawada",
+          alt: "ROYAL ACCESSORIES shopfront — Governorpet, Vijayawada",
           fallbackName: "royal-shopfront.jpg",
           lazy: true
         })
-        : `<div class="shopfront-placeholder" role="img" aria-label="ROYAL ACCESSORIES studio — Governerpet, Vijayawada">
+        : `<div class="shopfront-placeholder" role="img" aria-label="ROYAL ACCESSORIES studio — Governorpet, Vijayawada">
                              <span class="mono-label orange">AUTOMOTIVE CUSTOMIZATION STUDIO</span>
                              <span class="shopfront-placeholder-title">ROYAL ACCESSORIES</span>
-                             <span class="mono-label">GOVERNERPET · VIJAYAWADA</span>
+                             <span class="mono-label">GOVERNORPET · VIJAYAWADA</span>
                            </div>`
       }
                   </div>
@@ -2405,6 +2518,27 @@
                 <div id="enq-feedback" aria-live="polite"></div>
               </form>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7 — FAQ (Answer Engine Optimisation) -->
+      <section id="section-faq" class="faq-section section-pad" aria-label="Frequently asked questions about automotive window films">
+        <div class="container">
+          <div class="section-header">
+            <span class="mono-label orange">FAQ · WINDOW FILMS &amp; GLAZING</span>
+            <h2 class="display-store reveal-headline">
+              <span class="line-mask"><span class="line-inner">Automotive film questions, <span class="accent-word">answered</span></span></span>
+            </h2>
+          </div>
+          <div class="faq-list">
+            ${HOME_FAQS.map(
+              (item, idx) => `
+              <article class="faq-item" id="faq-${idx + 1}">
+                <h3 class="faq-q">${escapeHtml(item.q)}</h3>
+                <p class="body-copy faq-a">${escapeHtml(item.a)}</p>
+              </article>`
+            ).join("")}
           </div>
         </div>
       </section>
@@ -2701,6 +2835,9 @@
           window.open(url, "_blank", "noopener,noreferrer");
           fbEl.innerHTML = `<div class="inline-banner is-ok">ENQUIRY SAVED (REF ${escapeHtml(saved && saved.id ? saved.id.slice(0, 8).toUpperCase() : "OK")}) — WHATSAPP OPENED.</div>`;
           enqForm.reset();
+          try {
+            window.dispatchEvent(new CustomEvent("racex:enquiry-submit", { detail: { source: "home-enquiry-form", ref: saved && saved.id ? saved.id : null } }));
+          } catch { }
         } catch (err) {
           fbEl.innerHTML = `<div class="inline-banner is-error">${escapeHtml((err && err.message) || "COULD NOT SUBMIT ENQUIRY. PLEASE TRY AGAIN.")}</div>`;
         } finally {
@@ -4506,6 +4643,9 @@
             <span class="mono-label orange">GENERAL PRODUCTS</span>
             <h1 class="display-store" data-page-heading tabindex="-1">Everyday <span class="accent-word">essentials</span>, built to last</h1>
           </div>
+          <p class="page-intro body-copy">
+            Seat covers, neck pillows, floor mats, steering covers, sunshades, chrome kits and car care products for everyday driving, available from Royal Car Accessories in Governorpet, Vijayawada. <a href="#/shop">Shop performance, lighting and audio upgrades</a>.
+          </p>
 
           <div class="shop-controls">
             <div class="shop-search-wrap">
@@ -4631,6 +4771,9 @@
             <span class="mono-label orange">SHOP — ROYAL ACCESSORIES</span>
             <h1 class="display-store" data-page-heading tabindex="-1"><span class="accent-word">Shop</span> accessories</h1>
           </div>
+          <p class="page-intro body-copy">
+            Browse RaceX window films, LED headlight bulbs and projectors, Android frames and stereos, speakers and general car accessories with studio fitting in Vijayawada. Prices are listed in INR including 18% GST. Looking for <a href="#/seat-covers">model-specific seat covers</a> or <a href="#/general-products">everyday essentials</a>?
+          </p>
 
           <div class="shop-controls">
             <div class="shop-search-wrap">
@@ -5098,11 +5241,13 @@
               <span>BACK</span>
             </button>
             <nav class="breadcrumb mono-label" aria-label="Breadcrumb">
+              <a href="#/">HOME</a>
+              <span>/</span>
               <a href="#/shop">PRODUCTS</a>
               <span>/</span>
-              <span>${escapeHtml(product.category)}</span>
+              <a href="#/shop?cat=${encodeURIComponent(product.category || "")}">${escapeHtml(product.category)}</a>
               <span>/</span>
-              <span style="color: var(--white);">${escapeHtml(product.name)}</span>
+              <span style="color: var(--white);" aria-current="page">${escapeHtml(product.name)}</span>
             </nav>
           </div>
 
@@ -5149,6 +5294,10 @@
               </span>
 
               <p class="body-copy pdp-desc">${escapeHtml(product.description)}</p>
+              
+              ${isGlassFilmProduct(product)
+                      ? `<p class="pdp-compliance-note"><strong>Regulatory note:</strong> Indian vehicle glazing is regulated under the Central Motor Vehicles Rules and applicable standards, which specify permitted visible light transmission and other conditions. UV rejection or infrared rejection on its own does not make an installation road-legal. Royal Car Accessories confirms permitted film options for your vehicle before fitting; this information is technical and not legal advice.</p>`
+                      : ""}
 
               ${(Array.isArray(product.specs) && product.specs.length > 0) ||
         (Array.isArray(product.variants) && product.variants.length > 0) ||
@@ -5222,6 +5371,10 @@
       }
                 </div>
               </div>
+
+              <p class="pdp-internal-links body-copy">
+                Looking for more ${escapeHtml(product.category)} options? <a href="#/shop?cat=${encodeURIComponent(product.category || "")}">Browse all ${escapeHtml(product.category)}</a> · <a href="#/services">installation services</a> · <a href="#/visit">book studio fitting in Vijayawada</a>.
+              </p>
             </div>
           </div>
 
@@ -5324,6 +5477,7 @@
     }
 
     bindQuickAddButtons(appEl);
+    emitRouteRendered({ route: "product", path: "/product/" + encodeURIComponent(product.slug || product.id), product });
   }
 
   function renderCartPage(bannerMessage = "") {
@@ -8346,10 +8500,14 @@
 
   // ---- Router ----
   function resolveRoute() {
-    const raw = window.location.hash || "#/";
-    const rawWithoutQuery = raw.split("?")[0];
-    const path = rawWithoutQuery.replace(/^#/, "") || "/";
+    const rawRoute = readRouteFromLocation();
+    const rawWithoutQuery = String(rawRoute || "/").split("?")[0] || "/";
+    const path = rawWithoutQuery || "/";
     const parts = path.split("/").filter(Boolean);
+    const raw = routeUrlForPath(rawRoute || "/");
+
+    // Rewrite legacy /#/shop URLs to clean /shop paths without adding history.
+    normalizeLocationToPath(raw);
 
     let restoreEntry = null;
     if (!initialRouteResolved) {
@@ -8416,6 +8574,7 @@
       }
       syncNavScrollState();
       syncNavActiveLinks(path);
+      emitRouteRendered({ route: "home", path });
       return;
     }
 
@@ -8486,6 +8645,7 @@
     }
     syncNavScrollState();
     syncNavActiveLinks(path);
+    emitRouteRendered({ route: currentRoute, path });
   }
 
   function syncNavActiveLinks(path) {
@@ -9276,9 +9436,9 @@
           <div class="seat-col-banner">
             <div>
               <div class="seat-col-crumb">
-                <span>SEAT COVERS</span>
+                <a href="#/seat-covers">SEAT COVERS</a>
                 <span>&rsaquo;</span>
-                <span>${escapeHtml(make.name)}</span>
+                <a href="#/seat-covers/${escapeHtml(make.id)}">${escapeHtml(make.name)}</a>
                 <span>&rsaquo;</span>
                 <span>${escapeHtml(model)}</span>
               </div>
@@ -9287,6 +9447,9 @@
               </h1>
               <p class="body-copy" style="margin-top: 12px;">
                 Tailored seat covers and upholstery upgrades prepared for the ${escapeHtml(make.name + " " + model)} at our Vijayawada studio.
+              </p>
+              <p class="page-intro body-copy" style="margin: 8px 0 0;">
+                Choose custom-fit seat covers in Nappa leather, art leather or suede for your ${escapeHtml(make.name + " " + model)}. <a href="#/shop">Browse all car accessories</a> or <a href="#/visit">book a studio fitting in Governorpet, Vijayawada</a>.
               </p>
               <div class="seat-col-specs">
                 <span class="seat-col-pill">STUDIO INSTALLATION: VIJAYAWADA</span>
@@ -9353,12 +9516,12 @@
               </strong>
               <p class="body-copy" style="margin:0;">
                 There is currently no pre-stocked ready SKU listed in the online catalogue for ${escapeHtml(make.name + " " + model)}.
-                Contact ROYAL ACCESSORIES on WhatsApp or visit our Beside New Andhra Hospital, Beside 5th Number Bus stop, Governerpet, Vijayawada studio to inspect Nappa/art-leather swatches and confirm exact model-year pricing and fitting slots.
+                Contact ROYAL ACCESSORIES on WhatsApp or visit our Beside New Andhra Hospital, Beside 5th Number Bus Stop, Governorpet, Vijayawada studio to inspect Nappa/art-leather swatches and confirm exact model-year pricing and fitting slots.
               </p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:12px;">
               <a href="${escapeHtml(whatsappUrl(waMsg))}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Enquire on WhatsApp</a>
-              <a href="tel:${escapeHtml(CFG.contact.phoneHref || "+919912438876")}" class="btn btn-outline btn-sm">Call ${escapeHtml(CFG.contact.phoneDisplay || "9912438876")}</a>
+              <a href="tel:${escapeHtml(CFG.contact.phoneHref || CFG.contact.phoneTel || "+916309941111")}" class="btn btn-outline btn-sm">Call ${escapeHtml(CFG.contact.phoneDisplay || "63099 41111")}</a>
               <a href="#/visit" class="btn btn-outline btn-sm" data-scroll-target="enquiry-form">Book Studio Fitting</a>
             </div>
           </div>
@@ -9504,6 +9667,34 @@
       }
     }
   });
+
+  // Clean-path navigation: intercept internal hash/path links so the address
+  // bar shows canonical paths (/shop, /product/slug) while the SPA renders.
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target && e.target.nodeType === 1 ? e.target.closest("a[href]") : null;
+    if (!link) return;
+    if (link.target && link.target !== "_self") return;
+    if (link.hasAttribute("download")) return;
+    const href = link.getAttribute("href") || "";
+    let routePath = null;
+    if (href.startsWith("#/")) {
+      routePath = href.slice(1);
+    } else if (
+      href.startsWith("/") &&
+      !href.startsWith("//") &&
+      !/^\/(api|assets|app|f2|f3|f4|f5|draco|car-colors|generated-products)\//.test(href) &&
+      !/\.[a-z0-9]{2,5}(\?|#|$)/i.test(href)
+    ) {
+      routePath = href;
+    }
+    if (routePath == null) return;
+    e.preventDefault();
+    closeMobileMenu();
+    navigateToPath(routePath);
+  });
+
+  window.addEventListener("popstate", resolveRoute);
 
   // Escape & Focus trap for Cart Drawer + Mobile Menu
   document.addEventListener("keydown", (e) => {

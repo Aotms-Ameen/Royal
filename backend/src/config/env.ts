@@ -67,6 +67,17 @@ const schema = z.object({
   RAZORPAY_KEY_SECRET: z.string().default(""),
   RAZORPAY_WEBHOOK_SECRET: z.string().default(""),
 
+  // Optional local LLM for the JARVIS assistant (Ollama). Leave OLLAMA_MODEL
+  // blank to run on the built-in engine only — no paid APIs required.
+  OLLAMA_BASE_URL: z
+    .string()
+    .default("http://127.0.0.1:11434")
+    .refine(
+      (value) => z.string().url().safeParse(value).success,
+      "OLLAMA_BASE_URL must be a valid URL, e.g. http://127.0.0.1:11434",
+    ),
+  OLLAMA_MODEL: z.string().default(""),
+
   TRUST_PROXY: booleanish.default("false"),
 });
 
