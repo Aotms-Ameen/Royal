@@ -3,10 +3,13 @@ import { assistantLimiter } from "../../middleware/rateLimit";
 import { validate } from "../../middleware/validate";
 import {
   assistantChatSchema,
+  assistantSpeakSchema,
   assistantVoiceSchema,
   type AssistantChatInput,
+  type AssistantSpeakInput,
   type AssistantVoiceInput,
 } from "./assistant.schema";
+import { synthesizeGeminiSpeech } from "./assistant.gemini";
 import { getAssistantStatus, handleAssistantChat, handleAssistantVoice } from "./assistant.service";
 
 /**
@@ -35,4 +38,23 @@ assistantRouter.post("/voice", assistantLimiter, validate(assistantVoiceSchema),
 
   res.setHeader("Cache-Control", "no-store");
   res.json(response);
+});
+
+assistantRouter.post("/speak", assistantLimiter, validate(assistantSpeakSchema), async (req, res) => {
+  const input = req.body as AssistantSpeakInput;
+  const speech = await synthesizeGeminiSpeech(input.text, input.language);
+
+  if (!speech) {
+    res.status(503).json({
+      error: {
+        code: "TTS_UNAVAILABLE",
+        message: "Gemini voice synthesis is currently unavailable.",
+      },
+    });
+    return;
+  }
+
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", speech.mimeType);
+  res.send(speech.audio);
 });

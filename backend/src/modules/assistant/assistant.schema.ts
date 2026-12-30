@@ -43,7 +43,19 @@ export const assistantVoiceSchema = z
   })
   .strict();
 
+export const assistantSpeakSchema = z
+  .object({
+    text: z
+      .string()
+      .trim()
+      .min(1, "Text is required.")
+      .max(600, "Text is too long for speech."),
+    language: z.enum(["auto", "en", "te"]).default("en"),
+  })
+  .strict();
+
 export type AssistantChatInput = z.infer<typeof assistantChatSchema>;
 export type AssistantVoiceInput = z.infer<typeof assistantVoiceSchema>;
+export type AssistantSpeakInput = z.infer<typeof assistantSpeakSchema>;
 
 export type AssistantLanguage = "en" | "te";

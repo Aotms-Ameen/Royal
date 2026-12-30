@@ -81,6 +81,8 @@ const schema = z.object({
   // Optional cloud LLM for the JARVIS assistant (Google Gemini).
   GEMINI_API_KEY: z.string().default(""),
   GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
+  GEMINI_TTS_MODEL: z.string().default("gemini-3.8-flash-lite-tts"),
+  GEMINI_TTS_VOICE: z.string().default("Kore"),
 
   TRUST_PROXY: booleanish.default("false"),
 });

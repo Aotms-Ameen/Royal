@@ -267,3 +267,115 @@ export async function runGeminiVoiceChat(params: {
     clearTimeout(timer);
   }
 }
+
+function pcm16ToWav(pcm: Buffer, sampleRate = 24000): Buffer {
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(1, 22); // mono
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+function cleanTextForTts(text: string, language: AssistantLanguage | "auto"): string {
+  const telugu = language === "te";
+  return text
+    .replace(/₹\s*/g, telugu ? " రూపాయలు " : " rupees ")
+    .replace(/[•·—–]/g, ", ")
+    .replace(/["*_#`>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export type GeminiSpeechResult = {
+  audio: Buffer;
+  mimeType: string;
+};
+
+/**
+ * Generates crisp neural speech using Gemini's native TTS model (default female
+ * voice `Kore` for clarity and fluency across English & Telugu).
+ */
+export async function synthesizeGeminiSpeech(
+  text: string,
+  language: AssistantLanguage | "auto" = "en",
+): Promise<GeminiSpeechResult | null> {
+  if (!geminiEnabled()) return null;
+
+  const spoken = cleanTextForTts(text, language);
+  if (!spoken) return null;
+
+  const model = (env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts").trim();
+  const voiceName = (env.GEMINI_TTS_VOICE || "Kore").trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY.trim())}`;
+
+  const body = {
+    contents: [{ parts: [{ text: spoken }] }],
+    generationConfig: {
+      responseModalities: ["AUDIO"],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName },
+        },
+      },
+    },
+  };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18_000);
+
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      logger.warn("gemini tts failed", { status: res.status, model, voiceName, detail: errText.slice(0, 220) });
+      return null;
+    }
+
+    const data = (await res.json()) as {
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{
+            inlineData?: { mimeType?: string; data?: string };
+          }>;
+        };
+      }>;
+    };
+
+    const inline = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+    if (!inline?.data) return null;
+
+    const rawMime = (inline.mimeType || "audio/wav").toLowerCase();
+    const rawBuf = Buffer.from(inline.data, "base64");
+
+    if (rawMime.includes("l16") || rawMime.includes("pcm")) {
+      const rateMatch = rawMime.match(/rate=(\d+)/);
+      const rate = rateMatch && rateMatch[1] ? Number.parseInt(rateMatch[1], 10) : 24000;
+      return { audio: pcm16ToWav(rawBuf, Number.isFinite(rate) ? rate : 24000), mimeType: "audio/wav" };
+    }
+
+    return { audio: rawBuf, mimeType: rawMime.split(";")[0] || "audio/wav" };
+  } catch (err) {
+    logger.warn("gemini tts error", {
+      message: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

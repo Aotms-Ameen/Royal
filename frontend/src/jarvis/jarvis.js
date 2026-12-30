@@ -839,6 +839,76 @@ export function initJarvis() {
 
   /* ── text-to-speech ──────────────────────────────────────────────────── */
 
+  let ttsAudio = null;
+  let ttsObjectUrl = "";
+  let ttsAbort = null;
+  let ttsToken = 0;
+
+  function cancelGeminiTts() {
+    ttsToken += 1;
+    if (ttsAbort) {
+      try { ttsAbort.abort(); } catch (_) { /* ignore */ }
+      ttsAbort = null;
+    }
+    if (ttsAudio) {
+      try {
+        ttsAudio.onplaying = null;
+        ttsAudio.onended = null;
+        ttsAudio.onerror = null;
+        ttsAudio.pause();
+        ttsAudio.removeAttribute("src");
+        ttsAudio.load();
+      } catch (_) { /* ignore */ }
+      ttsAudio = null;
+    }
+    if (ttsObjectUrl) {
+      try { URL.revokeObjectURL(ttsObjectUrl); } catch (_) { /* ignore */ }
+      ttsObjectUrl = "";
+    }
+  }
+
+  async function fetchGeminiSpeechBlob(text, language, signal) {
+    const cleanText = String(text || "").trim().slice(0, 600);
+    if (!cleanText) return null;
+    const payload = { text: cleanText, language: language === "te" ? "te" : "en" };
+    const env = window.__ROYAL_ENV__ || {};
+    const bases = Array.from(new Set([env.apiBaseUrl || "/api/v1", env.apiFallbackBaseUrl || "http://localhost:4000/api/v1"]));
+    let lastError = null;
+    for (let i = 0; i < bases.length; i += 1) {
+      const base = bases[i];
+      try {
+        const res = await fetch(`${base}/assistant/speak`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          credentials: "include",
+          signal,
+        });
+        if (!res.ok) {
+          const err = new Error(`TTS request failed (${res.status}).`);
+          err.status = res.status;
+          throw err;
+        }
+        const contentType = String(res.headers.get("content-type") || "").toLowerCase();
+        if (!contentType.includes("audio/")) {
+          throw new Error("TTS response was not audio.");
+        }
+        const blob = await res.blob();
+        if (!blob || blob.size < 200) {
+          throw new Error("TTS audio response was empty.");
+        }
+        return blob;
+      } catch (error) {
+        if (error && error.name === "AbortError") throw error;
+        lastError = error;
+        const retryable = error && (error.name === "TypeError" || error.status === 404 || error.status >= 500);
+        if (i < bases.length - 1 && retryable) continue;
+        throw error;
+      }
+    }
+    throw lastError || new Error("Gemini TTS service is unreachable.");
+  }
+
   function scheduleAutoListen() {
     window.clearTimeout(autoListenTimer);
     autoListenTimer = window.setTimeout(() => {
@@ -846,10 +916,10 @@ export function initJarvis() {
     }, AUTO_LISTEN_DELAY_MS);
   }
 
-  async function speakReply(data) {
-    const langCode = data.language === "te" ? "te-IN" : "en-IN";
+  async function speakReplyWithBrowserFallback(data, langCode) {
+    if (!panelOpen) return;
     if (!speaker) {
-      setState("idle", "Voice playback isn't supported in this browser — replies are shown as text.");
+      setState("idle", "Voice playback isn't available right now — replies are shown as text.");
       if (voiceMode && !muted) scheduleAutoListen();
       return;
     }
@@ -888,9 +958,81 @@ export function initJarvis() {
     }
   }
 
+  async function speakReply(data) {
+    const replyText = String((data && data.reply) || "").trim();
+    const replyLang = data && data.language === "te" ? "te" : "en";
+    const langCode = replyLang === "te" ? "te-IN" : "en-IN";
+    if (!replyText) {
+      setState("idle");
+      if (voiceMode && !muted) scheduleAutoListen();
+      return;
+    }
+
+    cancelGeminiTts();
+    if (speaker) speaker.cancel();
+    const activeToken = ttsToken;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    ttsAbort = controller;
+    pendingVoiceNote = "";
+
+    setState(
+      "speaking",
+      replyLang === "te"
+        ? "సమాధానం చెప్తోంది… మాట్లాడితే ఆపగలరు."
+        : "Speaking… tap the orb or mic to interrupt.",
+    );
+
+    // Primary: native Gemini neural female voice (identical clarity across Chrome & all devices).
+    try {
+      const blob = await fetchGeminiSpeechBlob(replyText, replyLang, controller ? controller.signal : undefined);
+      if (activeToken !== ttsToken || !panelOpen) return;
+      ttsAbort = null;
+      if (!blob) throw new Error("Empty Gemini audio.");
+
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.preload = "auto";
+      ttsObjectUrl = url;
+      ttsAudio = audio;
+
+      await new Promise((resolve, reject) => {
+        audio.onplaying = () => {
+          if (activeToken !== ttsToken) return;
+          syntheticStart = performance.now();
+          if (state !== "speaking") setState("speaking");
+        };
+        audio.onended = () => {
+          if (activeToken !== ttsToken) return;
+          cancelGeminiTts();
+          finishSpeaking("ended");
+          resolve();
+        };
+        audio.onerror = () => {
+          if (activeToken !== ttsToken) return;
+          reject(new Error("Audio playback failed."));
+        };
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise.catch(reject);
+        }
+      });
+      return;
+    } catch (error) {
+      if (activeToken !== ttsToken || !panelOpen) return;
+      if (error && error.name === "AbortError") return;
+      cancelGeminiTts();
+    }
+
+    // Offline / fallback only: browser speechSynthesis if Gemini TTS is temporarily unreachable.
+    await speakReplyWithBrowserFallback(data, langCode);
+  }
+
   function finishSpeaking(reason) {
     if (state !== "speaking") return;
-    if (reason === "timeout" && speaker) speaker.cancel();
+    if (reason === "timeout") {
+      cancelGeminiTts();
+      if (speaker) speaker.cancel();
+    }
     const failed = reason === "unavailable" || reason === "error" || reason === "language-unavailable";
     const note = failed
       ? "Voice playback isn't available right now — replies are shown as text."
@@ -912,6 +1054,7 @@ export function initJarvis() {
 
   function stopSpeaking() {
     window.clearTimeout(autoListenTimer);
+    cancelGeminiTts();
     if (speaker) speaker.cancel();
     if (state === "speaking") setState("idle");
   }
@@ -1057,6 +1200,7 @@ export function initJarvis() {
 
     window.clearTimeout(errorTimer);
     window.clearTimeout(autoListenTimer);
+    cancelGeminiTts();
     if (speaker) speaker.cancel();
 
     // Prefer native Gemini voice recording (works reliably across all browsers & Telugu/English)
@@ -1114,6 +1258,7 @@ export function initJarvis() {
     window.clearTimeout(autoListenTimer);
     window.clearTimeout(errorTimer);
     if (recognizer) recognizer.abort();
+    cancelGeminiTts();
     if (speaker) speaker.cancel();
     clearInterim();
     setState("idle", "Stopped. Tap the mic when you want to talk again.");
@@ -1170,6 +1315,7 @@ export function initJarvis() {
     }
     cleanupAudioCapture();
     if (recognizer) recognizer.abort();
+    cancelGeminiTts();
     if (speaker) speaker.cancel();
     clearInterim();
     stopLevelLoop();
@@ -1312,6 +1458,7 @@ export function initJarvis() {
   }
 
   window.addEventListener("pagehide", () => {
+    cancelGeminiTts();
     if (speaker) speaker.cancel();
     if (recognizer) recognizer.abort();
   });
