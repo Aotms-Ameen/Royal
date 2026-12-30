@@ -289,6 +289,10 @@ function pcm16ToWav(pcm: Buffer, sampleRate = 24000): Buffer {
 function cleanTextForTts(text: string, language: AssistantLanguage | "auto"): string {
   const telugu = language === "te";
   return text
+    .replace(/\bRaceX\b/gi, "Race X")
+    .replace(/\b(LED|USB|GPS|HD|DSP|RMS|AC)\b/gi, word => word.toUpperCase().split("").join(" "))
+    .replace(/₹\s*(\d+(?:,\d+)*(?:\.\d+)?)/g, (_, amount) =>
+      " " + amount.replace(/,/g, "") + (telugu ? " రూపాయలు" : " rupees"))
     .replace(/₹\s*/g, telugu ? " రూపాయలు " : " rupees ")
     .replace(/[•·—–]/g, ", ")
     .replace(/["*_#`>]/g, " ")
@@ -314,12 +318,23 @@ export async function synthesizeGeminiSpeech(
   const spoken = cleanTextForTts(text, language);
   if (!spoken) return null;
 
+  const delivery = language === "te" || (language === "auto" && /[\u0C00-\u0C7F]/.test(spoken))
+    ? "Use natural conversational Andhra Telugu with clear Indian English for English terms."
+    : "Use natural, conversational Indian English.";
+  const speechPrompt = [
+    "Read only the transcript aloud, exactly as written. Do not translate or add commentary.",
+    delivery,
+    "Speak warmly at a measured pace with steady volume. Articulate model names and prices clearly. Pause briefly between items and sentences.",
+    "Transcript:",
+    spoken,
+  ].join("\n");
+
   const model = (env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts").trim();
   const voiceName = (env.GEMINI_TTS_VOICE || "Kore").trim();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY.trim())}`;
 
   const body = {
-    contents: [{ parts: [{ text: spoken }] }],
+    contents: [{ parts: [{ text: speechPrompt }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: {
