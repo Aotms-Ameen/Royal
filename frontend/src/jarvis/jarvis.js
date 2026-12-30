@@ -737,6 +737,14 @@ export function initJarvis() {
     }
   }
 
+  function isEmbeddedPreview() {
+    try {
+      return window.self !== window.top;
+    } catch (error) {
+      return true;
+    }
+  }
+
   function handleRecognitionError(code) {
     if (code === "aborted") return;
     if (code === "language-not-supported" && activeRecognitionLang === "te-IN") {
@@ -751,6 +759,28 @@ export function initJarvis() {
           "ఈ బ్రౌజర్‌లో తెలుగు వాయిస్ ఇన్‌పుట్ లేదు — ఇంగ్లీష్‌లో వినడానికి ప్రయత్నిస్తున్నాను. కింద తెలుగులో టైప్ చేయవచ్చు."
         )
       );
+      return;
+    }
+    if ((code === "not-allowed" || code === "service-not-allowed") && window.isSecureContext === false) {
+      setState(
+        "error",
+        pickLocal(
+          "Voice input needs a secure address (HTTPS or localhost). Open the site there, or type your question below.",
+          "వాయిస్ ఇన్‌పుట్‌కు HTTPS లేదా localhost అవసరం. సురక్షిత చిరునామాలో సైట్ తెరవండి, లేదా కింద టైప్ చేయండి."
+        )
+      );
+      inputEl.focus({ preventScroll: true });
+      return;
+    }
+    if ((code === "not-allowed" || code === "service-not-allowed") && isEmbeddedPreview()) {
+      setState(
+        "error",
+        pickLocal(
+          "This embedded preview can't use the microphone. Open the site in Chrome or Edge, allow Microphone, then tap Mic — or type your question below.",
+          "ఈ ఎంబెడెడ్ ప్రివ్యూలో మైక్రోఫోన్ పని చేయదు. సైట్‌ను Chrome లేదా Edgeలో తెరిచి, మైక్రోఫోన్ అనుమతించి, మళ్లీ Mic నొక్కండి — లేదా కింద టైప్ చేయండి."
+        )
+      );
+      inputEl.focus({ preventScroll: true });
       return;
     }
     const message = describeRecognitionError(code);

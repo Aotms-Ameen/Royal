@@ -37,7 +37,7 @@ export async function getMicrophonePermission() {
 
 const RECOGNITION_ERRORS = {
   "not-allowed":
-    "Microphone permission was blocked. Allow microphone access in your browser settings, then tap Mic again — or type your question below.",
+    "Microphone access is blocked for this site. Click the lock/settings icon in your browser's address bar, allow Microphone, then tap Mic again — or type your question below.",
   "service-not-allowed":
     "Microphone access is blocked by the browser. Allow mic access in site settings, or type your question below.",
   "audio-capture": "No microphone was found. Connect a microphone or type your question below.",
