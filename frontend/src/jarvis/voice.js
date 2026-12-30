@@ -186,7 +186,7 @@ export function createRecognizer(handlers) {
 export function normalizeForSpeech(text, langCode) {
   const telugu = String(langCode || "").toLowerCase().startsWith("te");
   return String(text || "")
-    .replace(/\bRaceX\b/gi, "Race X")
+    .replace(/\bRaceX\b/gi, telugu ? "రేస్ ఎక్స్" : "Race X")
     .replace(/\b(LED|USB|GPS|HD|DSP|RMS|AC)\b/gi, word => word.toUpperCase().split("").join(" "))
     .replace(/₹\s*(\d+(?:,\d+)*(?:\.\d+)?)/g, (_, amount) =>
       " " + amount.replace(/,/g, "") + (telugu ? " రూపాయలు" : " rupees"))
@@ -308,7 +308,8 @@ export function createSpeaker(handlers) {
     if (!pool.length) return null;
 
     const preferred =
-      pool.find((voice) => /google|natural|neural|online/i.test(voice.name || "")) ||
+      pool.find((voice) => /natural|neural|premium|enhanced/i.test(voice.name || "")) ||
+      pool.find((voice) => /google|online/i.test(voice.name || "")) ||
       pool.find((voice) => /microsoft/i.test(voice.name || "")) ||
       pool[0];
     return preferred || null;
@@ -415,7 +416,7 @@ export function createSpeaker(handlers) {
       } else {
         utterance.lang = langCode;
       }
-      utterance.rate = options.rate ?? 0.94;
+      utterance.rate = options.rate ?? (utterance.lang?.toLowerCase().startsWith("te") ? 0.9 : 0.94);
       utterance.pitch = options.pitch ?? 1;
       utterance.volume = 1;
 
