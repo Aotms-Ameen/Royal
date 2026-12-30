@@ -9353,7 +9353,7 @@
               </strong>
               <p class="body-copy" style="margin:0;">
                 There is currently no pre-stocked ready SKU listed in the online catalogue for ${escapeHtml(make.name + " " + model)}.
-                Contact ROYAL ACCESSORIES on WhatsApp or visit our Prakasam Road, Governerpet, Vijayawada studio to inspect Nappa/art-leather swatches and confirm exact model-year pricing and fitting slots.
+                Contact ROYAL ACCESSORIES on WhatsApp or visit our Beside New Andhra Hospital, Beside 5th Number Bus stop, Governerpet, Vijayawada studio to inspect Nappa/art-leather swatches and confirm exact model-year pricing and fitting slots.
               </p>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:12px;">

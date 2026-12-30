@@ -16,7 +16,7 @@ export function injectStructuredData() {
     logo: 'assets/logo/racex-logo.png',
     address: {
       '@type': 'PostalAddress',
-      streetAddress: '#2B, Near Old Andhra Hospital, Prakasam Road, Governerpet',
+      streetAddress: '#2B, Beside New Andhra Hospital, Beside 5th Number Bus stop, Governerpet',
       addressLocality: 'Vijayawada',
       addressRegion: 'Andhra Pradesh',
       postalCode: '520002',
@@ -223,7 +223,7 @@ export function renderIndexShell() {
             <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
             <circle cx="12" cy="10" r="2.5" />
           </svg>
-          <span><strong>ROYAL ACCESSORIES</strong> &middot; #2B, Near Old Andhra Hospital, Prakasam Road,
+          <span><strong>ROYAL ACCESSORIES</strong> &middot; #2B, Beside New Andhra Hospital, Beside 5th Number Bus stop,
             Governerpet, Vijayawada-520002, Andhra Pradesh.</span>
         </div>
       </div>

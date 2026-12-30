@@ -448,11 +448,11 @@ window.RACEX_CONFIG = {
     phoneTel: "+919912438876",
     whatsappNumber: "919912438876",
     email: "",
-    address: "#2B, Near Old Andhra Hospital, Prakasam Road, Governerpet, Vijayawada-520002, Andhra Pradesh.",
+    address: "#2B, Beside New Andhra Hospital, Beside 5th Number Bus stop, Governerpet, Vijayawada-520002, Andhra Pradesh.",
     cityTag: "VIJAYAWADA · ANDHRA PRADESH",
     // TODO: add the opening time and weekly days once confirmed
     hours: "Open · Closes 9 PM",
-    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Royal+Car+Accessories,+2B,+Near+Old+Andhra+Hospital,+Prakasam+Road,+Governerpet,+Vijayawada+520002,+Andhra+Pradesh"
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Royal+Car+Accessories,+2B,+Beside+New+Andhra+Hospital,+Beside+5th+Number+Bus+stop,+Governerpet,+Vijayawada+520002,+Andhra+Pradesh"
   },
 
   // Online store shipping, GST, coupons & checkout settings
