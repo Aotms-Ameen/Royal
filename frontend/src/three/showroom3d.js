@@ -4132,6 +4132,9 @@ import {
           try {
             localStorage.setItem(CAR_COLORS_STORAGE_KEY, JSON.stringify(state.carColors));
           } catch (_) { }
+          window.dispatchEvent(new CustomEvent("racex:car-config-changed", {
+            detail: { carId: target.id, colorId: chosen.id, source: "showroom" }
+          }));
           colorSwatchesEl.querySelectorAll("[data-car-color-id]").forEach((b) => {
             const match = b.getAttribute("data-car-color-id") === chosen.id;
             b.classList.toggle("is-active", match);
@@ -4143,7 +4146,7 @@ import {
       });
     }
 
-    function applySelectedCar(carId) {
+    function applySelectedCar(carId, { emit = true } = {}) {
       const canonicalId = LEGACY_MODEL_ID_MAP[carId] || carId;
       const next = SHOWROOM_CARS.find((c) => c.id === canonicalId);
       if (!next) return;
@@ -4161,6 +4164,11 @@ import {
         try {
           localStorage.setItem(CAR_COLORS_STORAGE_KEY, JSON.stringify(state.carColors));
         } catch (_) { }
+      }
+      if (emit) {
+        window.dispatchEvent(new CustomEvent("racex:car-config-changed", {
+          detail: { carId: next.id, colorId: selectedCol ? selectedCol.id : "", source: "showroom" }
+        }));
       }
 
       if (carBadgeThumb) {
@@ -6177,6 +6185,25 @@ import {
     };
     window.addEventListener("racex:products-ready", onProductsReady);
 
+    const onExternalCarConfig = (ev) => {
+      const detail = ev && ev.detail ? ev.detail : null;
+      if (!detail || detail.source === "showroom") return;
+      const canonicalId = LEGACY_MODEL_ID_MAP[detail.carId] || detail.carId;
+      const target = SHOWROOM_CARS.find((c) => c.id === canonicalId);
+      if (!target) return;
+      if (detail.colorId) {
+        const validPaint = target.colors.find((co) => co.id === detail.colorId);
+        if (validPaint) {
+          state.carColors[target.id] = validPaint.id;
+          try {
+            localStorage.setItem(CAR_COLORS_STORAGE_KEY, JSON.stringify(state.carColors));
+          } catch (_) { }
+        }
+      }
+      applySelectedCar(target.id, { emit: false });
+    };
+    window.addEventListener("racex:car-config-changed", onExternalCarConfig);
+
     function syncSize() {
       const w = canvasWrap.clientWidth || window.innerWidth;
       const h = canvasWrap.clientHeight || window.innerHeight;
@@ -6322,6 +6349,7 @@ import {
       resizeObs.disconnect();
       window.removeEventListener("orientationchange", onOrientationChange);
       window.removeEventListener("racex:products-ready", onProductsReady);
+      window.removeEventListener("racex:car-config-changed", onExternalCarConfig);
       window.removeEventListener("scroll", onNativeScroll);
       window.removeEventListener("keydown", onKeyDown);
       controls.dispose();

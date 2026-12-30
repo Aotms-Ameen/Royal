@@ -466,6 +466,241 @@ body.menu-open .jarvis-root {
   display: block;
 }
 
+/* ── Car & Color selector bar ─────────────────────────────────────────── */
+
+.jarvis-carbar {
+  flex: none;
+  border-bottom: 1px solid rgba(204, 156, 45, 0.22);
+  background: rgba(12, 11, 9, 0.96);
+  position: relative;
+  z-index: 2;
+}
+
+.jarvis-car-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  color: var(--jarvis-white);
+  transition: background-color 0.2s ease;
+}
+
+.jarvis-car-toggle:hover,
+.jarvis-car-toggle:focus-visible {
+  background: rgba(204, 156, 45, 0.1);
+  outline: none;
+}
+
+.jarvis-car-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(254, 254, 254, 0.78);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65);
+  background: #333;
+}
+
+.jarvis-car-summary {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.jarvis-car-summary-label {
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--jarvis-gold-bright);
+  line-height: 1.1;
+}
+
+.jarvis-car-summary-val {
+  font-family: var(--font-body, "Exo 2", "Roboto", Arial, sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--jarvis-white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jarvis-car-toggle-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(204, 156, 45, 0.48);
+  background: rgba(204, 156, 45, 0.12);
+  color: var(--jarvis-gold-bright);
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.jarvis-car-toggle-cta svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.2s ease;
+}
+
+.jarvis-car-toggle[aria-expanded="true"] .jarvis-car-toggle-cta svg {
+  transform: rotate(180deg);
+}
+
+.jarvis-car-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(204, 156, 45, 0.18);
+  background: rgba(8, 7, 6, 0.98);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.jarvis-car-drawer[hidden] {
+  display: none;
+}
+
+.jarvis-car-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jarvis-car-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jarvis-car-label {
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--jarvis-gold-bright);
+}
+
+.jarvis-car-color-name {
+  font-family: var(--font-body, "Exo 2", "Roboto", Arial, sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(254, 254, 254, 0.92);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jarvis-car-select {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(204, 156, 45, 0.5);
+  background: #14120e;
+  color: var(--jarvis-white);
+  font-family: var(--font-body, "Exo 2", "Roboto", Arial, sans-serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.jarvis-car-select:focus {
+  border-color: var(--jarvis-gold-bright);
+  box-shadow: 0 0 0 3px rgba(204, 156, 45, 0.22);
+}
+
+.jarvis-car-select option,
+.jarvis-car-select optgroup {
+  background: #111;
+  color: #fefefe;
+}
+
+.jarvis-car-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jarvis-car-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(254, 254, 254, 0.32);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.jarvis-car-swatch:hover,
+.jarvis-car-swatch:focus-visible {
+  transform: scale(1.1);
+  border-color: var(--jarvis-gold-bright);
+  outline: none;
+}
+
+.jarvis-car-swatch.is-active {
+  border-color: var(--jarvis-gold-bright);
+  box-shadow: 0 0 0 2px #090807, 0 0 0 4px var(--jarvis-gold-bright);
+  transform: scale(1.06);
+}
+
+.jarvis-car-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.jarvis-car-sync-note {
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 9.5px;
+  color: rgba(254, 254, 254, 0.68);
+  letter-spacing: 0.06em;
+}
+
+.jarvis-car-view-btn {
+  border: 1px solid rgba(204, 156, 45, 0.55);
+  background: rgba(204, 156, 45, 0.14);
+  color: var(--jarvis-gold-bright);
+  font-family: var(--font-display, "Race Sport", "Oxanium", "Chakra Petch", Arial, sans-serif);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.jarvis-car-view-btn:hover,
+.jarvis-car-view-btn:focus-visible {
+  background: rgba(251, 193, 49, 0.26);
+  border-color: var(--jarvis-gold-bright);
+  outline: none;
+}
+
 /* ── Stage (orb + wave + caption) ─────────────────────────────────────── */
 
 .jarvis-stage {
@@ -1189,12 +1424,32 @@ body.menu-open .jarvis-root {
   .jarvis-root[data-fullscreen="true"] .jarvis-panel {
     display: grid;
     grid-template-columns: minmax(340px, 38%) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       "head head"
+      "carbar transcript"
       "stage transcript"
       "toolbar suggestions"
       "toolbar input";
+  }
+
+  .jarvis-root[data-fullscreen="true"] .jarvis-carbar {
+    grid-area: carbar;
+    border-right: 1px solid rgba(204, 156, 45, 0.22);
+  }
+
+  .jarvis-root[data-fullscreen="true"] .jarvis-car-toggle {
+    padding: 12px 24px;
+  }
+
+  .jarvis-root[data-fullscreen="true"] .jarvis-car-drawer {
+    padding: 12px 24px 14px;
+    max-height: 290px;
+  }
+
+  .jarvis-root[data-fullscreen="true"] .jarvis-car-swatch {
+    width: 32px;
+    height: 32px;
   }
 
   .jarvis-root[data-fullscreen="true"] .jarvis-head {

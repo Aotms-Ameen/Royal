@@ -1,3 +1,4 @@
+import { getVerifiedFactoryPaints, LEGACY_MODEL_ID_MAP } from "../data/factory-colours/index.js";
 import { createJarvisOrb } from "./orb.js";
 import {
   createRecognizer,
@@ -19,8 +20,38 @@ import {
 
 const SESSION_KEY = "royal_jarvis_session";
 const LANG_KEY = "royal_jarvis_lang";
+const CAR_SELECTION_KEY = "racex_selected_car_v1";
+const CAR_COLORS_STORAGE_KEY = "racex_selected_car_colors_v1";
 const ERROR_RESET_MS = 9000;
 const AUTO_LISTEN_DELAY_MS = 420;
+
+const JARVIS_CAR_MODELS = [
+  { id: "baleno", brand: "Maruti Suzuki", name: "Baleno", defaultColorId: "nexa-blue" },
+  { id: "swift", brand: "Maruti Suzuki", name: "Swift", defaultColorId: "sizzling-red-bluish-black-roof" },
+  { id: "brezza", brand: "Maruti Suzuki", name: "Brezza", defaultColorId: "sizzling-red-bluish-black-roof" },
+  { id: "dzire", brand: "Maruti Suzuki", name: "Dzire", defaultColorId: "alluring-blue" },
+  { id: "grand-vitara", brand: "Maruti Suzuki", name: "Grand Vitara", defaultColorId: "nexa-blue" },
+  { id: "ertiga", brand: "Maruti Suzuki", name: "Ertiga", defaultColorId: "prime-oxford-blue" },
+  { id: "creta", brand: "Hyundai", name: "Creta", defaultColorId: "abyss-black" },
+  { id: "venue", brand: "Hyundai", name: "Venue", defaultColorId: "mystic-sapphire" },
+  { id: "innova-hycross", brand: "Toyota", name: "Innova HyCross", defaultColorId: "attitude-black-mica" },
+  { id: "innova-crysta", brand: "Toyota", name: "Innova Crysta", defaultColorId: "attitude-black-mica" },
+  { id: "xuv-7xo", brand: "Mahindra", name: "XUV 7XO", defaultColorId: "nebula-blue" },
+  { id: "xuv-3xo", brand: "Mahindra", name: "XUV 3XO", defaultColorId: "galaxy-grey" },
+  { id: "scorpio-n", brand: "Mahindra", name: "Scorpio N", defaultColorId: "stealth-black" },
+  { id: "punch", brand: "Tata Motors", name: "Punch", defaultColorId: "cyantafic-blue" },
+  { id: "nexon", brand: "Tata Motors", name: "Nexon", defaultColorId: "royal-blue" },
+  { id: "sierra", brand: "Tata Motors", name: "Sierra", defaultColorId: "andaman-adventure-black-roof" },
+].map((c) => {
+  const colors = getVerifiedFactoryPaints(c.id);
+  const def = colors.find((co) => co.id === c.defaultColorId) || colors[0];
+  return {
+    ...c,
+    fullName: `${c.brand} ${c.name}`,
+    colors,
+    defaultColorId: def ? def.id : "",
+  };
+});
 
 const WELCOME_CHIPS = {
   en: ["Hi Jarvis", "What products are available?", "Show products under ₹1,000", "Which product is the cheapest?"],
@@ -89,6 +120,34 @@ const PANEL_HTML = /* html */ `
         </button>
       </div>
     </header>
+
+    <div class="jarvis-carbar" id="jarvis-carbar">
+      <button type="button" id="jarvis-car-toggle" class="jarvis-car-toggle" aria-expanded="false" aria-controls="jarvis-car-drawer">
+        <span class="jarvis-car-dot" id="jarvis-car-dot" aria-hidden="true"></span>
+        <span class="jarvis-car-summary">
+          <span class="jarvis-car-summary-label">My Car</span>
+          <span class="jarvis-car-summary-val" id="jarvis-car-summary-val">Select car & color</span>
+        </span>
+        <span class="jarvis-car-toggle-cta">Change <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span>
+      </button>
+      <div class="jarvis-car-drawer" id="jarvis-car-drawer" hidden>
+        <div class="jarvis-car-field">
+          <label class="jarvis-car-label" for="jarvis-car-select">Select Car</label>
+          <select id="jarvis-car-select" class="jarvis-car-select" aria-label="Select your car model"></select>
+        </div>
+        <div class="jarvis-car-field">
+          <div class="jarvis-car-label-row">
+            <span class="jarvis-car-label">Choose Car Color</span>
+            <span class="jarvis-car-color-name" id="jarvis-car-color-name"></span>
+          </div>
+          <div class="jarvis-car-swatches" id="jarvis-car-swatches" role="radiogroup" aria-label="Choose car color"></div>
+        </div>
+        <div class="jarvis-car-drawer-foot">
+          <span class="jarvis-car-sync-note">Synced live with 3D Showroom</span>
+          <button type="button" id="jarvis-car-view" class="jarvis-car-view-btn">View car →</button>
+        </div>
+      </div>
+    </div>
 
     <div class="jarvis-stage">
       <button type="button" id="jarvis-orb-btn" class="jarvis-orb-btn" aria-label="Talk to JARVIS or interrupt speech">
@@ -251,6 +310,14 @@ export function initJarvis() {
   const fullscreenBtn = root.querySelector("#jarvis-fullscreen");
   const minimizeBtn = root.querySelector("#jarvis-minimize");
   const closeBtn = root.querySelector("#jarvis-close");
+  const carToggleBtn = root.querySelector("#jarvis-car-toggle");
+  const carDrawerEl = root.querySelector("#jarvis-car-drawer");
+  const carDotEl = root.querySelector("#jarvis-car-dot");
+  const carSummaryValEl = root.querySelector("#jarvis-car-summary-val");
+  const carSelectEl = root.querySelector("#jarvis-car-select");
+  const carColorNameEl = root.querySelector("#jarvis-car-color-name");
+  const carSwatchesEl = root.querySelector("#jarvis-car-swatches");
+  const carViewBtn = root.querySelector("#jarvis-car-view");
   const transcriptEl = root.querySelector("#jarvis-transcript");
   const suggestionsEl = root.querySelector("#jarvis-suggestions");
   const formEl = root.querySelector("#jarvis-form");
@@ -290,6 +357,358 @@ export function initJarvis() {
   let activeRecognitionLang = "en-IN";
   let teRecognitionFallback = false;
   let recognitionFallbackPending = false;
+
+  /* ── car & color picker (synced live with 3D showroom) ───────────────── */
+
+  let selectedCarId = JARVIS_CAR_MODELS[0].id;
+  let savedCarColors = {};
+
+  function getCarById(id) {
+    const canonical = LEGACY_MODEL_ID_MAP[id] || id;
+    return JARVIS_CAR_MODELS.find((c) => c.id === canonical) || JARVIS_CAR_MODELS[0];
+  }
+
+  function getSelectedPaintForCar(car) {
+    if (!car || !car.colors.length) return null;
+    const savedId = savedCarColors[car.id];
+    return (
+      car.colors.find((co) => co.id === savedId) ||
+      car.colors.find((co) => co.id === car.defaultColorId) ||
+      car.colors[0]
+    );
+  }
+
+  function loadCarStateFromStorage() {
+    try {
+      const rawCar = window.localStorage.getItem(CAR_SELECTION_KEY);
+      if (rawCar) {
+        const canonical = LEGACY_MODEL_ID_MAP[rawCar] || rawCar;
+        if (JARVIS_CAR_MODELS.some((c) => c.id === canonical)) selectedCarId = canonical;
+      }
+      const rawColors = window.localStorage.getItem(CAR_COLORS_STORAGE_KEY);
+      if (rawColors) {
+        const parsed = JSON.parse(rawColors);
+        if (parsed && typeof parsed === "object") savedCarColors = parsed;
+      }
+    } catch (_) { /* ignore storage errors */ }
+  }
+
+  function paintSwatchBackground(paint) {
+    if (!paint) return "#444";
+    if (paint.paintType === "dual-tone" && paint.roofColour) {
+      return `linear-gradient(135deg, ${paint.roofColour} 0 46%, ${paint.bodyColour} 46% 100%)`;
+    }
+    return paint.bodyColour || "#888";
+  }
+
+  function populateCarSelect() {
+    if (!carSelectEl) return;
+    carSelectEl.textContent = "";
+    const byBrand = new Map();
+    JARVIS_CAR_MODELS.forEach((car) => {
+      if (!byBrand.has(car.brand)) byBrand.set(car.brand, []);
+      byBrand.get(car.brand).push(car);
+    });
+    byBrand.forEach((cars, brand) => {
+      const group = document.createElement("optgroup");
+      group.label = brand;
+      cars.forEach((car) => {
+        const opt = document.createElement("option");
+        opt.value = car.id;
+        opt.textContent = `${car.brand} ${car.name}`;
+        group.appendChild(opt);
+      });
+      carSelectEl.appendChild(group);
+    });
+  }
+
+  function renderCarBar() {
+    const car = getCarById(selectedCarId);
+    const paint = getSelectedPaintForCar(car);
+    if (carDotEl) carDotEl.style.background = paintSwatchBackground(paint);
+    if (carSummaryValEl) {
+      carSummaryValEl.textContent = paint ? `${car.name} · ${paint.officialName}` : car.fullName;
+    }
+    if (carSelectEl && carSelectEl.value !== car.id) carSelectEl.value = car.id;
+    if (carColorNameEl) carColorNameEl.textContent = paint ? paint.officialName : "";
+    if (!carSwatchesEl) return;
+
+    carSwatchesEl.textContent = "";
+    car.colors.forEach((co) => {
+      const isSelected = Boolean(paint && co.id === paint.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `jarvis-car-swatch${isSelected ? " is-active" : ""}`;
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(isSelected));
+      btn.setAttribute("aria-label", `${co.officialName}${co.paintType === "dual-tone" ? " (dual tone)" : ""}`);
+      btn.title = co.officialName;
+      btn.style.background = paintSwatchBackground(co);
+      btn.addEventListener("click", () => {
+        selectCarAndColor(car.id, co.id, { emit: true });
+      });
+      carSwatchesEl.appendChild(btn);
+    });
+  }
+
+  function selectCarAndColor(carId, colorId, { emit = true } = {}) {
+    const car = getCarById(carId);
+    selectedCarId = car.id;
+    let paint = null;
+    if (colorId) {
+      paint = car.colors.find((co) => co.id === colorId) || null;
+    }
+    if (!paint) paint = getSelectedPaintForCar(car);
+    if (paint) savedCarColors[car.id] = paint.id;
+
+    try {
+      window.localStorage.setItem(CAR_SELECTION_KEY, car.id);
+      window.localStorage.setItem(CAR_COLORS_STORAGE_KEY, JSON.stringify(savedCarColors));
+    } catch (_) { /* ignore */ }
+
+    renderCarBar();
+
+    if (emit) {
+      window.dispatchEvent(new CustomEvent("racex:car-config-changed", {
+        detail: { carId: car.id, colorId: paint ? paint.id : "", source: "jarvis" },
+      }));
+    }
+    return { car, paint };
+  }
+
+  function setCarDrawerOpen(open) {
+    if (!carDrawerEl || !carToggleBtn) return;
+    carDrawerEl.hidden = !open;
+    carToggleBtn.setAttribute("aria-expanded", String(open));
+  }
+
+  function findCarInText(normText) {
+    const aliases = [
+      { id: "innova-hycross", terms: ["innova hycross", "innova high cross", "hycross", "high cross"] },
+      { id: "innova-crysta", terms: ["innova crysta", "innova crystal", "crysta", "crystal"] },
+      { id: "grand-vitara", terms: ["grand vitara", "vitara"] },
+      { id: "xuv-7xo", terms: ["xuv 7xo", "xuv7xo", "xuv 700", "xuv700", "7xo", "700"] },
+      { id: "xuv-3xo", terms: ["xuv 3xo", "xuv3xo", "xuv 300", "xuv300", "3xo", "300"] },
+      { id: "scorpio-n", terms: ["scorpio n", "scorpion", "scorpio"] },
+      { id: "baleno", terms: ["baleno", "boleno"] },
+      { id: "swift", terms: ["swift"] },
+      { id: "brezza", terms: ["brezza", "breeza", "breza"] },
+      { id: "dzire", terms: ["dzire", "desire", "d zire"] },
+      { id: "ertiga", terms: ["ertiga", "artiga"] },
+      { id: "creta", terms: ["creta", "kreta"] },
+      { id: "venue", terms: ["venue"] },
+      { id: "punch", terms: ["punch"] },
+      { id: "nexon", terms: ["nexon"] },
+      { id: "sierra", terms: ["sierra"] },
+    ];
+    for (let i = 0; i < aliases.length; i += 1) {
+      const entry = aliases[i];
+      if (entry.terms.some((t) => new RegExp(`\\b${t.replace(/\s+/g, "\\s+")}\\b`, "i").test(normText))) {
+        return getCarById(entry.id);
+      }
+    }
+    // Generic "innova" — pick Crysta for bronze, otherwise HyCross
+    if (/\binnova\b/i.test(normText)) {
+      return /\b(bronze|avant|garde)\b/i.test(normText)
+        ? getCarById("innova-crysta")
+        : getCarById("innova-hycross");
+    }
+    return null;
+  }
+
+  function findPaintInText(car, normText) {
+    if (!car || !car.colors.length) return null;
+    // 1. Exact official name match (longest first so dual-tone beats single-tone)
+    const sorted = [...car.colors].sort((a, b) => b.officialName.length - a.officialName.length);
+    for (let i = 0; i < sorted.length; i += 1) {
+      const co = sorted[i];
+      const nameNorm = co.officialName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (nameNorm && normText.includes(nameNorm)) return co;
+    }
+
+    const wantsDual = /\b(dual|two tone|2 tone|black roof|white roof|grey roof|gray roof|galvano roof)\b/i.test(normText);
+    const wantsMatte = /\bmatte\b/i.test(normText);
+
+    const pickByPreference = (matches) => {
+      if (!matches.length) return null;
+      if (wantsMatte) {
+        const m = matches.find((co) => co.finish === "matte" || co.officialName.toLowerCase().includes("matte"));
+        if (m) return m;
+      }
+      if (wantsDual) {
+        const d = matches.find((co) => {
+          if (co.paintType !== "dual-tone") return false;
+          if (/\bwhite roof\b/i.test(normText)) return co.officialName.toLowerCase().includes("white roof");
+          if (/\bgrey roof\b|\bgray roof\b|\bgalvano roof\b/i.test(normText)) return co.officialName.toLowerCase().includes("grey roof");
+          if (/\bblack roof\b/i.test(normText)) return co.officialName.toLowerCase().includes("black roof");
+          return true;
+        });
+        if (d) return d;
+      }
+      return matches.find((co) => co.paintType === "single-tone" && co.finish !== "matte")
+        || matches.find((co) => co.paintType === "single-tone")
+        || matches[0];
+    };
+
+    // 2. Distinctive official paint word match (e.g. "daytona", "ruby", "bengal", "andaman", "citrine", "caramel", "emerald", "munnar", "nexa", "abyss", "stealth", "mystic", "sapphire", "coorg")
+    const stopWords = new Set(["with", "roof", "metallic", "pearl", "mica", "glass", "flake", "black", "white", "grey", "gray", "blue", "red", "silver", "brown", "beige", "yellow", "green", "orange", "prime", "dual", "tone", "single"]);
+    const tokenMatches = [];
+    sorted.forEach((co) => {
+      const tokens = co.officialName.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((t) => t.length >= 4 && !stopWords.has(t));
+      const hitCount = tokens.filter((t) => new RegExp(`\\b${t}\\b`, "i").test(normText)).length;
+      if (hitCount > 0) tokenMatches.push({ co, hitCount });
+    });
+    if (tokenMatches.length) {
+      tokenMatches.sort((a, b) => b.hitCount - a.hitCount);
+      const topScore = tokenMatches[0].hitCount;
+      const top = tokenMatches.filter((x) => x.hitCount === topScore).map((x) => x.co);
+      return pickByPreference(top);
+    }
+
+    // 3. Spoken color family + Indian-market synonyms across all 16 models
+    const familyRules = [
+      { words: ["red", "maroon", "crimson", "rouge", "ruby", "auburn"], keys: ["red", "rouge", "ruby", "auburn"] },
+      { words: ["grey", "gray", "ash", "graphite", "matte grey", "matte gray"], keys: ["grey", "coorg"] },
+      { words: ["silver", "chrome"], keys: ["silver", "coorg"] },
+      { words: ["white", "ivory"], keys: ["white"] },
+      { words: ["black", "dark"], keys: ["black", "ageha"] },
+      { words: ["blue", "navy", "cyan", "sapphire", "azure"], keys: ["blue", "sapphire", "starry night", "oceanic", "cyantafic"] },
+      { words: ["green", "emerald", "teal", "forest", "olive", "khaki", "mist"], keys: ["green", "emerald", "teal", "forest", "khaki", "munnar mist"] },
+      { words: ["yellow", "mustard", "gold", "golden"], keys: ["yellow", "andaman", "citrine"] },
+      { words: ["orange"], keys: ["orange"] },
+      { words: ["brown", "bronze", "chocolate", "copper"], keys: ["brown", "bronze", "caramel", "nutmeg", "chestnut", "dignity"] },
+      { words: ["beige", "sand", "desert", "cream", "champagne"], keys: ["beige", "desert", "caramel", "lustrous"] },
+      { words: ["caramel", "tan"], keys: ["caramel", "beige", "brown"] },
+      { words: ["matte"], keys: ["matte"] },
+    ];
+    for (let i = 0; i < familyRules.length; i += 1) {
+      const rule = familyRules[i];
+      if (!rule.words.some((w) => new RegExp(`\\b${w.replace(/\s+/g, "\\s+")}\\b`, "i").test(normText))) continue;
+      const matches = car.colors.filter((co) => {
+        const lower = co.officialName.toLowerCase();
+        return rule.keys.some((k) => lower.includes(k));
+      });
+      if (matches.length) return pickByPreference(matches);
+    }
+
+    // 4. Dual-tone only request when no body color named
+    if (wantsDual) {
+      const duals = car.colors.filter((co) => co.paintType === "dual-tone");
+      if (duals.length) return duals[0];
+    }
+    return null;
+  }
+
+  function redirectToShowroomCar(carId, colorId) {
+    const { car, paint } = selectCarAndColor(carId, colorId, { emit: true });
+    const emitSync = () => {
+      window.dispatchEvent(new CustomEvent("racex:car-config-changed", {
+        detail: { carId: car.id, colorId: paint ? paint.id : "", source: "jarvis" },
+      }));
+    };
+    const scrollAndSync = () => {
+      const el = document.getElementById("section-dismantle");
+      if (!el) return false;
+      emitSync();
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      return true;
+    };
+
+    if (scrollAndSync()) {
+      // Re-emit once after layout settles in case the showroom was mounting.
+      window.setTimeout(emitSync, 250);
+    } else {
+      window.location.hash = "#/";
+      let attempts = 0;
+      const poll = () => {
+        attempts += 1;
+        if (scrollAndSync()) {
+          window.setTimeout(emitSync, 250);
+          return;
+        }
+        if (attempts < 24) window.setTimeout(poll, 150);
+      };
+      window.setTimeout(poll, 120);
+    }
+
+    // Minimize the JARVIS panel so the user sees the car unobstructed while audio finishes.
+    minimizePanel({ keepAudio: true });
+  }
+
+  function tryHandleCarVoiceCommand(rawText) {
+    const text = String(rawText || "").trim();
+    if (!text) return null;
+    const norm = text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (!norm) return null;
+
+    // Never hijack product, price, stock, store, or shopping queries.
+    if (/\b(price|cost|stock|available|how much|under|cheapest|expensive|seat cover|mat|mats|horn|light|bulb|headlight|projector|film|speaker|woofer|tweeter|crossover|dash cam|android|frame|steering|buy|cart|order|product|accessory|accessories|warranty|store|address|time|timing|open|close|contact|phone|whatsapp|booking|appointment)\b/.test(norm)) {
+      return null;
+    }
+
+    const wordsCount = norm.split(" ").filter(Boolean).length;
+    const hasActionVerb = /\b(select|choose|pick|switch|change|set|make|update|show|open|view|apply|go to|take me to|redirect|display)\b/.test(norm);
+    const mentionsColorWord = /\b(color|colour|paint|shade)\b/.test(norm);
+
+    const matchedCar = findCarInText(norm);
+    const targetCar = matchedCar || getCarById(selectedCarId);
+    const matchedPaint = findPaintInText(targetCar, norm);
+
+    // Direct natural phrase support: e.g. "grey punch", "punch grey", "red brezza", "black creta", "nexon royal blue", "yellow sierra"
+    const directCarAndColor = Boolean(matchedCar && matchedPaint && (hasActionVerb || wordsCount <= 8));
+    const directCarOnly = Boolean(matchedCar && !matchedPaint && (hasActionVerb || /^my car is\b/.test(norm) || wordsCount <= 4));
+    const explicitColorOnly = Boolean(!matchedCar && matchedPaint && (hasActionVerb || mentionsColorWord));
+    const emptyColorPicker = Boolean(!matchedCar && !matchedPaint && mentionsColorWord && hasActionVerb);
+
+    if (!directCarAndColor && !directCarOnly && !explicitColorOnly && !emptyColorPicker) return null;
+
+    if (matchedCar && matchedPaint) {
+      const { car, paint } = selectCarAndColor(matchedCar.id, matchedPaint.id, { emit: true });
+      return {
+        car,
+        paint,
+        redirect: true,
+        reply: `Showing ${car.fullName} in ${paint.officialName}!`,
+        language: "en",
+        suggestions: ["Change car color", "What products are available?"],
+      };
+    }
+    if (matchedCar && !mentionsColorWord) {
+      const { car, paint } = selectCarAndColor(matchedCar.id, null, { emit: true });
+      return {
+        car,
+        paint,
+        redirect: true,
+        reply: `Showing ${car.fullName}${paint ? ` in ${paint.officialName}` : ""}!`,
+        language: "en",
+        suggestions: ["Change color to white", "Change color to black", "Change color to red"],
+      };
+    }
+    if (matchedPaint) {
+      const { car, paint } = selectCarAndColor(targetCar.id, matchedPaint.id, { emit: true });
+      return {
+        car,
+        paint,
+        redirect: true,
+        reply: `Showing your ${car.fullName} in ${paint.officialName}!`,
+        language: "en",
+        suggestions: ["Change car color", "What products are available?"],
+      };
+    }
+    if (emptyColorPicker) {
+      setCarDrawerOpen(true);
+      const list = targetCar.colors.map((c) => c.officialName).slice(0, 6).join(", ");
+      return {
+        car: targetCar,
+        paint: null,
+        redirect: false,
+        reply: `I opened the color picker for your ${targetCar.fullName}. Available factory colors include ${list}. Tap any swatch above to apply it.`,
+        language: "en",
+        suggestions: [],
+      };
+    }
+    return null;
+  }
 
   /* ── voice state helpers ─────────────────────────────────────────────── */
 
@@ -445,14 +864,31 @@ export function initJarvis() {
       const data = await callAssistantVoice(audioBase64, mimeType || "audio/webm");
       typing.remove();
       if (!data) throw new Error("Empty voice response.");
+      let carCmd = null;
       if (data.transcript) {
         appendUserMessage(data.transcript);
+        carCmd = tryHandleCarVoiceCommand(data.transcript);
+        if (carCmd) {
+          data.reply = carCmd.reply;
+          data.language = "en";
+          data.products = [];
+          data.suggestions = carCmd.suggestions;
+        }
       }
       appendAssistantMessage(data);
       renderSuggestions(data.suggestions);
       if (data.language === "en" || data.language === "te") lastReplyLanguage = data.language;
-      if (panelOpen) void speakReply(data);
-      else setState("idle");
+      if (carCmd && carCmd.redirect) {
+        if (panelOpen) {
+          allowBackgroundAudio = true;
+          void speakReply(data);
+        }
+        redirectToShowroomCar(carCmd.car.id, carCmd.paint ? carCmd.paint.id : "");
+      } else if (panelOpen) {
+        void speakReply(data);
+      } else {
+        setState("idle");
+      }
     } catch (error) {
       typing.remove();
       const note = friendlyRequestError(error);
@@ -827,6 +1263,26 @@ export function initJarvis() {
     hasConversation = true;
     suggestionsEl.textContent = "";
     appendUserMessage(message);
+
+    const carCmd = tryHandleCarVoiceCommand(message);
+    if (carCmd) {
+      appendAssistantMessage(carCmd);
+      renderSuggestions(carCmd.suggestions);
+      lastReplyLanguage = "en";
+      if (carCmd.redirect) {
+        if (panelOpen) {
+          allowBackgroundAudio = true;
+          void speakReply(carCmd);
+        }
+        redirectToShowroomCar(carCmd.car.id, carCmd.paint ? carCmd.paint.id : "");
+      } else if (panelOpen) {
+        void speakReply(carCmd);
+      } else {
+        setState("idle");
+      }
+      return;
+    }
+
     setState("processing", DEFAULT_CAPTIONS.processing);
     const typing = appendTyping();
 
@@ -854,9 +1310,11 @@ export function initJarvis() {
   let ttsObjectUrl = "";
   let ttsAbort = null;
   let ttsToken = 0;
+  let allowBackgroundAudio = false;
 
   function cancelGeminiTts() {
     ttsToken += 1;
+    allowBackgroundAudio = false;
     if (ttsAbort) {
       try { ttsAbort.abort(); } catch (_) { /* ignore */ }
       ttsAbort = null;
@@ -996,7 +1454,7 @@ export function initJarvis() {
     // Primary: native Gemini neural female voice (identical clarity across Chrome & all devices).
     try {
       const blob = await fetchGeminiSpeechBlob(replyText, replyLang, controller ? controller.signal : undefined);
-      if (activeToken !== ttsToken || !panelOpen) return;
+      if (activeToken !== ttsToken || (!panelOpen && !allowBackgroundAudio)) return;
       ttsAbort = null;
       if (!blob) throw new Error("Empty Gemini audio.");
 
@@ -1029,7 +1487,7 @@ export function initJarvis() {
       });
       return;
     } catch (error) {
-      if (activeToken !== ttsToken || !panelOpen) return;
+      if (activeToken !== ttsToken || (!panelOpen && !allowBackgroundAudio)) return;
       if (error && error.name === "AbortError") return;
       cancelGeminiTts();
     }
@@ -1317,6 +1775,8 @@ export function initJarvis() {
       panelEl.hidden = false;
       launcher.setAttribute("aria-expanded", "true");
       ensureVoice();
+      loadCarStateFromStorage();
+      renderCarBar();
       if (!hasConversation) renderWelcome();
       orb.start();
       startLevelLoop();
@@ -1330,7 +1790,7 @@ export function initJarvis() {
     if (autoListen) startListening();
   }
 
-  function teardown(clearConversation) {
+  function teardown(clearConversation, { keepAudio = false } = {}) {
     voiceMode = false;
     window.clearTimeout(autoListenTimer);
     window.clearTimeout(errorTimer);
@@ -1340,8 +1800,10 @@ export function initJarvis() {
     }
     cleanupAudioCapture();
     if (recognizer) recognizer.abort();
-    cancelGeminiTts();
-    if (speaker) speaker.cancel();
+    if (!keepAudio) {
+      cancelGeminiTts();
+      if (speaker) speaker.cancel();
+    }
     clearInterim();
     stopLevelLoop();
     orb.stop();
@@ -1368,9 +1830,9 @@ export function initJarvis() {
     }
   }
 
-  function minimizePanel() {
+  function minimizePanel(options) {
     if (!panelOpen) return;
-    teardown(false);
+    teardown(false, options);
   }
 
   function closePanel() {
@@ -1406,6 +1868,30 @@ export function initJarvis() {
   }
   minimizeBtn.addEventListener("click", minimizePanel);
   closeBtn.addEventListener("click", closePanel);
+
+  if (carToggleBtn && carDrawerEl) {
+    carToggleBtn.addEventListener("click", () => {
+      setCarDrawerOpen(carDrawerEl.hidden);
+    });
+  }
+  if (carSelectEl) {
+    carSelectEl.addEventListener("change", () => {
+      selectCarAndColor(carSelectEl.value, null, { emit: true });
+    });
+  }
+  if (carViewBtn) {
+    carViewBtn.addEventListener("click", () => {
+      const car = getCarById(selectedCarId);
+      const paint = getSelectedPaintForCar(car);
+      redirectToShowroomCar(car.id, paint ? paint.id : "");
+    });
+  }
+  window.addEventListener("racex:car-config-changed", (ev) => {
+    const detail = ev && ev.detail ? ev.detail : null;
+    if (!detail || detail.source === "jarvis") return;
+    loadCarStateFromStorage();
+    renderCarBar();
+  });
 
   orbBtn.addEventListener("click", () => {
     if (state === "speaking") {
@@ -1494,6 +1980,11 @@ export function initJarvis() {
     if (speaker) speaker.cancel();
     if (recognizer) recognizer.abort();
   });
+
+  // Populate car & color picker from the live showroom storage.
+  populateCarSelect();
+  loadCarStateFromStorage();
+  renderCarBar();
 
   // Apply stored language preference to the segmented control.
   langBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === languageSetting)));
