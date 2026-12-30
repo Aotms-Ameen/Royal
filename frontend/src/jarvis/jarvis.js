@@ -69,6 +69,14 @@ const PANEL_HTML = /* html */ `
         </div>
       </div>
       <div class="jarvis-head-actions">
+        <button type="button" id="jarvis-fullscreen" class="jarvis-icon-btn jarvis-fullscreen-btn" aria-label="Expand JARVIS to full screen" aria-pressed="false" title="Full screen">
+          <svg class="jarvis-icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+          <svg class="jarvis-icon-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+          </svg>
+        </button>
         <button type="button" id="jarvis-minimize" class="jarvis-icon-btn" aria-label="Minimize JARVIS" title="Minimize">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M5 12h14" />
@@ -224,6 +232,7 @@ export function initJarvis() {
   root.dataset.state = "idle";
   root.dataset.open = "false";
   root.dataset.muted = "false";
+  root.dataset.fullscreen = "false";
   root.innerHTML = PANEL_HTML;
   document.body.appendChild(root);
 
@@ -239,6 +248,7 @@ export function initJarvis() {
   const muteBtn = root.querySelector("#jarvis-mute-btn");
   const muteLabelEl = root.querySelector("#jarvis-mute-label");
   const stopBtn = root.querySelector("#jarvis-stop-btn");
+  const fullscreenBtn = root.querySelector("#jarvis-fullscreen");
   const minimizeBtn = root.querySelector("#jarvis-minimize");
   const closeBtn = root.querySelector("#jarvis-close");
   const transcriptEl = root.querySelector("#jarvis-transcript");
@@ -258,6 +268,7 @@ export function initJarvis() {
   const orb = createJarvisOrb(orbCanvas);
 
   let panelOpen = false;
+  let fullscreen = false;
   let state = "idle";
   let muted = false;
   let voiceMode = false;
@@ -1285,6 +1296,20 @@ export function initJarvis() {
 
   /* ── panel lifecycle ─────────────────────────────────────────────────── */
 
+  function setFullscreen(next) {
+    fullscreen = Boolean(next);
+    root.dataset.fullscreen = String(fullscreen);
+    document.body.classList.toggle("jarvis-fullscreen-open", fullscreen && panelOpen);
+    if (fullscreenBtn) {
+      fullscreenBtn.setAttribute("aria-pressed", String(fullscreen));
+      fullscreenBtn.setAttribute("aria-label", fullscreen ? "Exit full screen" : "Expand JARVIS to full screen");
+      fullscreenBtn.title = fullscreen ? "Exit full screen" : "Full screen";
+    }
+    requestAnimationFrame(() => {
+      if (panelOpen) orb.resize();
+    });
+  }
+
   function openPanel(autoListen) {
     if (!panelOpen) {
       panelOpen = true;
@@ -1323,6 +1348,7 @@ export function initJarvis() {
 
     panelEl.hidden = true;
     panelOpen = false;
+    setFullscreen(false);
     root.dataset.open = "false";
     launcher.setAttribute("aria-expanded", "false");
     launcher.setAttribute("aria-pressed", "false");
@@ -1375,6 +1401,9 @@ export function initJarvis() {
   micBtn.addEventListener("click", toggleListening);
   muteBtn.addEventListener("click", toggleMute);
   stopBtn.addEventListener("click", stopEverything);
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener("click", () => setFullscreen(!fullscreen));
+  }
   minimizeBtn.addEventListener("click", minimizePanel);
   closeBtn.addEventListener("click", closePanel);
 
@@ -1437,13 +1466,15 @@ export function initJarvis() {
   panelEl.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.stopPropagation();
-      minimizePanel();
+      if (fullscreen) setFullscreen(false);
+      else minimizePanel();
     }
   });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && panelOpen && state !== "processing") {
-      minimizePanel();
+      if (fullscreen) setFullscreen(false);
+      else minimizePanel();
     }
   });
 
@@ -1458,6 +1489,7 @@ export function initJarvis() {
   }
 
   window.addEventListener("pagehide", () => {
+    document.body.classList.remove("jarvis-fullscreen-open");
     cancelGeminiTts();
     if (speaker) speaker.cancel();
     if (recognizer) recognizer.abort();
