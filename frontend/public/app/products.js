@@ -9243,80 +9243,6 @@ window.RACEX_CATALOGUE_SEED = [
       "searchKeywords": "maruti suzuki suzuki maruti ms swift swift 2018 sony 8000 / 8100 sony 8000/8100 sony 8000 8100 ax8000 ax8100"
     },
     {
-      "id": "racex-frame-pdf-219",
-      "slug": "racex-frame-pdf-219-universal-10-to-9-converter",
-      "name": "RACEX Universal 10\" → 9\" Android Frame Converter",
-      "brand": "RACEX",
-      "category": "Android Frames",
-      "summary": "Universal 10\" → 9\" Adapter Bezel",
-      "description": "Precision-moulded universal 10\" → 9\" glossy black dashboard reducer/adapter bezel designed to seamlessly mount 9\"-inch Android head units inside 10\"-inch OEM fascia frames.",
-      "price": 158000,
-      "mrpPaise": 158000,
-      "stock": 10,
-      "featured": false,
-      "recommended": false,
-      "variants": [
-        "10\" → 9\" Universal Adapter"
-      ],
-      "specs": [
-        "Vehicle Make: Universal",
-        "Screen Size: Converts 10 Inch Frame to 9 Inch Head Unit",
-        "Finish: Piano Glossy Black — OEM-Fit",
-        "Includes: Universal Size-Reduction Adapter Bezel"
-      ],
-      "compatibility": "Universal Fit: Converts 10 Inch Frame to 9 Inch Head Unit",
-      "images": [
-        "assets/images/catalogue/frames/racex-frame-pdf-219.jpg"
-      ],
-      "vehicleMake": [
-        "Universal"
-      ],
-      "vehicleModels": [],
-      "screenSize": "10\" → 9\"",
-      "frameType": "Size Converter",
-      "hasCanbus": false,
-      "partNo": "",
-      "yearRange": "",
-      "searchKeywords": "universal 10\" to 9\" converter 10\" to 9\" size converter 10\" → 9\" converter convertor adapter reducer"
-    },
-    {
-      "id": "racex-frame-pdf-220",
-      "slug": "racex-frame-pdf-220-universal-9-to-7-converter",
-      "name": "RACEX Universal 9\" → 7\" Android Frame Converter",
-      "brand": "RACEX",
-      "category": "Android Frames",
-      "summary": "Universal 9\" → 7\" Adapter Bezel",
-      "description": "Precision-moulded universal 9\" → 7\" glossy black dashboard reducer/adapter bezel designed to seamlessly mount 7\"-inch Android head units inside 9\"-inch OEM fascia frames.",
-      "price": 158000,
-      "mrpPaise": 158000,
-      "stock": 10,
-      "featured": false,
-      "recommended": false,
-      "variants": [
-        "9\" → 7\" Universal Adapter"
-      ],
-      "specs": [
-        "Vehicle Make: Universal",
-        "Screen Size: Converts 9 Inch Frame to 7 Inch Head Unit",
-        "Finish: Piano Glossy Black — OEM-Fit",
-        "Includes: Universal Size-Reduction Adapter Bezel"
-      ],
-      "compatibility": "Universal Fit: Converts 9 Inch Frame to 7 Inch Head Unit",
-      "images": [
-        "assets/images/catalogue/frames/racex-frame-pdf-220.jpg"
-      ],
-      "vehicleMake": [
-        "Universal"
-      ],
-      "vehicleModels": [],
-      "screenSize": "9\" → 7\"",
-      "frameType": "Size Converter",
-      "hasCanbus": false,
-      "partNo": "",
-      "yearRange": "",
-      "searchKeywords": "universal 9\" to 7\" converter 9\" to 7\" size converter 9\" → 7\" converter convertor adapter reducer"
-    },
-    {
       "id": "racex-frame-pdf-221",
       "slug": "racex-frame-pdf-221-universal-10-to-7-converter",
       "name": "RACEX Universal 10\" → 7\" Android Frame Converter",
@@ -9389,43 +9315,6 @@ window.RACEX_CATALOGUE_SEED = [
       "partNo": "",
       "yearRange": "",
       "searchKeywords": "universal universal frame 9\" 9 inch 9in 9-inch"
-    },
-    {
-      "id": "racex-frame-pdf-225",
-      "slug": "racex-frame-pdf-225-universal-9-to-10-converter",
-      "name": "RACEX Universal 9\" → 10\" Android Frame Converter",
-      "brand": "RACEX",
-      "category": "Android Frames",
-      "summary": "Universal 9\" → 10\" Adapter Bezel",
-      "description": "Precision-moulded universal 9\" → 10\" glossy black dashboard reducer/adapter bezel designed to seamlessly mount 10\"-inch Android head units inside 9\"-inch OEM fascia frames.",
-      "price": 170000,
-      "mrpPaise": 170000,
-      "stock": 10,
-      "featured": false,
-      "recommended": false,
-      "variants": [
-        "9\" → 10\" Universal Adapter"
-      ],
-      "specs": [
-        "Vehicle Make: Universal",
-        "Screen Size: Converts 9 Inch Frame to 10 Inch Head Unit",
-        "Finish: Piano Glossy Black — OEM-Fit",
-        "Includes: Universal Size-Reduction Adapter Bezel"
-      ],
-      "compatibility": "Universal Fit: Converts 9 Inch Frame to 10 Inch Head Unit",
-      "images": [
-        "assets/images/catalogue/frames/racex-frame-pdf-225.jpg"
-      ],
-      "vehicleMake": [
-        "Universal"
-      ],
-      "vehicleModels": [],
-      "screenSize": "9\" → 10\"",
-      "frameType": "Size Converter",
-      "hasCanbus": false,
-      "partNo": "",
-      "yearRange": "",
-      "searchKeywords": "universal 9\" to 10\" converter 9\" to 10\" size converter 9\" → 10\" converter convertor adapter reducer"
     }
   ];
   for (const frame of ACCURATE_ANDROID_FRAMES) {
