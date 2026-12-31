@@ -1,0 +1,54 @@
+/* Loaded last: keeps text readable and floating buttons clear of content. */
+
+/* WhatsApp lines up under Naari; back-to-top appears beside it. */
+.floating-controls { flex-direction: row-reverse; }
+
+/* Category ticker stays between the floating home and WhatsApp buttons. */
+.hero-persistent-marquee { width: min(calc(100vw - 292px), 1180px); }
+
+/* Open accessory panel: darker photo behind the text. */
+.service-slide.is-open .service-slide-media::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.3) 36%, rgba(0, 0, 0, 0.8) 56%, rgba(0, 0, 0, 0.94) 100%);
+}
+
+/* Small laptops: showroom labels fit inside their buttons. */
+@media (min-width: 1025px) and (max-width: 1320px) {
+  .sr3d-hs-pill { font-size: 11px; letter-spacing: 0; gap: 6px; padding: 6px; }
+  .sr3d-hs-num { min-width: 22px; padding: 0 3px; font-size: 11px; }
+}
+
+@media (max-width: 960px) {
+  .service-slide.is-open .service-slide-media::after {
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.74) 100%);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Ticker sits above Naari, her greeting and WhatsApp. */
+  #section-hero .hero-persistent-marquee { bottom: 150px; }
+  #section-hero .hero-scroll-hint { bottom: 198px; }
+  #section-hero .hero-ch-4 { padding-bottom: 212px; }
+
+  #section-hero .hero-ch4-actions .btn { padding: 0 6px; font-size: 9.5px; letter-spacing: 0.03em; }
+  .teaser-footer .btn { max-width: 100%; padding: 0 14px; font-size: 11px; letter-spacing: 0.06em; }
+  .racex-showcase-head { margin-bottom: 20px; }
+}
+
+/* Tablets: product details stack instead of running into each other. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .service-meta-grid { grid-template-columns: 1fr; gap: 8px; }
+}
+
+/* Small phones: logo, cart and menu all fit. */
+@media (max-width: 389px) {
+  .nav-inner { padding: 0 10px; gap: 6px; }
+  .nav-logo { width: 132px; max-width: calc(100vw - 196px); }
+  .nav-actions { gap: 5px; }
+  .nav-cart-btn, .nav-menu-btn { padding: 0 6px; letter-spacing: 0.02em; }
+  #section-hero .hero-ch4-actions .btn { font-size: 9px; letter-spacing: 0; }
+}
+
+/* Tablets and small laptops: hero buttons stay clear of Naari's greeting. */
+@media (min-width: 768px) and (max-width: 1320px) {
+  #section-hero .hero-ch-4 { padding-bottom: 156px; }
+}

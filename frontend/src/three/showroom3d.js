@@ -869,7 +869,7 @@ import {
           <div class="sr3d-shutter-brand" id="sr3d-shutter-brand" aria-hidden="true">
             <div class="sr3d-shutter-logo-box">
               <img
-                src="/assets/logo/racex-logo.png?v=20261218q"
+                src="/assets/logo/racex-logo.png?v=20261231r"
                 alt=""
                 class="sr3d-shutter-logo"
                 draggable="false"
@@ -1769,7 +1769,7 @@ import {
 
       // Official RaceX transparent PNG logo mounted centered cleanly inside the poster frame
       const logoLoader = new THREE.TextureLoader();
-      logoLoader.load("/assets/logo/racex-logo.png", (logoTex) => {
+      logoLoader.load("/assets/logo/racex-logo.png?v=20261231r", (logoTex) => {
         logoTex.colorSpace = THREE.SRGBColorSpace;
         logoTex.anisotropy = 4;
         const img = logoTex.image;

@@ -1590,8 +1590,8 @@
   background-size: 100% var(--sr3d-slat-pitch), 100% 100%;
   background-repeat: repeat-y, no-repeat;
   background-position: 0 var(--sr3d-slat-offset), 0 0;
-  -webkit-mask-image: url("/assets/logo/racex-logo.png?v=20261218q");
-  mask-image: url("/assets/logo/racex-logo.png?v=20261218q");
+  -webkit-mask-image: url("/assets/logo/racex-logo.png?v=20261231r");
+  mask-image: url("/assets/logo/racex-logo.png?v=20261231r");
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;

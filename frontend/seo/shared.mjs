@@ -27,7 +27,7 @@ export const BUSINESS = {
   mapsUrl:
     "https://www.google.com/maps/search/?api=1&query=Royal+Car+Accessories,+2B,+Beside+New+Andhra+Hospital,+Beside+5th+Number+Bus+Stop,+Governorpet,+Vijayawada+520002,+Andhra+Pradesh",
   logoPath: "/assets/logo/racex-logo.png",
-  ogImagePath: "/assets/logo/racex-logo-og.jpg",
+  ogImagePath: "/assets/logo/racex-logo-og.jpg?v=20261231r",
   ogImageWidth: 1200,
   ogImageHeight: 630,
   locale: "en_IN",
