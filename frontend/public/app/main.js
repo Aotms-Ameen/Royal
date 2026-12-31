@@ -670,6 +670,12 @@
     }
   }
 
+  window.addEventListener("royal:cart-added", () => {
+    updateCartBadges();
+    syncQuickAddControls(document);
+    triggerCartTruckAnimation();
+  });
+
   function updateCartBadges() {
     const count = STORE.getCartCount();
     if (navCartCount) navCartCount.textContent = String(count);

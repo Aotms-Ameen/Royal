@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {stripTypeScriptTypes} from "node:module";
 const src = readFileSync(new URL("../src/modules/assistant/assistant.cartesia.ts",import.meta.url),"utf8");
-const code = stripTypeScriptTypes(src.slice(src.indexOf("const MONTH_LIMIT"))).replace("export async","async");
+const code = stripTypeScriptTypes(src.slice(src.indexOf("const MONTH_LIMIT"))).replaceAll("export ","");
 function app(used=0,status=200,key="mock") {
   const calls=[];
   const prisma={async $runCommandRaw({updates:[u]}) {
@@ -38,4 +38,11 @@ test("No key means no request, quota failure means no retries",async()=>{
   assert.equal(a.calls.length,0);
   assert.equal(await b.speak("Hello","en"),null);
   assert.equal(b.calls.length,1);
+});
+test("Public greeting is generated once, including concurrent requests",async()=>{
+  const a=app();
+  const hello=()=>a.speak("నేను సింధు. మీకు ఏం సహాయం కావాలి?","te");
+  await Promise.all([hello(),hello()]);
+  await hello();
+  assert.equal(a.calls.length,1);
 });

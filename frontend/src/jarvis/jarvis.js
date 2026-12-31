@@ -1,3 +1,4 @@
+import { createShop, closeIntent, greeting, shortSpeech } from "./sindhu-shop.js";
 import { getVerifiedFactoryPaints, LEGACY_MODEL_ID_MAP } from "../data/factory-colours/index.js";
 import { createJarvisOrb } from "./orb.js";
 import {
@@ -8,7 +9,7 @@ import {
 } from "./voice.js";
 
 /**
- * JARVIS — floating voice assistant widget for the Royal Accessories storefront.
+ * Sindhu — floating voice assistant widget for the Royal Accessories storefront.
  *
  * - Launcher sits bottom-right above the existing WhatsApp / back-to-top controls.
  * - Voice: browser SpeechRecognition (en-IN / te-IN) + server-side Sindhu with text fallback.
@@ -52,8 +53,8 @@ const JARVIS_CAR_MODELS = [
 });
 
 const WELCOME_CHIPS = {
-  en: ["Hi Jarvis", "What products are available?", "Show products under ₹1,000", "Which product is the cheapest?"],
-  te: ["నమస్కారం జార్విస్", "ఏ ప్రొడక్ట్స్ ఉన్నాయి?", "₹1000 లోపు ప్రొడక్ట్స్ చూపించు", "అత్యంత చౌకైన ప్రోడక్ట్ ఏది?"],
+  en: ["Car models", "Seat covers", "Headlights"],
+  te: ["కార్ మోడల్స్", "సీట్ కవర్లు", "హెడ్ లైట్లు"],
 };
 
 const STATUS_LABELS = {
@@ -73,7 +74,7 @@ const DEFAULT_CAPTIONS = {
 };
 
 const PANEL_HTML = /* html */ `
-  <button type="button" id="jarvis-launcher" class="jarvis-launcher" aria-label="Open JARVIS AI assistant"
+  <button type="button" id="jarvis-launcher" class="jarvis-launcher" aria-label="Open Sindhu AI assistant"
     aria-expanded="false" aria-controls="jarvis-panel" aria-pressed="false">
     <span class="jarvis-launcher-ring" aria-hidden="true"></span>
     <span class="jarvis-launcher-ring jarvis-launcher-ring--2" aria-hidden="true"></span>
@@ -88,17 +89,17 @@ const PANEL_HTML = /* html */ `
     <span class="jarvis-launcher-badge" aria-hidden="true"></span>
   </button>
 
-  <section id="jarvis-panel" class="jarvis-panel" role="dialog" aria-modal="false" aria-label="JARVIS AI voice assistant" tabindex="-1" hidden>
+  <section id="jarvis-panel" class="jarvis-panel" role="dialog" aria-modal="false" aria-label="Sindhu AI voice assistant" tabindex="-1" hidden>
     <header class="jarvis-head">
       <div class="jarvis-head-id">
         <span class="jarvis-status-dot" aria-hidden="true"></span>
         <div>
-          <p class="jarvis-title">JARVIS <span class="jarvis-title-sub">AI VOICE ASSISTANT</span></p>
+          <p class="jarvis-title">Sindhu <span class="jarvis-title-sub">AI VOICE ASSISTANT</span></p>
           <p class="jarvis-status-text" id="jarvis-status-text" role="status" aria-live="polite">Standby</p>
         </div>
       </div>
       <div class="jarvis-head-actions">
-        <button type="button" id="jarvis-fullscreen" class="jarvis-icon-btn jarvis-fullscreen-btn" aria-label="Expand JARVIS to full screen" aria-pressed="false" title="Full screen">
+        <button type="button" id="jarvis-fullscreen" class="jarvis-icon-btn jarvis-fullscreen-btn" aria-label="Expand Sindhu to full screen" aria-pressed="false" title="Full screen">
           <svg class="jarvis-icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
           </svg>
@@ -106,12 +107,12 @@ const PANEL_HTML = /* html */ `
             <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
           </svg>
         </button>
-        <button type="button" id="jarvis-minimize" class="jarvis-icon-btn" aria-label="Minimize JARVIS" title="Minimize">
+        <button type="button" id="jarvis-minimize" class="jarvis-icon-btn" aria-label="Minimize Sindhu" title="Minimize">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M5 12h14" />
           </svg>
         </button>
-        <button type="button" id="jarvis-close" class="jarvis-icon-btn" aria-label="Close JARVIS and end conversation" title="Close">
+        <button type="button" id="jarvis-close" class="jarvis-icon-btn" aria-label="Close Sindhu and end conversation" title="Close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
@@ -148,7 +149,7 @@ const PANEL_HTML = /* html */ `
     </div>
 
     <div class="jarvis-stage">
-      <button type="button" id="jarvis-orb-btn" class="jarvis-orb-btn" aria-label="Talk to JARVIS or interrupt speech">
+      <button type="button" id="jarvis-orb-btn" class="jarvis-orb-btn" aria-label="Talk to Sindhu or interrupt speech">
         <canvas id="jarvis-orb-canvas" class="jarvis-orb-canvas" aria-hidden="true"></canvas>
       </button>
       <div class="jarvis-wave" id="jarvis-wave" aria-hidden="true"></div>
@@ -192,7 +193,7 @@ const PANEL_HTML = /* html */ `
 
     <form class="jarvis-input-row" id="jarvis-form" autocomplete="off">
       <input id="jarvis-input" class="jarvis-input" type="text" maxlength="500" placeholder="Type a question…"
-        aria-label="Type a question for JARVIS" />
+        aria-label="Type a question for Sindhu" />
       <button type="submit" class="jarvis-send-btn" aria-label="Send question">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 12l16-8-6 16-2.6-6.4L4 12Z" />
@@ -628,7 +629,7 @@ export function initJarvis() {
       window.setTimeout(poll, 120);
     }
 
-    // Minimize the JARVIS panel so the user sees the car unobstructed while audio finishes.
+    // Minimize the Sindhu panel so the user sees the car unobstructed while audio finishes.
     minimizePanel({ keepAudio: true });
   }
 
@@ -739,11 +740,11 @@ export function initJarvis() {
     launcher.setAttribute("aria-pressed", String(panelOpen && (listening || next === "speaking")));
     launcher.setAttribute("aria-label", panelOpen
       ? listening
-        ? "Stop JARVIS listening"
+        ? "Stop Sindhu listening"
         : next === "speaking"
-          ? "Interrupt JARVIS and speak"
-          : "Talk to JARVIS"
-      : "Open JARVIS AI assistant");
+          ? "Interrupt Sindhu and speak"
+          : "Talk to Sindhu"
+      : "Open Sindhu AI assistant");
 
     if (next === "error") {
       errorTimer = window.setTimeout(() => {
@@ -856,14 +857,17 @@ export function initJarvis() {
     suggestionsEl.textContent = "";
     setState("processing", "Listening & thinking…");
     const typing = appendTyping();
+    const version = ++requestVersion;
     try {
       const audioBase64 = await blobToBase64(blob);
       const data = await callAssistantVoice(audioBase64, mimeType || "audio/webm");
       typing.remove();
+      if (version !== requestVersion || !panelOpen) return;
       if (!data) throw new Error("Empty voice response.");
       let carCmd = null;
       if (data.transcript) {
         appendUserMessage(data.transcript);
+        if (localReply(data.transcript, data.language)) return;
         carCmd = tryHandleCarVoiceCommand(data.transcript);
         if (carCmd) {
           data.reply = carCmd.reply;
@@ -888,6 +892,7 @@ export function initJarvis() {
       }
     } catch (error) {
       typing.remove();
+      if (version !== requestVersion || !panelOpen) return;
       const note = friendlyRequestError(error);
       appendSystemNotice(note);
       setState("error", note);
@@ -911,7 +916,7 @@ export function initJarvis() {
       }
       return;
     }
-    if (!panelOpen || muted) {
+    if (!panelOpen || muted || recordingCancelFlag) {
       cleanupAudioCapture();
       return;
     }
@@ -1056,16 +1061,14 @@ export function initJarvis() {
 
   function renderWelcome() {
     hideWelcome();
-    const lang = languageSetting === "te" ? "te" : "en";
+    const lang = languageSetting === "en" ? "en" : "te";
     welcomeEl = el("div", "jarvis-welcome");
-    welcomeEl.appendChild(el("p", "jarvis-welcome-title", "JARVIS online"));
+    welcomeEl.appendChild(el("p", "jarvis-welcome-title", "Sindhu"));
     welcomeEl.appendChild(
       el(
         "p",
         "jarvis-welcome-text",
-        lang === "te"
-          ? "ప్రొడక్ట్స్, ధరలు, స్టాక్ లేదా స్టోర్ వివరాలు అడగండి — తెలుగు లేదా English లో."
-          : "Ask me about products, prices, stock or store details — in English or Telugu. Tap the mic to talk, or type below.",
+        lang === "te" ? greeting : "I’m Sindhu. How can I help?",
       ),
     );
     const chips = el("div", "jarvis-welcome-chips");
@@ -1092,7 +1095,7 @@ export function initJarvis() {
 
   function appendAssistantMessage(data) {
     const bubble = el("div", "jarvis-msg jarvis-msg--assistant");
-    bubble.appendChild(el("span", "jarvis-msg-label", "JARVIS"));
+    bubble.appendChild(el("span", "jarvis-msg-label", "Sindhu"));
     bubble.appendChild(el("p", "jarvis-msg-text", data.reply || ""));
 
     const products = Array.isArray(data.products) ? data.products : [];
@@ -1159,7 +1162,7 @@ export function initJarvis() {
 
   function appendTyping() {
     const bubble = el("div", "jarvis-msg jarvis-msg--assistant jarvis-msg--typing");
-    bubble.appendChild(el("span", "jarvis-msg-label", "JARVIS"));
+    bubble.appendChild(el("span", "jarvis-msg-label", "Sindhu"));
     const dots = el("span", "jarvis-typing");
     dots.appendChild(el("i"));
     dots.appendChild(el("i"));
@@ -1247,6 +1250,98 @@ export function initJarvis() {
     throw lastError || new Error("Assistant service is unreachable.");
   }
 
+  let requestVersion = 0;
+  const shop = createShop({
+    store: () => window.RACEX_STORE,
+    model: text => findCarInText(text
+      .replace(/స్విఫ్ట్/g,"swift").replace(/క్రెటా|క్రేటా/g,"creta")
+      .replace(/బ్రెజా|బ్రెజ్జా/g,"brezza").replace(/బలెనో/g,"baleno")
+      .replace(/ఇన్నోవా/g,"innova").replace(/నెక్సాన్/g,"nexon")
+      .replace(/విటారా/g,"vitara").replace(/పంచ్/g,"punch")),
+    select: id => selectCarAndColor(id,null,{emit:true}),
+    selected: () => selectedCarId,
+    refresh: () => window.dispatchEvent(new Event("royal:cart-added")),
+  });
+
+  function localReply(message, language) {
+    const closing = closeIntent(message);
+    if (closing) {
+      closePanel();
+      if (closing === "tab") {
+        try { window.close(); } catch (_) { /* normal browser tabs can refuse */ }
+        window.setTimeout(() => {
+          if (document.hidden || panelOpen) return;
+          const shortcut = /Mac/.test(navigator.platform) ? "⌘W" : "Ctrl+W";
+          const note = el("div","sindhu-note", /Android|iPhone|iPad/.test(navigator.userAgent)
+            ? "Close this tab from your browser’s tabs menu."
+            : "Close this tab with " + shortcut);
+          note.setAttribute("role","status");
+          root.appendChild(note);
+          setTimeout(()=>note.remove(),6500);
+        },300);
+      }
+      return true;
+    }
+    const data = shop.answer(message, language);
+    if (!data) return false;
+    lastReplyLanguage = data.language;
+    appendAssistantMessage(data);
+    renderSuggestions(data.suggestions);
+    void speakReply(data);
+    return true;
+  }
+
+  // One shared recording. Never request the microphone on page load.
+  const intro = el("div", "sindhu-note");
+  const hello = el("button", "sindhu-hello", greeting);
+  hello.type = "button";
+  hello.lang = "te";
+  const dismiss = el("button", "sindhu-dismiss", "×");
+  dismiss.type = "button";
+  dismiss.setAttribute("aria-label","Dismiss greeting");
+  intro.append(hello,dismiss);
+  const welcomeAudio = new Audio();
+  let retired = false;
+  function retireIntro() {
+    retired = true;
+    welcomeAudio.pause();
+    intro.remove();
+    window.removeEventListener("click", tryWelcome);
+  }
+  function tryWelcome() {
+    if (retired || panelOpen || document.hidden || !intro.isConnected) return;
+    welcomeAudio.play().then(()=>{
+      window.removeEventListener("click",tryWelcome);
+    }).catch(()=>{
+      if (!retired) window.addEventListener("click",tryWelcome,{once:true});
+    });
+  }
+  function showIntro() {
+    if (retired || panelOpen || /#\/(admin|checkout|login)/.test(location.hash)) return;
+    const loader = document.getElementById("preloader");
+    if (document.hidden || (loader && !loader.classList.contains("is-hidden"))) {
+      setTimeout(showIntro,500);
+      return;
+    }
+    root.appendChild(intro);
+    welcomeAudio.src = (window.__ROYAL_ENV__?.apiBaseUrl || "/api/v1") + "/assistant/welcome.wav";
+    tryWelcome();
+    setTimeout(()=>{ if (welcomeAudio.paused) retireIntro(); },18000);
+  }
+  welcomeAudio.onended = () => setTimeout(retireIntro,4000);
+  hello.addEventListener("click",()=>{
+    const replay = welcomeAudio.paused;
+    openPanel(false);
+    inputEl.focus({preventScroll:true});
+    if (replay && welcomeAudio.src) {
+      welcomeAudio.currentTime = 0;
+      welcomeAudio.play().catch(()=>{});
+    }
+  });
+  dismiss.addEventListener("click",retireIntro);
+  window.addEventListener("pagehide", retireIntro, {once:true});
+  setTimeout(showIntro,1000);
+
   async function handleUserMessage(text, source = "text") {
     const message = String(text || "").trim();
     if (!message || state === "processing") return;
@@ -1254,13 +1349,19 @@ export function initJarvis() {
     window.clearTimeout(errorTimer);
     window.clearTimeout(autoListenTimer);
     stopSpeaking();
-    if (source === "text") voiceMode = false;
+    if (source !== "voice") {
+      if (state === "listening" || recordingActive) stopListening(true);
+      voiceMode = false;
+    }
+    const version = ++requestVersion;
+    recordingCancelFlag = true;
 
     hideWelcome();
     hasConversation = true;
     suggestionsEl.textContent = "";
     appendUserMessage(message);
 
+    if (localReply(message, languageSetting === "auto" ? (/[ఀ-౿]/.test(message) ? "te" : "en") : languageSetting)) return;
     const carCmd = tryHandleCarVoiceCommand(message);
     if (carCmd) {
       appendAssistantMessage(carCmd);
@@ -1286,6 +1387,7 @@ export function initJarvis() {
     try {
       const data = await callAssistant(message);
       typing.remove();
+      if (version !== requestVersion || !panelOpen) return;
       if (!data || typeof data.reply !== "string") throw new Error("The assistant returned an empty response.");
       appendAssistantMessage(data);
       renderSuggestions(data.suggestions);
@@ -1294,6 +1396,7 @@ export function initJarvis() {
       else setState("idle");
     } catch (error) {
       typing.remove();
+      if (version !== requestVersion || !panelOpen) return;
       const note = friendlyRequestError(error);
       appendSystemNotice(note);
       setState("error", note);
@@ -1310,6 +1413,7 @@ export function initJarvis() {
   let allowBackgroundAudio = false;
 
   function cancelCartesiaTts() {
+    welcomeAudio.pause();
     ttsToken += 1;
     allowBackgroundAudio = false;
     if (ttsAbort) {
@@ -1355,7 +1459,7 @@ export function initJarvis() {
   }
 
   async function speakReply(data) {
-    const replyText = String((data && data.reply) || "").trim();
+    const replyText = shortSpeech(data);
     const replyLang = (data && data.language === "te") || /[\u0C00-\u0C7F]/.test(replyText) ? "te" : "en";
     if (!replyText) {
       setState("idle");
@@ -1569,6 +1673,7 @@ export function initJarvis() {
   }
 
   function startListening() {
+    welcomeAudio.pause();
     if (!panelOpen || state === "processing") return;
     ensureVoice();
 
@@ -1632,6 +1737,11 @@ export function initJarvis() {
   }
 
   function stopEverything() {
+    recordingCancelFlag = true;
+    requestVersion++;
+    shop.clear();
+    suggestionsEl.textContent = "";
+    if (recordingActive || state === "listening") stopListening(true);
     voiceMode = false;
     window.clearTimeout(autoListenTimer);
     window.clearTimeout(errorTimer);
@@ -1650,7 +1760,9 @@ export function initJarvis() {
     muteLabelEl.textContent = muted ? "Mic muted" : "Mic";
 
     if (muted) {
+      recordingCancelFlag = true;
       voiceMode = false;
+      if (recordingActive || state === "listening") stopListening(true);
       window.clearTimeout(autoListenTimer);
       if (recognizer) recognizer.abort();
       clearInterim();
@@ -1668,7 +1780,7 @@ export function initJarvis() {
     document.body.classList.toggle("jarvis-fullscreen-open", fullscreen && panelOpen);
     if (fullscreenBtn) {
       fullscreenBtn.setAttribute("aria-pressed", String(fullscreen));
-      fullscreenBtn.setAttribute("aria-label", fullscreen ? "Exit full screen" : "Expand JARVIS to full screen");
+      fullscreenBtn.setAttribute("aria-label", fullscreen ? "Exit full screen" : "Expand Sindhu to full screen");
       fullscreenBtn.title = fullscreen ? "Exit full screen" : "Full screen";
     }
     requestAnimationFrame(() => {
@@ -1677,6 +1789,7 @@ export function initJarvis() {
   }
 
   function openPanel(autoListen) {
+    retireIntro();
     if (!panelOpen) {
       panelOpen = true;
       root.dataset.open = "true";
@@ -1699,6 +1812,9 @@ export function initJarvis() {
   }
 
   function teardown(clearConversation, { keepAudio = false } = {}) {
+    requestVersion++;
+    shop.clear();
+    suggestionsEl.textContent = "";
     voiceMode = false;
     window.clearTimeout(autoListenTimer);
     window.clearTimeout(errorTimer);
@@ -1721,7 +1837,7 @@ export function initJarvis() {
     root.dataset.open = "false";
     launcher.setAttribute("aria-expanded", "false");
     launcher.setAttribute("aria-pressed", "false");
-    launcher.setAttribute("aria-label", "Open JARVIS AI assistant");
+    launcher.setAttribute("aria-label", "Open Sindhu AI assistant");
     state = "idle";
     root.dataset.state = "idle";
     if (statusTextEl) statusTextEl.textContent = STATUS_LABELS.idle;

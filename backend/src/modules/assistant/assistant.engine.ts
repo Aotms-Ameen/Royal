@@ -169,8 +169,8 @@ function escapeRegex(value: string): string {
 
 function stripWakeWords(text: string): string {
   const wakeWords = [
-    "hey jarvis", "hi jarvis", "hello jarvis", "ok jarvis", "okay jarvis", "jarvis",
-    "హాయ్ జార్విస్", "హలో జార్విస్", "నమస్కారం జార్విస్", "జార్విస్",
+    "hey sindhu", "hi sindhu", "hello sindhu", "ok sindhu", "okay sindhu", "sindhu",
+    "హాయ్ సింధు", "హలో సింధు", "నమస్కారం సింధు", "సింధు",
   ];
 
   let out = text.trim();
@@ -318,7 +318,7 @@ function wantsSingleExtreme(rawLower: string): boolean {
  * ──────────────────────────────────────────────────────────────────────────── */
 
 const GREETING_RE =
-  /^(hi+|hii+|hello+|hey+|hiya|namaste|namaskaram|namaskar|vanakkam|good (morning|afternoon|evening)|greetings|హలో|హాయ్|నమస్కారం|నమస్తే)(\s+(jarvis|there|royal|racex))?[\s!,.?]*$/i;
+  /^(hi+|hii+|hello+|hey+|hiya|namaste|namaskaram|namaskar|vanakkam|good (morning|afternoon|evening)|greetings|హలో|హాయ్|నమస్కారం|నమస్తే)(\s+(sindhu|there|royal|racex))?[\s!,.?]*$/i;
 const HOW_ARE_YOU_RE =
   /^(hi|hello|hey|namaste|హలో|హాయ్|నమస్కారం)\b.*\b(how are you|how r u|how are you doing|ఎలా ఉన్నారు)\b/i;
 const IDENTITY_RE =
@@ -397,7 +397,7 @@ const QUERY_FILLERS = [
   "స్టాక్", "స్టాక్లో", "స్టాక్‌లో", "ఉన్నది", "ఎక్కడ",
   "చూపించు", "చూపించండి", "చెప్పండి", "చెప్పు", "కావాలి", "ఉందా", "ఉన్నాయా", "ఉన్నాయి", "దొరుకుతుందా",
   "ఎన్ని", "ధర", "ఎంత", "లోపు", "కింద", "పైగా", "మించి", "ఎక్కువ", "తక్కువ", "మరియు", "నాకు", "మీరు",
-  "మీ", "దయచేసి", "ఏ", "ఏమి", "ఈ", "ఆ", "ఒక", "జార్విస్",
+  "మీ", "దయచేసి", "ఏ", "ఏమి", "ఈ", "ఆ", "ఒక", "సింధు",
   // Telugu + romanized function words left after vocabulary localisation.
   "గురించి", "వివరాలు", "వివరములు", "ఉంది", "ఉంటాయి", "ఉంటుంది", "ఉన్న", "ఉంటే", "ఉండే",
   "లో", "లోని", "కి", "కు", "ను", "ని", "తో", "కోసం", "పై", "ఏవి", "ఏదైనా", "ఏమైనా",

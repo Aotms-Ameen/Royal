@@ -1744,3 +1744,43 @@ body.reduced-motion .jarvis-panel {
     display: none !important;
   }
 }
+
+/* Sindhu's compact welcome sits beside the existing launcher. */
+.jarvis-root .sindhu-note {
+  position: fixed;
+  bottom: 97px;
+  right: 98px;
+  display: flex;
+  align-items: center;
+  max-width: min(300px, calc(100vw - 114px));
+  padding: 9px 12px;
+  color: #fff8eb;
+  background: #171510;
+  border: 1px solid #b68a37;
+  border-radius: 16px 16px 4px 16px;
+  box-shadow: 0 6px 26px #0005;
+  pointer-events: auto;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.jarvis-root .sindhu-note button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 3px;
+  text-align: left;
+}
+.jarvis-root .sindhu-note .sindhu-dismiss {
+  color: #fbc131;
+  font-size: 21px;
+  padding: 0 4px 0 10px;
+}
+.jarvis-root .jarvis-chip { white-space: normal; }
+@media (max-width: 640px) {
+  .jarvis-root .sindhu-note {
+    right: 82px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 96px);
+    font-size: 14px;
+  }
+}
