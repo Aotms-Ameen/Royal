@@ -1745,8 +1745,8 @@ body.reduced-motion .jarvis-panel {
   }
 }
 
-/* Sindhu's compact welcome sits beside the existing launcher. */
-.jarvis-root .sindhu-note {
+/* Naari's compact welcome sits beside the existing launcher. */
+.jarvis-root .naari-note {
   position: fixed;
   bottom: 97px;
   right: 98px;
@@ -1763,21 +1763,21 @@ body.reduced-motion .jarvis-panel {
   font-size: 15px;
   line-height: 1.5;
 }
-.jarvis-root .sindhu-note button {
+.jarvis-root .naari-note button {
   cursor: pointer;
   background: none;
   border: 0;
   padding: 3px;
   text-align: left;
 }
-.jarvis-root .sindhu-note .sindhu-dismiss {
+.jarvis-root .naari-note .naari-dismiss {
   color: #fbc131;
   font-size: 21px;
   padding: 0 4px 0 10px;
 }
 .jarvis-root .jarvis-chip { white-space: normal; }
 @media (max-width: 640px) {
-  .jarvis-root .sindhu-note {
+  .jarvis-root .naari-note {
     right: 82px;
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     max-width: calc(100vw - 96px);

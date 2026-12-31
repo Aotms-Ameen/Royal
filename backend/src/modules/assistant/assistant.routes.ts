@@ -13,7 +13,7 @@ import { synthesizeCartesiaSpeech, WELCOME_TEXT } from "./assistant.cartesia";
 import { getAssistantStatus, handleAssistantChat, handleAssistantVoice } from "./assistant.service";
 
 /**
- * Public Sindhu endpoints. No session is required: the assistant only reads
+ * Public Naari endpoints. No session is required: the assistant only reads
  * published catalogue data, is rate-limited per IP, and every query runs
  * server-side so the database and any LLM credentials stay private.
  */

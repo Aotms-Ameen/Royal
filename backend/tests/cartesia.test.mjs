@@ -19,7 +19,7 @@ function app(used=0,status=200,key="mock") {
     prisma,{warn(){}},{env:{ROYAL_CARTESIA_API_KEY:key}},fetch);
   return {calls,speak};
 }
-test("One Sindhu voice, two languages",async()=>{
+test("One Naari voice, two languages",async()=>{
   const a=app();
   assert.equal((await a.speak("హలో ₹500","auto")).mimeType,"audio/wav");
   await a.speak("RaceX","en");
@@ -41,7 +41,7 @@ test("No key means no request, quota failure means no retries",async()=>{
 });
 test("Public greeting is generated once, including concurrent requests",async()=>{
   const a=app();
-  const hello=()=>a.speak("నేను సింధు. మీకు ఏం సహాయం కావాలి?","te");
+  const hello=()=>a.speak("నేను నారి. మీకు ఏం సహాయం కావాలి?","te");
   await Promise.all([hello(),hello()]);
   await hello();
   assert.equal(a.calls.length,1);

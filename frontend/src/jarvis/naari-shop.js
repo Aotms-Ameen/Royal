@@ -1,10 +1,10 @@
 // Shopping actions are driven by the customer's words and the storefront,
 // never by generated text. Only the most recent offer can be confirmed.
-export const greeting = "నేను సింధు. మీకు ఏం సహాయం కావాలి?";
+export const greeting = "నేను నారి. మీకు ఏం సహాయం కావాలి?";
 export function command(text) {
   return String(text).toLowerCase().trim().replace(/[.,!?。，।]+/g, " ")
-    .replace(/\s+/g," ").trim().replace(/^(?:hey |హే )?(?:sindhu garu|sindhu|సింధు|సింధూ)\s+/,"")
-    .replace(/^please /,"").replace(/ (please|sindhu|సింధు)$/,"").trim();
+    .replace(/\s+/g," ").trim().replace(/^(?:hey |హే )?(?:naari garu|naari|nari garu|nari|నారి|నారీ)\s+/,"")
+    .replace(/^please /,"").replace(/ (please|naari|nari|నారి)$/,"").trim();
 }
 export function closeIntent(text) {
   const q = command(text);
@@ -70,8 +70,8 @@ export function createShop({store, model, select, selected, refresh, now = Date.
         return response(say("Added to cart.", "కార్ట్‌లో వేశాను."));
       }
     }
-    if (/^(hi|hello|hey|హలో|హాయ్|నమస్కారం|who are you|your name|మీ పేరేంటి|నీ పేరేంటి)( sindhu| సింధు)?$/.test(q))
-      return response(say("I'm Sindhu. How can I help?", greeting));
+    if (/^(hi|hello|hey|హలో|హాయ్|నమస్కారం|who are you|your name|మీ పేరేంటి|నీ పేరేంటి)( naari| nari| నారి)?$/.test(q))
+      return response(say("I'm Naari. How can I help?", greeting));
     const seat = /seat[ -]*cover|సీటు?\s*కవర్|సీట్\s*కవర్/.test(q);
     const lamp = /head[ -]*(?:light|lamp)|హెడ్\s*లైట్|హెడ్\s*ల్యాంప్/.test(q);
     const kinds = te ? ["సీట్ కవర్లు","హెడ్ లైట్లు"] : ["Seat covers","Headlights"];

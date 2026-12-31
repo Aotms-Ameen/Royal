@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {createShop,closeIntent,shortSpeech} from "../src/jarvis/sindhu-shop.js";
+import {createShop,closeIntent,shortSpeech} from "../src/jarvis/naari-shop.js";
 
 function fixture() {
   const products=["Leatherette Seat Covers","X1 Headlight 4500K","X1 Headlight 6000K"].map((name,i)=>({
@@ -35,7 +35,7 @@ test("decline, stock, price, expiry and interruption",()=>{
   }
 });
 test("only explicit tab commands",()=>{
-  for(const q of ["Sindhu, close the tab.","Please close this tab","ట్యాబ్ క్లోజ్ చేయి","సింధు ఈ ట్యాబ్ మూసేయి"])assert.equal(closeIntent(q),"tab");
+  for(const q of ["Naari, close the tab.","Please close this tab","ట్యాబ్ క్లోజ్ చేయి","నారి ఈ ట్యాబ్ మూసేయి"])assert.equal(closeIntent(q),"tab");
   for(const q of ["don't close this tab","when does the shop close?","how do I close the tab?"])assert.equal(closeIntent(q),"");
   assert.equal(closeIntent("close chat"),"chat");
 });
