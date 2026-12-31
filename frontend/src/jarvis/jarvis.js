@@ -11,7 +11,7 @@ import {
  * JARVIS — floating voice assistant widget for the Royal Accessories storefront.
  *
  * - Launcher sits bottom-right above the existing WhatsApp / back-to-top controls.
- * - Voice: browser SpeechRecognition (en-IN / te-IN) + server-side Chirp HD with text fallback.
+ * - Voice: browser SpeechRecognition (en-IN / te-IN) + server-side Sindhu with text fallback.
  * - Brain: POST /api/v1/assistant/chat (server-side live product tools + optional Ollama).
  * - The DOM is created at runtime so the existing landing shell stays untouched.
  */
@@ -1309,7 +1309,7 @@ export function initJarvis() {
   let ttsToken = 0;
   let allowBackgroundAudio = false;
 
-  function cancelChirpTts() {
+  function cancelCartesiaTts() {
     ttsToken += 1;
     allowBackgroundAudio = false;
     if (ttsAbort) {
@@ -1333,7 +1333,7 @@ export function initJarvis() {
     }
   }
 
-  async function fetchChirpSpeechBlob(text, language, signal) {
+  async function fetchCartesiaSpeechBlob(text, language, signal) {
     const base = window.__ROYAL_ENV__?.apiBaseUrl || "/api/v1";
     const res = await fetch(base + "/assistant/speak", {
       method: "POST",
@@ -1342,7 +1342,7 @@ export function initJarvis() {
       body: JSON.stringify({ text: text.trim().slice(0, 600), language }),
       signal,
     });
-    if (!res.ok || !res.headers.get("content-type")?.startsWith("audio/mpeg")) return null;
+    if (!res.ok || !res.headers.get("content-type")?.startsWith("audio/wav")) return null;
     const blob = await res.blob();
     return blob.size ? blob : null;
   }
@@ -1363,7 +1363,7 @@ export function initJarvis() {
       return;
     }
 
-    cancelChirpTts();
+    cancelCartesiaTts();
     const activeToken = ttsToken;
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     ttsAbort = controller;
@@ -1377,10 +1377,10 @@ export function initJarvis() {
     );
 
     try {
-      const blob = await fetchChirpSpeechBlob(replyText, replyLang, controller ? controller.signal : undefined);
+      const blob = await fetchCartesiaSpeechBlob(replyText, replyLang, controller ? controller.signal : undefined);
       if (activeToken !== ttsToken || (!panelOpen && !allowBackgroundAudio)) return;
       ttsAbort = null;
-      if (!blob) throw new Error("Empty Chirp audio.");
+      if (!blob) throw new Error("Empty Cartesia audio.");
 
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
@@ -1392,11 +1392,11 @@ export function initJarvis() {
         audio.onplaying = () => {
           if (activeToken !== ttsToken) return;
           syntheticStart = performance.now();
-          setState("speaking", replyLang === "te" ? "Chirp HD · తెలుగు" : "Chirp HD · English");
+          setState("speaking", replyLang === "te" ? "Sindhu · తెలుగు" : "Sindhu · English");
         };
         audio.onended = () => {
           if (activeToken !== ttsToken) return;
-          cancelChirpTts();
+          cancelCartesiaTts();
           finishSpeaking("ended");
           resolve();
         };
@@ -1413,7 +1413,7 @@ export function initJarvis() {
     } catch (error) {
       if (activeToken !== ttsToken || (!panelOpen && !allowBackgroundAudio)) return;
       if (error && error.name === "AbortError") return;
-      cancelChirpTts();
+      cancelCartesiaTts();
     }
 
     if (panelOpen) {
@@ -1427,7 +1427,7 @@ export function initJarvis() {
   function finishSpeaking(reason) {
     if (state !== "speaking") return;
     if (reason === "timeout") {
-      cancelChirpTts();
+      cancelCartesiaTts();
     }
     const failed = reason === "unavailable" || reason === "error" || reason === "language-unavailable";
     const note = failed
@@ -1442,7 +1442,7 @@ export function initJarvis() {
 
   function stopSpeaking() {
     window.clearTimeout(autoListenTimer);
-    cancelChirpTts();
+    cancelCartesiaTts();
     if (state === "speaking") setState("idle");
   }
 
@@ -1579,7 +1579,7 @@ export function initJarvis() {
 
     window.clearTimeout(errorTimer);
     window.clearTimeout(autoListenTimer);
-    cancelChirpTts();
+    cancelCartesiaTts();
 
     // Prefer native Gemini voice recording (works reliably across all browsers & Telugu/English)
     if (canUseMediaRecorder()) {
@@ -1636,7 +1636,7 @@ export function initJarvis() {
     window.clearTimeout(autoListenTimer);
     window.clearTimeout(errorTimer);
     if (recognizer) recognizer.abort();
-    cancelChirpTts();
+    cancelCartesiaTts();
     clearInterim();
     setState("idle", "Stopped. Tap the mic when you want to talk again.");
   }
@@ -1709,7 +1709,7 @@ export function initJarvis() {
     cleanupAudioCapture();
     if (recognizer) recognizer.abort();
     if (!keepAudio) {
-      cancelChirpTts();
+      cancelCartesiaTts();
     }
     clearInterim();
     stopLevelLoop();
@@ -1883,7 +1883,7 @@ export function initJarvis() {
 
   window.addEventListener("pagehide", () => {
     document.body.classList.remove("jarvis-fullscreen-open");
-    cancelChirpTts();
+    cancelCartesiaTts();
     if (recognizer) recognizer.abort();
   });
 
