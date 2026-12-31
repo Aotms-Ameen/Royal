@@ -28,7 +28,7 @@ export function renderIndexShell() {
   <div id="preloader" class="preloader${hidePreloaderInitially ? " is-hidden" : ""}" role="status" aria-live="polite"
     aria-label="Loading ROYAL ACCESSORIES showcase">
     <div class="preloader-inner">
-      <img src="assets/logo/racex-logo.png?v=20261218q" alt="RACEX — Royal Accessories" width="1888" height="418" class="preloader-logo" />
+      <img src="assets/logo/racex-logo.png?v=20261231r" alt="RACEX — Royal Accessories" width="1888" height="418" class="preloader-logo" />
       <div class="preloader-bar-track" aria-hidden="true">
         <div id="preloader-bar" class="preloader-bar"></div>
       </div>
@@ -48,7 +48,7 @@ export function renderIndexShell() {
     <div class="nav-shell">
       <div class="nav-inner">
         <a href="#/" class="nav-brand" data-cursor="VIEW" aria-label="RACEX — Royal Accessories Home">
-          <img src="assets/logo/racex-logo.png?v=20261218q" alt="RACEX — Royal Accessories" width="1888" height="418" decoding="async" class="nav-logo" />
+          <img src="assets/logo/racex-logo.png?v=20261231r" alt="RACEX — Royal Accessories" width="1888" height="418" decoding="async" class="nav-logo" />
         </a>
 
         <nav class="nav-links" aria-label="Primary navigation">
@@ -125,7 +125,7 @@ export function renderIndexShell() {
   <div id="mobile-menu" class="mobile-menu" role="dialog" aria-modal="true" aria-label="Site menu" hidden>
     <div class="mobile-menu-header">
       <a href="#/" class="mobile-menu-brand" aria-label="RACEX — Royal Accessories Home">
-        <img src="assets/logo/racex-logo.png?v=20261218q" alt="RACEX — Royal Accessories" width="1888" height="418" decoding="async" class="nav-logo" />
+        <img src="assets/logo/racex-logo.png?v=20261231r" alt="RACEX — Royal Accessories" width="1888" height="418" decoding="async" class="nav-logo" />
       </a>
       <button type="button" id="mobile-menu-close" class="btn btn-ghost btn-sm" aria-label="Close menu">CLOSE</button>
     </div>
@@ -179,7 +179,7 @@ export function renderIndexShell() {
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand-col">
-          <img src="assets/logo/racex-logo.png?v=20261218q" alt="RACEX — Royal Accessories" width="1888" height="418" class="footer-logo"
+          <img src="assets/logo/racex-logo.png?v=20261231r" alt="RACEX — Royal Accessories" width="1888" height="418" class="footer-logo"
             loading="lazy" />
           <p class="footer-brand-name">ROYAL ACCESSORIES</p>
           <p class="footer-address" id="footer-address"></p>

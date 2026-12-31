@@ -9,6 +9,7 @@ import './styles/SwarmCursor.css';
 import './styles/AdminConsole.css';
 import './styles/SeoSections.css';
 import './jarvis/jarvis.css';
+import './styles/layout-fixes.css';
 import { mountIndexShell } from './components/indexHtml.js';
 import { createHeroGoldShaderScene } from './three/HeroGoldShaderScene.js';
 import { initJarvis } from './jarvis/jarvis.js';

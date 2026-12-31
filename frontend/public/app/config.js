@@ -14,7 +14,7 @@ window.RACEX_CONFIG = {
     name: "ROYAL ACCESSORIES",
     shortName: "ROYAL ACCESSORIES",
     tagline: "Car Accessories · Vijayawada",
-    logoPath: "assets/logo/racex-logo.png?v=20261218q",
+    logoPath: "assets/logo/racex-logo.png?v=20261231r",
     copyright: "Copyright © 2026 ROYAL ACCESSORIES."
   },
 
