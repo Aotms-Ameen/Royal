@@ -49,14 +49,14 @@ export function buildSuggestions(language: AssistantLanguage): string[] {
 
 export function replyGreeting(language: AssistantLanguage): string {
   return language === "te"
-    ? "నేను సింధు. మీకు ఏం సహాయం కావాలి?"
-    : "I'm Sindhu. How can I help?";
+    ? "నేను నారి. మీకు ఏం సహాయం కావాలి?"
+    : "I'm Naari. How can I help?";
 }
 
 export function replyHelp(language: AssistantLanguage): string {
   return language === "te"
-    ? "నేను సింధు. మీ కారు ఏది?"
-    : "I'm Sindhu. What car do you drive?";
+    ? "నేను నారి. మీ కారు ఏది?"
+    : "I'm Naari. What car do you drive?";
 }
 
 export function replyThanks(language: AssistantLanguage): string {

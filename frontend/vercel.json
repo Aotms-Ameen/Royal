@@ -25,6 +25,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/v1/assistant/speak",
+      "destination": "https://royal-eki6.onrender.com/api/v1/assistant/speak"
+    },
+    {
+      "source": "/api/v1/assistant/welcome.wav",
+      "destination": "https://royal-eki6.onrender.com/api/v1/assistant/welcome.wav"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://royal-nyyv.onrender.com/api/:path*"
     },

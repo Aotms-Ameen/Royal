@@ -1,4 +1,4 @@
-import { createShop, closeIntent, greeting, shortSpeech } from "./sindhu-shop.js";
+import { createShop, closeIntent, greeting, shortSpeech } from "./naari-shop.js";
 import { getVerifiedFactoryPaints, LEGACY_MODEL_ID_MAP } from "../data/factory-colours/index.js";
 import { createJarvisOrb } from "./orb.js";
 import {
@@ -9,10 +9,10 @@ import {
 } from "./voice.js";
 
 /**
- * Sindhu — floating voice assistant widget for the Royal Accessories storefront.
+ * Naari — floating voice assistant widget for the Royal Accessories storefront.
  *
  * - Launcher sits bottom-right above the existing WhatsApp / back-to-top controls.
- * - Voice: browser SpeechRecognition (en-IN / te-IN) + server-side Sindhu with text fallback.
+ * - Voice: browser SpeechRecognition (en-IN / te-IN) + server-side Naari with text fallback.
  * - Brain: POST /api/v1/assistant/chat (server-side live product tools + optional Ollama).
  * - The DOM is created at runtime so the existing landing shell stays untouched.
  */
@@ -74,7 +74,7 @@ const DEFAULT_CAPTIONS = {
 };
 
 const PANEL_HTML = /* html */ `
-  <button type="button" id="jarvis-launcher" class="jarvis-launcher" aria-label="Open Sindhu AI assistant"
+  <button type="button" id="jarvis-launcher" class="jarvis-launcher" aria-label="Open Naari AI assistant"
     aria-expanded="false" aria-controls="jarvis-panel" aria-pressed="false">
     <span class="jarvis-launcher-ring" aria-hidden="true"></span>
     <span class="jarvis-launcher-ring jarvis-launcher-ring--2" aria-hidden="true"></span>
@@ -89,17 +89,17 @@ const PANEL_HTML = /* html */ `
     <span class="jarvis-launcher-badge" aria-hidden="true"></span>
   </button>
 
-  <section id="jarvis-panel" class="jarvis-panel" role="dialog" aria-modal="false" aria-label="Sindhu AI voice assistant" tabindex="-1" hidden>
+  <section id="jarvis-panel" class="jarvis-panel" role="dialog" aria-modal="false" aria-label="Naari AI voice assistant" tabindex="-1" hidden>
     <header class="jarvis-head">
       <div class="jarvis-head-id">
         <span class="jarvis-status-dot" aria-hidden="true"></span>
         <div>
-          <p class="jarvis-title">Sindhu <span class="jarvis-title-sub">AI VOICE ASSISTANT</span></p>
+          <p class="jarvis-title">Naari <span class="jarvis-title-sub">AI VOICE ASSISTANT</span></p>
           <p class="jarvis-status-text" id="jarvis-status-text" role="status" aria-live="polite">Standby</p>
         </div>
       </div>
       <div class="jarvis-head-actions">
-        <button type="button" id="jarvis-fullscreen" class="jarvis-icon-btn jarvis-fullscreen-btn" aria-label="Expand Sindhu to full screen" aria-pressed="false" title="Full screen">
+        <button type="button" id="jarvis-fullscreen" class="jarvis-icon-btn jarvis-fullscreen-btn" aria-label="Expand Naari to full screen" aria-pressed="false" title="Full screen">
           <svg class="jarvis-icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
           </svg>
@@ -107,12 +107,12 @@ const PANEL_HTML = /* html */ `
             <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
           </svg>
         </button>
-        <button type="button" id="jarvis-minimize" class="jarvis-icon-btn" aria-label="Minimize Sindhu" title="Minimize">
+        <button type="button" id="jarvis-minimize" class="jarvis-icon-btn" aria-label="Minimize Naari" title="Minimize">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M5 12h14" />
           </svg>
         </button>
-        <button type="button" id="jarvis-close" class="jarvis-icon-btn" aria-label="Close Sindhu and end conversation" title="Close">
+        <button type="button" id="jarvis-close" class="jarvis-icon-btn" aria-label="Close Naari and end conversation" title="Close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
@@ -149,7 +149,7 @@ const PANEL_HTML = /* html */ `
     </div>
 
     <div class="jarvis-stage">
-      <button type="button" id="jarvis-orb-btn" class="jarvis-orb-btn" aria-label="Talk to Sindhu or interrupt speech">
+      <button type="button" id="jarvis-orb-btn" class="jarvis-orb-btn" aria-label="Talk to Naari or interrupt speech">
         <canvas id="jarvis-orb-canvas" class="jarvis-orb-canvas" aria-hidden="true"></canvas>
       </button>
       <div class="jarvis-wave" id="jarvis-wave" aria-hidden="true"></div>
@@ -193,7 +193,7 @@ const PANEL_HTML = /* html */ `
 
     <form class="jarvis-input-row" id="jarvis-form" autocomplete="off">
       <input id="jarvis-input" class="jarvis-input" type="text" maxlength="500" placeholder="Type a question…"
-        aria-label="Type a question for Sindhu" />
+        aria-label="Type a question for Naari" />
       <button type="submit" class="jarvis-send-btn" aria-label="Send question">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 12l16-8-6 16-2.6-6.4L4 12Z" />
@@ -629,7 +629,7 @@ export function initJarvis() {
       window.setTimeout(poll, 120);
     }
 
-    // Minimize the Sindhu panel so the user sees the car unobstructed while audio finishes.
+    // Minimize the Naari panel so the user sees the car unobstructed while audio finishes.
     minimizePanel({ keepAudio: true });
   }
 
@@ -740,11 +740,11 @@ export function initJarvis() {
     launcher.setAttribute("aria-pressed", String(panelOpen && (listening || next === "speaking")));
     launcher.setAttribute("aria-label", panelOpen
       ? listening
-        ? "Stop Sindhu listening"
+        ? "Stop Naari listening"
         : next === "speaking"
-          ? "Interrupt Sindhu and speak"
-          : "Talk to Sindhu"
-      : "Open Sindhu AI assistant");
+          ? "Interrupt Naari and speak"
+          : "Talk to Naari"
+      : "Open Naari AI assistant");
 
     if (next === "error") {
       errorTimer = window.setTimeout(() => {
@@ -1063,12 +1063,12 @@ export function initJarvis() {
     hideWelcome();
     const lang = languageSetting === "en" ? "en" : "te";
     welcomeEl = el("div", "jarvis-welcome");
-    welcomeEl.appendChild(el("p", "jarvis-welcome-title", "Sindhu"));
+    welcomeEl.appendChild(el("p", "jarvis-welcome-title", "Naari"));
     welcomeEl.appendChild(
       el(
         "p",
         "jarvis-welcome-text",
-        lang === "te" ? greeting : "I’m Sindhu. How can I help?",
+        lang === "te" ? greeting : "I’m Naari. How can I help?",
       ),
     );
     const chips = el("div", "jarvis-welcome-chips");
@@ -1095,7 +1095,7 @@ export function initJarvis() {
 
   function appendAssistantMessage(data) {
     const bubble = el("div", "jarvis-msg jarvis-msg--assistant");
-    bubble.appendChild(el("span", "jarvis-msg-label", "Sindhu"));
+    bubble.appendChild(el("span", "jarvis-msg-label", "Naari"));
     bubble.appendChild(el("p", "jarvis-msg-text", data.reply || ""));
 
     const products = Array.isArray(data.products) ? data.products : [];
@@ -1162,7 +1162,7 @@ export function initJarvis() {
 
   function appendTyping() {
     const bubble = el("div", "jarvis-msg jarvis-msg--assistant jarvis-msg--typing");
-    bubble.appendChild(el("span", "jarvis-msg-label", "Sindhu"));
+    bubble.appendChild(el("span", "jarvis-msg-label", "Naari"));
     const dots = el("span", "jarvis-typing");
     dots.appendChild(el("i"));
     dots.appendChild(el("i"));
@@ -1272,7 +1272,7 @@ export function initJarvis() {
         window.setTimeout(() => {
           if (document.hidden || panelOpen) return;
           const shortcut = /Mac/.test(navigator.platform) ? "⌘W" : "Ctrl+W";
-          const note = el("div","sindhu-note", /Android|iPhone|iPad/.test(navigator.userAgent)
+          const note = el("div","naari-note", /Android|iPhone|iPad/.test(navigator.userAgent)
             ? "Close this tab from your browser’s tabs menu."
             : "Close this tab with " + shortcut);
           note.setAttribute("role","status");
@@ -1292,11 +1292,11 @@ export function initJarvis() {
   }
 
   // One shared recording. Never request the microphone on page load.
-  const intro = el("div", "sindhu-note");
-  const hello = el("button", "sindhu-hello", greeting);
+  const intro = el("div", "naari-note");
+  const hello = el("button", "naari-hello", greeting);
   hello.type = "button";
   hello.lang = "te";
-  const dismiss = el("button", "sindhu-dismiss", "×");
+  const dismiss = el("button", "naari-dismiss", "×");
   dismiss.type = "button";
   dismiss.setAttribute("aria-label","Dismiss greeting");
   intro.append(hello,dismiss);
@@ -1324,7 +1324,7 @@ export function initJarvis() {
       return;
     }
     root.appendChild(intro);
-    welcomeAudio.src = (window.__ROYAL_ENV__?.apiBaseUrl || "/api/v1") + "/assistant/welcome.wav";
+    welcomeAudio.src = (window.__ROYAL_ENV__?.apiBaseUrl || "/api/v1") + "/assistant/welcome.wav?v=naari";
     tryWelcome();
     setTimeout(()=>{ if (welcomeAudio.paused) retireIntro(); },18000);
   }
@@ -1496,7 +1496,7 @@ export function initJarvis() {
         audio.onplaying = () => {
           if (activeToken !== ttsToken) return;
           syntheticStart = performance.now();
-          setState("speaking", replyLang === "te" ? "Sindhu · తెలుగు" : "Sindhu · English");
+          setState("speaking", replyLang === "te" ? "Naari · తెలుగు" : "Naari · English");
         };
         audio.onended = () => {
           if (activeToken !== ttsToken) return;
@@ -1780,7 +1780,7 @@ export function initJarvis() {
     document.body.classList.toggle("jarvis-fullscreen-open", fullscreen && panelOpen);
     if (fullscreenBtn) {
       fullscreenBtn.setAttribute("aria-pressed", String(fullscreen));
-      fullscreenBtn.setAttribute("aria-label", fullscreen ? "Exit full screen" : "Expand Sindhu to full screen");
+      fullscreenBtn.setAttribute("aria-label", fullscreen ? "Exit full screen" : "Expand Naari to full screen");
       fullscreenBtn.title = fullscreen ? "Exit full screen" : "Full screen";
     }
     requestAnimationFrame(() => {
@@ -1837,7 +1837,7 @@ export function initJarvis() {
     root.dataset.open = "false";
     launcher.setAttribute("aria-expanded", "false");
     launcher.setAttribute("aria-pressed", "false");
-    launcher.setAttribute("aria-label", "Open Sindhu AI assistant");
+    launcher.setAttribute("aria-label", "Open Naari AI assistant");
     state = "idle";
     root.dataset.state = "idle";
     if (statusTextEl) statusTextEl.textContent = STATUS_LABELS.idle;

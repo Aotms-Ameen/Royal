@@ -38,7 +38,7 @@ async function reserve(count: number, now = new Date()): Promise<boolean> {
 }
 
 // Royal's dedicated key is server-only. Never fall back to another provider.
-const SINDHU = "07bc462a-c644-49f1-baf7-82d5599131be";
+const NAARI = "07bc462a-c644-49f1-baf7-82d5599131be";
 async function generateSpeech(text: string, language: AssistantLanguage | "auto") {
   const key = process.env.ROYAL_CARTESIA_API_KEY?.trim();
   if (!key) return null;
@@ -57,7 +57,7 @@ async function generateSpeech(text: string, language: AssistantLanguage | "auto"
       body: JSON.stringify({
         model_id: "sonic-3.6",
         transcript: spoken,
-        voice: SINDHU,
+        voice: NAARI,
         language: telugu ? "te" : "en",
         output_format: { container: "wav", encoding: "pcm_s16le", sample_rate: 44100 },
         generation_config: { speed: 0.96, volume: 1 },
@@ -80,7 +80,7 @@ async function generateSpeech(text: string, language: AssistantLanguage | "auto"
 
 // Cache only fixed, public prompts. Never persist a customer's words or prices.
 const prompts = [
-  "నేను సింధు. మీకు ఏం సహాయం కావాలి?", "I'm Sindhu. How can I help?",
+  "నేను నారి. మీకు ఏం సహాయం కావాలి?", "I'm Naari. How can I help?",
   "Add to cart?", "కార్ట్‌లో వేయనా?", "Which one?", "ఏది కావాలి?",
   "Added to cart.", "కార్ట్‌లో వేశాను.", "Nothing added.", "ఏదీ జోడించలేదు.",
   "Seat covers or headlights?", "సీట్ కవర్లా, హెడ్ లైట్లా?", "Which car?", "మీ కారు ఏది?",
@@ -109,6 +109,7 @@ async function publicClip(id: string, text: string, language: AssistantLanguage 
 }
 export async function synthesizeCartesiaSpeech(text: string, language: AssistantLanguage | "auto"): Promise<Clip> {
   if (!prompts.includes(text)) return generateSpeech(text,language);
+  // Keep the original key prefix so recordings already paid for are reused.
   const id = "sindhu-v1:" + language + ":" + text;
   const existing = clips.get(id);
   if (existing) return existing;

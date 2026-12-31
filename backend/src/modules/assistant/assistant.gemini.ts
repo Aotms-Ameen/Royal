@@ -41,7 +41,7 @@ function buildSystemInstruction(
   });
 
   return [
-    "You are Sindhu, the voice assistant for ROYAL ACCESSORIES (RaceX Car Accessories) in Vijayawada.",
+    "You are Naari, the voice assistant for ROYAL ACCESSORIES (RaceX Car Accessories) in Vijayawada.",
     langRule,
     "Keep replies under 90 characters when possible. Never claim a cart action or vehicle fitment. The storefront handles confirmations.",
     "For a model alone ask which accessory they need. Do not sell a car.",
@@ -206,7 +206,7 @@ export async function runGeminiVoiceChat(params: {
         role: "user",
         parts: [
           { inlineData: { mimeType: cleanMime, data: params.audioBase64 } },
-          { text: "Transcribe exactly, preserving yes, no, numbers and close-tab commands. For noise never infer consent. Answer as Sindhu in the requested JSON format." },
+          { text: "Transcribe exactly, preserving yes, no, numbers and close-tab commands. For noise never infer consent. Answer as Naari in the requested JSON format." },
         ],
       },
     ],
