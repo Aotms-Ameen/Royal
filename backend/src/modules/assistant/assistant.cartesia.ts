@@ -39,7 +39,7 @@ async function reserve(count: number, now = new Date()): Promise<boolean> {
 
 // Royal's dedicated key is server-only. Never fall back to another provider.
 const SINDHU = "07bc462a-c644-49f1-baf7-82d5599131be";
-export async function synthesizeCartesiaSpeech(text: string, language: AssistantLanguage | "auto") {
+async function generateSpeech(text: string, language: AssistantLanguage | "auto") {
   const key = process.env.ROYAL_CARTESIA_API_KEY?.trim();
   if (!key) return null;
   const spoken = cleanTextForTts(text, language).replace(/[<>]/g, " ").trim();
@@ -74,6 +74,52 @@ export async function synthesizeCartesiaSpeech(text: string, language: Assistant
     return { audio, mimeType: "audio/wav" };
   } catch (error) {
     logger.warn("Royal speech request failed", { type: error instanceof Error ? error.name : "unknown" });
+    return null;
+  }
+}
+
+// Cache only fixed, public prompts. Never persist a customer's words or prices.
+const prompts = [
+  "నేను సింధు. మీకు ఏం సహాయం కావాలి?", "I'm Sindhu. How can I help?",
+  "Add to cart?", "కార్ట్‌లో వేయనా?", "Which one?", "ఏది కావాలి?",
+  "Added to cart.", "కార్ట్‌లో వేశాను.", "Nothing added.", "ఏదీ జోడించలేదు.",
+  "Seat covers or headlights?", "సీట్ కవర్లా, హెడ్ లైట్లా?", "Which car?", "మీ కారు ఏది?",
+  "వివరాలు స్క్రీన్‌పై చూడండి.", "Details are on screen.",
+];
+export const WELCOME_TEXT = prompts[0]!;
+type Clip = Awaited<ReturnType<typeof generateSpeech>>;
+const clips = new Map<string, Promise<Clip>>();
+async function publicClip(id: string, text: string, language: AssistantLanguage | "auto"): Promise<Clip> {
+  try {
+    const row = await prisma.$runCommandRaw({
+      find: "RoyalPublicVoice", filter: { _id: id }, limit: 1, singleBatch: true,
+    }) as {cursor?: {firstBatch?: {wav?: string}[]}};
+    const wav = row.cursor?.firstBatch?.[0]?.wav;
+    if (wav) return {audio: Buffer.from(wav, "base64"), mimeType: "audio/wav"};
+  } catch { /* still use the monthly reservation guard */ }
+  const clip = await generateSpeech(text,language);
+  if (clip) {
+    try {
+      await prisma.$runCommandRaw({update:"RoyalPublicVoice", updates:[{
+        q:{_id:id}, u:{$set:{wav:clip.audio.toString("base64")}}, upsert:true,
+      }]});
+    } catch { /* keep the process cache if storage is unavailable */ }
+  }
+  return clip;
+}
+export async function synthesizeCartesiaSpeech(text: string, language: AssistantLanguage | "auto"): Promise<Clip> {
+  if (!prompts.includes(text)) return generateSpeech(text,language);
+  const id = "sindhu-v1:" + language + ":" + text;
+  const existing = clips.get(id);
+  if (existing) return existing;
+  const pending = publicClip(id,text,language);
+  clips.set(id,pending);
+  try {
+    const result = await pending;
+    if (!result) clips.delete(id);
+    return result;
+  } catch {
+    clips.delete(id);
     return null;
   }
 }

@@ -49,14 +49,14 @@ export function buildSuggestions(language: AssistantLanguage): string[] {
 
 export function replyGreeting(language: AssistantLanguage): string {
   return language === "te"
-    ? "నమస్కారం! ఈరోజు మీకు ఎలా సహాయం చేయగలను? రాయల్ యాక్సెసరీస్ ప్రొడక్ట్స్, ధరలు, స్టాక్ గురించి అడగవచ్చు."
-    : "Hello! How can I help you today? I can find products, prices, stock and store details for Royal Accessories.";
+    ? "నేను సింధు. మీకు ఏం సహాయం కావాలి?"
+    : "I'm Sindhu. How can I help?";
 }
 
 export function replyHelp(language: AssistantLanguage): string {
   return language === "te"
-    ? "నేను జార్విస్, రాయల్ యాక్సెసరీస్ వాయిస్ అసిస్టెంట్. 'ఏ ప్రొడక్ట్స్ ఉన్నాయి', '₹1,000 లోపు ప్రొడక్ట్స్ చూపించు', 'అత్యంత చౌకైన ప్రొడక్ట్ ఏది', 'ఇది స్టాక్‌లో ఉందా' లాంటి ప్రశ్నలు అడగవచ్చు."
-    : "I am JARVIS, the Royal Accessories voice assistant. Ask me things like: what products are available, show products under ₹1,000, tell me about a product, is it in stock, or which product is the cheapest.";
+    ? "నేను సింధు. మీ కారు ఏది?"
+    : "I'm Sindhu. What car do you drive?";
 }
 
 export function replyThanks(language: AssistantLanguage): string {

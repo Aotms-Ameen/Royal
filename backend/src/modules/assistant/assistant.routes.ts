@@ -9,11 +9,11 @@ import {
   type AssistantSpeakInput,
   type AssistantVoiceInput,
 } from "./assistant.schema";
-import { synthesizeCartesiaSpeech } from "./assistant.cartesia";
+import { synthesizeCartesiaSpeech, WELCOME_TEXT } from "./assistant.cartesia";
 import { getAssistantStatus, handleAssistantChat, handleAssistantVoice } from "./assistant.service";
 
 /**
- * Public JARVIS endpoints. No session is required: the assistant only reads
+ * Public Sindhu endpoints. No session is required: the assistant only reads
  * published catalogue data, is rate-limited per IP, and every query runs
  * server-side so the database and any LLM credentials stay private.
  */
@@ -38,6 +38,16 @@ assistantRouter.post("/voice", assistantLimiter, validate(assistantVoiceSchema),
 
   res.setHeader("Cache-Control", "no-store");
   res.json(response);
+});
+
+assistantRouter.get("/welcome.wav", async (_req, res) => {
+  const clip = await synthesizeCartesiaSpeech(WELCOME_TEXT, "te");
+  if (!clip) {
+    res.status(503).end();
+    return;
+  }
+  res.setHeader("Cache-Control","public, max-age=86400");
+  res.type(clip.mimeType).send(clip.audio);
 });
 
 assistantRouter.post("/speak", assistantLimiter, validate(assistantSpeakSchema), async (req, res) => {
