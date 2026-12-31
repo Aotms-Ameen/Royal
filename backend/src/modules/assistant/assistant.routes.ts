@@ -9,7 +9,7 @@ import {
   type AssistantSpeakInput,
   type AssistantVoiceInput,
 } from "./assistant.schema";
-import { synthesizeChirpSpeech } from "./assistant.chirp";
+import { synthesizeCartesiaSpeech } from "./assistant.cartesia";
 import { getAssistantStatus, handleAssistantChat, handleAssistantVoice } from "./assistant.service";
 
 /**
@@ -42,7 +42,7 @@ assistantRouter.post("/voice", assistantLimiter, validate(assistantVoiceSchema),
 
 assistantRouter.post("/speak", assistantLimiter, validate(assistantSpeakSchema), async (req, res) => {
   const input = req.body as AssistantSpeakInput;
-  const speech = await synthesizeChirpSpeech(input.text, input.language);
+  const speech = await synthesizeCartesiaSpeech(input.text, input.language);
 
   if (!speech) {
     res.status(503).json({
