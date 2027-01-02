@@ -7,7 +7,7 @@
   --chroma-frame-edge: rgba(255, 255, 255, 0.08);
   --chroma-frame-highlight: rgba(255, 255, 255, 0.07);
   --chroma-frame-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5);
-  --chroma-tile: linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(11, 11, 14, 0.99) 100%);
+  --chroma-tile: linear-gradient(180deg, var(--bg-surface-elevated) 0%, var(--bg-dropdown) 100%);
   --chroma-tile-edge: rgba(255, 255, 255, 0.07);
   --chroma-tile-highlight: rgba(255, 255, 255, 0.12);
   --chroma-tile-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.7);
@@ -117,7 +117,7 @@
   z-index: 1;
   aspect-ratio: var(--chroma-ratio);
   overflow: hidden;
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
   transform: translateZ(0);
   backface-visibility: hidden;
 }

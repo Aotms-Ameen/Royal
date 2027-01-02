@@ -305,6 +305,16 @@
     });
   }
 
+  // One arrow style for the whole site. Text arrows (→ ‹ ▾) come from whatever
+  // font the device has, so they changed shape and height from page to page.
+  const icoSvg = (name, d) =>
+    `<svg class="ico ico-${name}" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}" /></svg>`;
+  const ICO = {
+    right: icoSvg("right", "M3 8h10M9 4l4 4-4 4"),
+    left: icoSvg("left", "M13 8H3M7 4 3 8l4 4"),
+    chevron: icoSvg("chevron", "M6 3.5 10.5 8 6 12.5")
+  };
+
   // ---- Utilities ----
   // Broken-image fallbacks live here, not in onerror="", so the site's security
   // policy can refuse every inline script.
@@ -376,9 +386,7 @@
     return `
       <div class="page-top-bar">
         <button type="button" class="page-back-btn" data-back-btn data-back-fallback="${escapeHtml(fallbackHash)}" aria-label="Go back">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M13 8H3M3 8L7.5 3.5M3 8L7.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
-          </svg>
+          ${ICO.left}
           <span>BACK</span>
         </button>
         ${rightHtml}
@@ -1870,7 +1878,7 @@
                 </div>
 
                 <div class="service-open-actions service-open-line" data-stagger="3">
-                  <a href="${catUrl}" class="btn btn-gold-primary" data-cursor="VIEW">EXPLORE PRODUCTS &rarr;</a>
+                  <a href="${catUrl}" class="btn btn-gold-primary" data-cursor="VIEW">EXPLORE PRODUCTS ${ICO.right}</a>
                 </div>
               </div>
             </div>
@@ -2425,7 +2433,7 @@
           </div>
 
           <div class="teaser-footer" style="margin-top: 28px;">
-            <a href="#/general-products" class="btn btn-primary" data-cursor="VIEW">View All General Products &rarr;</a>
+            <a href="#/general-products" class="btn btn-primary" data-cursor="VIEW">View All General Products ${ICO.right}</a>
           </div>
           <p class="mono-label pricing-footnote">STARTING PRICES · CUSTOM COLOUR &amp; VEHICLE FITMENT OPTIONS AVAILABLE</p>
         </div>
@@ -2480,8 +2488,8 @@
               </div>
 
               <div class="visit-map-links">
-                <a href="${escapeHtml(CFG.contact.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-link-orange" data-cursor="VIEW">View on Google Maps &rarr;</a>
-                <a href="${escapeHtml(CFG.contact.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-link-orange" data-cursor="VIEW">Get directions &rarr;</a>
+                <a href="${escapeHtml(CFG.contact.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-link-orange" data-cursor="VIEW">View on Google Maps ${ICO.right}</a>
+                <a href="${escapeHtml(CFG.contact.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-link-orange" data-cursor="VIEW">Get directions ${ICO.right}</a>
               </div>
 
               <div class="shopfront-wrap">
@@ -5113,9 +5121,7 @@
         <div class="container">
           <div class="pdp-top-nav">
             <button type="button" id="pdp-back-btn" class="page-back-btn" data-back-btn data-back-fallback="#/shop" aria-label="Go back">
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M13 8H3M3 8L7.5 3.5M3 8L7.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
-              </svg>
+              ${ICO.left}
               <span>BACK</span>
             </button>
             <nav class="breadcrumb mono-label" aria-label="Breadcrumb">
@@ -5238,12 +5244,12 @@
                   <span class="mono-label orange">FITMENT HELP</span>
                   <p class="body-copy">
                     Not sure it fits your car?
-                    <a href="${escapeHtml(whatsappUrl("Hi ROYAL ACCESSORIES, will " + product.name + " fit my car?"))}" target="_blank" rel="noopener noreferrer" class="text-link-orange">Chat with us on WhatsApp &rarr;</a>
+                    <a href="${escapeHtml(whatsappUrl("Hi ROYAL ACCESSORIES, will " + product.name + " fit my car?"))}" target="_blank" rel="noopener noreferrer" class="text-link-orange">Chat with us on WhatsApp ${ICO.right}</a>
                   </p>
                   ${product.isAudio
         ? `<p class="body-copy">
                            Installation available at our Vijayawada store.
-                           <a href="#/visit" id="pdp-audio-enq" class="text-link-orange">Book audio installation &rarr;</a>
+                           <a href="#/visit" id="pdp-audio-enq" class="text-link-orange">Book audio installation ${ICO.right}</a>
                          </p>`
         : ""
       }
@@ -5492,7 +5498,7 @@
 
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <button type="button" id="forgot-pw-btn" class="text-link-orange">Forgot password?</button>
-          <a href="#/register" class="text-link-orange">Create an account &rarr;</a>
+          <a href="#/register" class="text-link-orange">Create an account ${ICO.right}</a>
         </div>
 
         <div id="login-info" aria-live="polite">
@@ -5653,7 +5659,7 @@
 
         <button type="submit" id="reg-submit-btn" class="btn btn-primary btn-full">Create Account</button>
         <div style="text-align: right;">
-          <a href="#/login" class="text-link-orange">Already have an account? Sign in &rarr;</a>
+          <a href="#/login" class="text-link-orange">Already have an account? Sign in ${ICO.right}</a>
         </div>
       </form>
       `,
@@ -5821,7 +5827,7 @@
               <div>
                 <span class="mono-label orange">PROFILE</span>
                 <p style="margin: 8px 0 4px; color: var(--white); font-weight: 500;">${escapeHtml(user.name)}</p>
-                <p class="mono-label">${escapeHtml(user.email)}</p>
+                <p class="mono-label" style="text-transform:none; letter-spacing:0.02em; overflow-wrap:anywhere;">${escapeHtml(user.email)}</p>
                 ${user.mobile ? `<p class="mono-label">+91 ${escapeHtml(user.mobile)}</p>` : ""}
               </div>
               <div style="border-top: 1px solid var(--hairline); padding-top: 16px;">
@@ -5838,7 +5844,7 @@
               <div style="border-top: 1px solid var(--hairline); padding-top: 16px;">
                 <span class="mono-label orange">LOOKUP BOOKING BY CODE</span>
                 <form id="acc-order-lookup" class="coupon-form" style="margin-top: 10px;">
-                  <input id="acc-order-code" type="text" class="input" placeholder="e.g. HZ-7K3M9" style="text-transform:uppercase;" />
+                  <input id="acc-order-code" type="text" class="input" placeholder="e.g. RX-7K3M9Q2A" style="text-transform:uppercase;" />
                   <button type="submit" class="btn btn-ghost">Find</button>
                 </form>
               </div>
@@ -6108,7 +6114,7 @@
             <textarea id="chk-note" class="textarea" placeholder="Preferred fitting date, colour choice, or delivery note">${escapeHtml(d.note)}</textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-full">Continue &rarr;</button>
+          <button type="submit" class="btn btn-primary btn-full">Continue ${ICO.right}</button>
         </div>
       </form>
     `;
@@ -6194,7 +6200,7 @@
       <div class="order-card">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
           <h2 class="display-sub">02 — Payment <span class="accent-word">preference</span></h2>
-          <button type="button" id="chk-back-1" class="text-link-orange">&larr; Edit details</button>
+          <button type="button" id="chk-back-1" class="text-link-orange">${ICO.left} Edit details</button>
         </div>
 
         <div class="payment-panels" role="radiogroup" aria-label="Payment preference">
@@ -6366,7 +6372,7 @@
       <div class="order-card" id="chk-review-box">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
           <h2 class="display-sub">03 — Review &amp; <span class="accent-word">confirm</span></h2>
-          <button type="button" id="chk-back-2" class="text-link-orange">&larr; Change payment</button>
+          <button type="button" id="chk-back-2" class="text-link-orange">${ICO.left} Change payment</button>
         </div>
 
         <div class="hairline-list" style="margin-top: 20px;">
@@ -6490,7 +6496,7 @@
   function renderOrderDetailView(order) {
     const firstName = (order.name || "Customer").split(/\s+/)[0];
     const waOrderMsg = "Hi ROYAL ACCESSORIES, regarding my booking " + order.code + ".";
-    const gstIncludedPaise = Math.round((order.total * (CFG.store.gstRate || 0.18)) / (1 + (CFG.store.gstRate || 0.18)));
+    const gstIncludedPaise = Number.isFinite(order.tax) ? order.tax : Math.round((order.total * (CFG.store.gstRate || 0.18)) / (1 + (CFG.store.gstRate || 0.18)));
 
     appEl.innerHTML = `
       <div class="store-page">
@@ -6500,7 +6506,7 @@
             <img src="${escapeHtml(CFG.brand.logoPath)}" alt="RACEX — Royal Accessories" style="max-width: 230px; width: 100%; height: auto; object-fit: contain; margin-bottom: 18px;" />
             <span class="mono-label orange">BOOKING ${escapeHtml(String(order.status || "NEW").toUpperCase())}</span>
             <h1 class="display-store" data-page-heading tabindex="-1" style="margin-top: 8px;">Thank you, <span class="accent-word">${escapeHtml(firstName)}</span></h1>
-            <p class="mono-label" style="margin-top: 12px; color: var(--white);">BOOKING CODE: ${escapeHtml(order.code)} · ${new Date(order.createdAt).toLocaleString("en-IN")}</p>
+            <p class="mono-label" style="margin-top: 12px; color: var(--white);">BOOKING CODE: ${escapeHtml(order.code)} · ${new Date(order.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</p>
             ${order.vehicle ? `<p class="mono-label" style="margin-top: 6px;">VEHICLE: ${escapeHtml(order.vehicle)}</p>` : ""}
 
             <div class="hairline-list" style="margin-top: 24px;">
@@ -6749,7 +6755,7 @@
                   <option value="customers">View Users &amp; Guests</option>
                   <option value="settings">Edit Store &amp; GST Settings</option>
                   <option value="security">Password &amp; Session Security</option>
-                  <option value="live-shop">Open Live Shop ↗</option>
+                  <option value="live-shop">Open Live Shop</option>
                 </select>
               </div>
             </div>
@@ -6783,7 +6789,7 @@
             ? `<div class="order-card">
                 <div class="adm-meta-row">
                   <span class="mono-label orange">LOW &amp; OUT-OF-STOCK ITEMS</span>
-                  <button type="button" class="btn btn-ghost btn-sm" id="adm-ov-manage-stock">Manage in Products &rarr;</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="adm-ov-manage-stock">Manage in Products ${ICO.right}</button>
                 </div>
                 <div class="hairline-list" style="margin-top:10px;">
                   ${inv.items
@@ -7021,7 +7027,7 @@
                     <input id="adm-p-files" type="file" accept="image/*" multiple class="input" style="padding:7px 10px;" />
                   </div>
                 </div>
-                <span class="field-hint">Picking an existing photo works immediately. Uploading new files requires Supabase Storage keys in backend env.</span>
+                <span class="field-hint">Picking an existing photo works immediately. Uploading new files needs image storage to be set up on the server.</span>
               </div>
 
               <div id="adm-p-status-msg" aria-live="polite"></div>
@@ -7087,9 +7093,9 @@
               <select id="adm-pf-sort" class="select">
                 <option value="newest" ${f.sort === "newest" ? "selected" : ""}>Newest / Featured</option>
                 <option value="name" ${f.sort === "name" ? "selected" : ""}>Name (A–Z)</option>
-                <option value="price_asc" ${f.sort === "price_asc" ? "selected" : ""}>Price (Low &rarr; High)</option>
-                <option value="price_desc" ${f.sort === "price_desc" ? "selected" : ""}>Price (High &rarr; Low)</option>
-                <option value="stock_asc" ${f.sort === "stock_asc" ? "selected" : ""}>Stock (Low &rarr; High)</option>
+                <option value="price_asc" ${f.sort === "price_asc" ? "selected" : ""}>Price (Low to High)</option>
+                <option value="price_desc" ${f.sort === "price_desc" ? "selected" : ""}>Price (High to Low)</option>
+                <option value="stock_asc" ${f.sort === "stock_asc" ? "selected" : ""}>Stock (Low to High)</option>
               </select>
             </div>
           </div>
@@ -7521,7 +7527,7 @@
                 (o) => `
                        <div style="padding: 16px 0; border-bottom:1px solid var(--hairline); display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
                          <div>
-                           <span class="mono-label orange">${escapeHtml(o.code)} · ${new Date(o.createdAt).toLocaleString("en-IN")}</span>
+                           <span class="mono-label orange">${escapeHtml(o.code)} · ${new Date(o.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</span>
                            <p style="margin:4px 0; color:var(--white);">${escapeHtml(o.name)} (${escapeHtml(o.phone)})${o.vehicle ? " · " + escapeHtml(o.vehicle) : ""}</p>
                            <span class="mono-label">${o.items.length} item(s) · Total ${STORE.formatINR(o.total)}</span>
                            ${o.notes ? `<p class="body-copy" style="margin:6px 0 0; font-size:12px;">${escapeHtml(o.notes)}</p>` : ""}
@@ -7625,7 +7631,7 @@
                 (enq) => `
                        <div style="padding: 16px 0; border-bottom:1px solid var(--hairline); display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
                          <div style="max-width: 600px;">
-                           <span class="mono-label orange">${escapeHtml(enq.service)} · ${new Date(enq.createdAt).toLocaleString("en-IN")}</span>
+                           <span class="mono-label orange">${escapeHtml(enq.service)} · ${new Date(enq.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</span>
                            <p style="margin:4px 0; color:var(--white);">${escapeHtml(enq.name)} (${escapeHtml(enq.phone)})${enq.vehicle ? " · " + escapeHtml(enq.vehicle) : ""}</p>
                            ${enq.requirement ? `<p class="body-copy" style="margin:4px 0 0; font-size:13px;">${escapeHtml(enq.requirement)}</p>` : ""}
                          </div>
@@ -8218,6 +8224,26 @@
     }
   }
 
+  const AUDIT_LABELS = {
+    "auth.login.succeeded": "Signed in",
+    "auth.login.failed": "Failed sign-in",
+    "auth.login.blocked": "Sign-in blocked",
+    "auth.logout": "Signed out",
+    "auth.logout_all": "Signed out of all devices",
+    "auth.signup": "New account",
+    "auth.password.changed": "Password changed",
+    "auth.2fa.enabled": "2-step verification turned on",
+    "auth.2fa.disabled": "2-step verification turned off",
+    "auth.2fa.disable_failed": "2-step turn-off failed"
+  };
+  /** "product.updated" -> "Product updated" for anything not named above. */
+  function auditLabel(action) {
+    const key = String(action || "");
+    if (AUDIT_LABELS[key]) return AUDIT_LABELS[key];
+    const words = key.replace(/[._]+/g, " ").trim();
+    return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Event";
+  }
+
   async function loadAdminAudit(mount, page = 1) {
     const f = adminUiState.auditFilter;
     try {
@@ -8265,16 +8291,18 @@
                 ${logs
                   .map((log) => {
                     const actor = log.user ? `${log.user.name} (${log.user.email})` : "Anonymous / System";
-                    const metaStr = log.meta ? JSON.stringify(log.meta) : "";
+                    const metaStr = log.meta
+                      ? Object.entries(log.meta).map(([k, v]) => `${k}: ${v !== null && typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ")
+                      : "";
                     return `
                   <div style="padding:12px 0; border-bottom:1px solid var(--hairline); display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
                     <div style="max-width:680px;">
-                      <span class="mono-label gold">${escapeHtml(log.action)}</span>
+                      <span class="mono-label gold">${escapeHtml(auditLabel(log.action))}</span>
                       <p style="margin:4px 0 0; color:var(--white); font-size:13px;">${escapeHtml(actor)}</p>
                       ${metaStr ? `<p class="mono-label" style="margin:4px 0 0; opacity:0.65; word-break:break-word;">${escapeHtml(metaStr)}</p>` : ""}
                     </div>
                     <div style="text-align:right;">
-                      <span class="mono-label">${escapeHtml(new Date(log.createdAt).toLocaleString("en-IN"))}</span>
+                      <span class="mono-label">${escapeHtml(new Date(log.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }))}</span>
                       <p class="mono-label" style="margin:4px 0 0; opacity:0.6;">IP ${escapeHtml(log.ip || "—")}</p>
                     </div>
                   </div>`;
@@ -8283,9 +8311,9 @@
               </div>`}
             ${pages > 1
             ? `<div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
-                <button type="button" class="btn btn-ghost btn-sm" id="adm-audit-prev" ${page <= 1 ? "disabled" : ""}>&larr; Prev</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="adm-audit-prev" ${page <= 1 ? "disabled" : ""}>${ICO.left} Prev</button>
                 <span class="mono-label">PAGE ${page} / ${pages}</span>
-                <button type="button" class="btn btn-ghost btn-sm" id="adm-audit-next" ${page >= pages ? "disabled" : ""}>Next &rarr;</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="adm-audit-next" ${page >= pages ? "disabled" : ""}>Next ${ICO.right}</button>
               </div>`
             : ""}
           </div>
@@ -8351,7 +8379,7 @@
 
         <div class="order-card">
           <span class="mono-label orange">ACTIVE SESSIONS</span>
-          <p class="body-copy" style="margin:6px 0 14px; font-size:13px;">Invalidate every signed-in JWT across phones, tablets, and other browsers immediately.</p>
+          <p class="body-copy" style="margin:6px 0 14px; font-size:13px;">Sign out of this account on every phone, tablet and browser.</p>
           <button type="button" id="adm-logout-all-btn" class="btn btn-outline btn-sm">Log Out All Devices</button>
         </div>
       </div>
@@ -8903,7 +8931,7 @@
                   <span class="mega-cat-icon">${productCategoryIconSvg(cat.icon)}</span>
                   <span class="mega-row-label">${escapeHtml(cat.label)}</span>
                 </span>
-                <span class="mega-row-arrow" aria-hidden="true">&#8250;</span>
+                <span class="mega-row-arrow" aria-hidden="true">${ICO.chevron}</span>
               </a>
             </li>
           `
@@ -8926,7 +8954,7 @@
                 <span class="mega-make-badge">${manufacturerLogoHtml(mk)}</span>
                 <span class="mega-row-label">${escapeHtml(mk.name)}</span>
               </span>
-              <span class="mega-row-arrow" aria-hidden="true">&#8250;</span>
+              <span class="mega-row-arrow" aria-hidden="true">${ICO.chevron}</span>
             </button>
           </li>
         `
@@ -8964,7 +8992,7 @@
                 <span class="mega-car-thumb">${vehicleThumbHtml(mObj, false)}</span>
                 <span class="mega-row-label">${escapeHtml(mObj.modelName)}</span>
               </span>
-              <span class="mega-row-arrow" aria-hidden="true">&#8250;</span>
+              <span class="mega-row-arrow" aria-hidden="true">${ICO.chevron}</span>
             </button>
           </li>
         `;
@@ -9038,7 +9066,7 @@
               No ready-stocked SKU is listed in the catalogue for the ${escapeHtml(mk.name + " " + mdl)}. Enquire for verified model-year fitment, leatherette/Nappa material swatches and fitting slot.
             </p>
             <a href="${escapeHtml(whatsappUrl(waMsg))}" target="_blank" rel="noopener noreferrer" class="mega-col-enquiry-link" data-mega-close="true">
-              WhatsApp Enquiry for ${escapeHtml(mdl)} &rarr;
+              WhatsApp Enquiry for ${escapeHtml(mdl)} ${ICO.right}
             </a>
           </div>
         `;
@@ -9047,7 +9075,7 @@
       megaCollectionEl.innerHTML = `
         <div class="mega-col-head">
           <div>
-            <div class="mega-col-crumb">SEAT COVERS &rsaquo; ${escapeHtml(mk.name)} &rsaquo; ${escapeHtml(mdl)}</div>
+            <div class="mega-col-crumb">SEAT COVERS ${ICO.chevron} ${escapeHtml(mk.name)} ${ICO.chevron} ${escapeHtml(mdl)}</div>
             <h3 class="mega-col-title">${escapeHtml(mk.name + " " + mdl)} Seat Covers</h3>
           </div>
           ${headerRightHtml}
@@ -9060,7 +9088,7 @@
         ${middleHtml}
 
         <div class="mega-col-actions">
-          <a href="${collectionHash}" class="mega-col-btn-gold" data-mega-close="true">View Collection &rsaquo;</a>
+          <a href="${collectionHash}" class="mega-col-btn-gold" data-mega-close="true">View Collection ${ICO.chevron}</a>
           <a href="#/visit" class="mega-col-btn-dark" data-scroll-target="enquiry-form" data-mega-close="true">Book Fitting</a>
         </div>
       `;
@@ -9083,7 +9111,7 @@
                     <span class="mega-make-badge">${manufacturerLogoHtml(m)}</span>
                     <span class="mega-row-label">${escapeHtml(m.name)}</span>
                   </span>
-                  <span class="mega-row-arrow" aria-hidden="true">&#8250;</span>
+                  <span class="mega-row-arrow" aria-hidden="true">${ICO.chevron}</span>
                 </button>
               </li>
             `
@@ -9094,7 +9122,7 @@
       } else if (mState.stage === 1) {
         mobileSeatsDrill.innerHTML = `
           <div class="m-drill-head">
-            <button type="button" class="m-drill-back" data-m-back="0">&larr; MANUFACTURERS</button>
+            <button type="button" class="m-drill-back" data-m-back="0">${ICO.left} MANUFACTURERS</button>
             <span class="m-drill-title">${escapeHtml(mk.name)} Models</span>
           </div>
           <ul class="m-list">
@@ -9108,7 +9136,7 @@
                     <span class="mega-car-thumb">${vehicleThumbHtml(mObj, false)}</span>
                     <span class="mega-row-label">${escapeHtml(mObj.modelName)}</span>
                   </span>
-                  <span class="mega-row-arrow" aria-hidden="true">&#8250;</span>
+                  <span class="mega-row-arrow" aria-hidden="true">${ICO.chevron}</span>
                 </button>
               </li>
             `;
@@ -9124,7 +9152,7 @@
         const waMsg = `Hi ROYAL ACCESSORIES, I'd like compatible seat cover options and pricing for my ${mk.name} ${mdl}.`;
         mobileSeatsDrill.innerHTML = `
           <div class="m-drill-head">
-            <button type="button" class="m-drill-back" data-m-back="1">&larr; ${escapeHtml(mk.name)}</button>
+            <button type="button" class="m-drill-back" data-m-back="1">${ICO.left} ${escapeHtml(mk.name)}</button>
             <span class="m-drill-title">${escapeHtml(mdl)}</span>
           </div>
           <div class="m-drill-card">
@@ -9136,7 +9164,7 @@
               </div>
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <a href="${colUrl}" class="btn btn-primary btn-sm">View Collection &rarr;</a>
+              <a href="${colUrl}" class="btn btn-primary btn-sm">View Collection ${ICO.right}</a>
               ${matches.length === 0
             ? `<a href="${escapeHtml(whatsappUrl(waMsg))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Enquire on WhatsApp</a>`
             : `<a href="#/visit" class="btn btn-outline btn-sm" data-scroll-target="enquiry-form">Book Fitting</a>`
@@ -9414,9 +9442,9 @@
             <div>
               <div class="seat-col-crumb">
                 <a href="#/seat-covers">SEAT COVERS</a>
-                <span>&rsaquo;</span>
+                <span>${ICO.chevron}</span>
                 <a href="#/seat-covers/${escapeHtml(make.id)}">${escapeHtml(make.name)}</a>
-                <span>&rsaquo;</span>
+                <span>${ICO.chevron}</span>
                 <span>${escapeHtml(model)}</span>
               </div>
               <h1 class="display-store" data-page-heading tabindex="-1">

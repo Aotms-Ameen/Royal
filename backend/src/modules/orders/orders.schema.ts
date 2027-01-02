@@ -46,7 +46,7 @@ export const orderCodeParamsSchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^HZ-[A-Z0-9]{4,8}$/i, "Unknown booking.")
+    .regex(/^(RX|HZ)-[A-Z0-9]{4,8}$/i, "Unknown booking.")
     .transform((value) => value.toUpperCase()),
 });
 

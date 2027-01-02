@@ -143,7 +143,7 @@ const PANEL_HTML = /* html */ `
         </div>
         <div class="jarvis-car-drawer-foot">
           <span class="jarvis-car-sync-note">Synced live with 3D Showroom</span>
-          <button type="button" id="jarvis-car-view" class="jarvis-car-view-btn">View car →</button>
+          <button type="button" id="jarvis-car-view" class="jarvis-car-view-btn">View car <svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg></button>
         </div>
       </div>
     </div>
@@ -1151,7 +1151,9 @@ export function initJarvis() {
 
     link.appendChild(thumb);
     link.appendChild(info);
-    link.appendChild(el("span", "jarvis-product-arrow", "›"));
+    const arrow = el("span", "jarvis-product-arrow");
+    arrow.innerHTML = '<svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>';
+    link.appendChild(arrow);
     return link;
   }
 
@@ -1302,8 +1304,14 @@ export function initJarvis() {
   intro.append(hello,dismiss);
   const welcomeAudio = new Audio();
   let retired = false;
+  // Forms and admin pages: the greeting would sit on top of their buttons.
+  function onQuietPage() {
+    return /^\/(admin|checkout|login|register|cart|account|order|booking)\b/.test(location.pathname + "/")
+      || /^#\/(admin|checkout|login|register|cart|account|order|booking)\b/.test(location.hash);
+  }
   function retireIntro() {
     retired = true;
+    try { sessionStorage.setItem("naari-greeted", "1"); } catch { /* storage blocked */ }
     welcomeAudio.pause();
     intro.remove();
     window.removeEventListener("click", tryWelcome);
@@ -1316,8 +1324,9 @@ export function initJarvis() {
       if (!retired) window.addEventListener("click",tryWelcome,{once:true});
     });
   }
+  try { retired = sessionStorage.getItem("naari-greeted") === "1"; } catch { /* storage blocked */ }
   function showIntro() {
-    if (retired || panelOpen || /#\/(admin|checkout|login)/.test(location.hash)) return;
+    if (retired || panelOpen || onQuietPage()) return;
     const loader = document.getElementById("preloader");
     if (document.hidden || (loader && !loader.classList.contains("is-hidden"))) {
       setTimeout(showIntro,500);
@@ -1326,7 +1335,8 @@ export function initJarvis() {
     root.appendChild(intro);
     welcomeAudio.src = (window.__ROYAL_ENV__?.apiBaseUrl || "/api/v1") + "/assistant/welcome.wav?v=naari";
     tryWelcome();
-    setTimeout(()=>{ if (welcomeAudio.paused) retireIntro(); },18000);
+    window.addEventListener("click", () => setTimeout(() => { if (!retired && onQuietPage()) retireIntro(); }, 300));
+    setTimeout(()=>{ if (!retired) retireIntro(); },10000);
   }
   welcomeAudio.onended = () => setTimeout(retireIntro,4000);
   hello.addEventListener("click",()=>{

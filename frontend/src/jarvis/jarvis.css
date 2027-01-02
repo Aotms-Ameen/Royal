@@ -366,7 +366,7 @@ body.menu-open .jarvis-root {
 }
 
 .jarvis-title-sub {
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-body);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -376,7 +376,7 @@ body.menu-open .jarvis-root {
 
 .jarvis-status-text {
   margin: 3px 0 0;
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-body);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -515,7 +515,7 @@ body.menu-open .jarvis-root {
 }
 
 .jarvis-car-summary-label {
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-body);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -544,7 +544,7 @@ body.menu-open .jarvis-root {
   border: 1px solid rgba(204, 156, 45, 0.48);
   background: rgba(204, 156, 45, 0.12);
   color: var(--jarvis-gold-bright);
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-body);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -590,7 +590,7 @@ body.menu-open .jarvis-root {
 }
 
 .jarvis-car-label {
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-body);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -673,7 +673,7 @@ body.menu-open .jarvis-root {
 }
 
 .jarvis-car-sync-note {
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-body);
   font-size: 9.5px;
   color: rgba(254, 254, 254, 0.68);
   letter-spacing: 0.06em;
@@ -1101,7 +1101,7 @@ body.menu-open .jarvis-root {
 .jarvis-msg-label {
   display: block;
   margin-bottom: 4px;
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-body);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -1276,7 +1276,7 @@ body.menu-open .jarvis-root {
 }
 
 .jarvis-avail {
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-body);
   font-style: normal;
   font-size: 9px;
   font-weight: 700;

@@ -674,7 +674,7 @@
   line-height: 1.4;
   border: 1.5px solid rgba(251, 193, 49, 0.45);
   background: rgba(204, 156, 45, 0.12);
-  color: #ffe28a;
+  color: var(--racex-gold-bright);
 }
 
 .sr3d-asset-pill.is-kit {
@@ -734,7 +734,7 @@
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1.45;
-  color: #ffe28a;
+  color: var(--racex-gold-bright);
 }
 
 .sr3d-android-hero {
@@ -1168,7 +1168,7 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
-  color: #ffe28a;
+  color: var(--racex-gold-bright);
   line-height: 1.3;
 }
 
@@ -1202,7 +1202,7 @@
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 500;
-  color: #ffe28a;
+  color: var(--racex-gold-bright);
 }
 
 .sr3d-enq-form {
@@ -2858,7 +2858,7 @@
   border-radius: 999px;
   border: 1.5px solid rgba(251, 193, 49, 0.58);
   background: rgba(204, 156, 45, 0.18);
-  color: #ffe28a;
+  color: var(--racex-gold-bright);
 }
 
 /* Pure Seat-Cover Customisation Studio controls */

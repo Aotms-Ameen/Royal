@@ -52,3 +52,69 @@
 @media (min-width: 768px) and (max-width: 1320px) {
   #section-hero .hero-ch-4 { padding-bottom: 156px; }
 }
+
+/* ---------- Icons and wording on one line ---------- */
+.ico { flex: none; width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.btn .ico, .text-link-orange .ico, .page-back-btn .ico { vertical-align: middle; }
+.btn-gold-primary, .m-drill-back, .mega-col-btn-gold, .mega-col-enquiry-link { display: inline-flex; align-items: center; gap: 8px; }
+.page-back-btn .ico { width: 15px; height: 15px; color: var(--racex-gold); }
+.footer-location { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.sr3d-car-nav .ico { width: 20px; height: 20px; }
+.sr3d-car-badge-cta { display: inline-flex; align-items: center; gap: 6px; }
+.mega-row-arrow { display: inline-flex; align-items: center; }
+
+/* ---------- Same button lettering everywhere ---------- */
+.btn-gold-primary, .acc-btn-cart, .acc-btn-enquire, .btn.btn-quick-add, .cat-add-btn, .product-card.racex-card .racex-add-btn, .page-back-btn { font-family: var(--font-display); font-weight: 700; }
+.btn-outline { background: rgba(0, 0, 0, 0.6); border-color: rgba(204, 156, 45, 0.55); color: var(--racex-white); }
+.btn-outline:hover:not(:disabled) { border-color: var(--racex-gold-bright); color: var(--racex-gold-bright); }
+
+/* ---------- Small heading never touches the big one ---------- */
+.mono-label + h1, .mono-label + h2 { margin-top: 10px; }
+
+/* ---------- Signed-in icon: the initial alone ---------- */
+.nav-auth-avatar.is-authenticated .nav-avatar-svg { display: none; }
+
+/* ---------- Admin rows clear of their border ---------- */
+.hairline-list > div:not(.hairline-row) { padding-left: 16px !important; padding-right: 16px !important; }
+.hairline-list > div:last-child { border-bottom: 0 !important; }
+
+/* ---------- Contact section in the same black and gold ---------- */
+.visit-section {
+  background: linear-gradient(180deg, var(--bg-base) 0%, var(--bg-surface) 100%);
+  border-top-color: var(--border-subtle);
+}
+.visit-section .display-store, .visit-contact-val, .visit-contact-val a, .enquiry-panel .display-sub { color: var(--text-primary); }
+.visit-section .body-copy { color: var(--text-secondary); }
+.visit-contact-list, .visit-contact-row { border-color: var(--border-subtle); }
+.visit-section .mono-label.orange, .visit-section .visit-map-links .text-link-orange, .visit-contact-list .mono-label, .visit-contact-list .mono-label.orange { color: var(--racex-gold); }
+.visit-section .visit-map-links .text-link-orange:hover, .visit-contact-val a:hover { color: var(--racex-gold-bright); }
+.visit-section .bracket-frame { background: var(--bg-surface); border-color: var(--border-subtle); box-shadow: none; }
+.visit-section .shopfront-caption, .enquiry-panel .field-label, .enquiry-panel .field-hint { color: var(--text-muted); }
+.enquiry-panel { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-subtle); border-top-color: var(--racex-gold); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); }
+.enquiry-panel .input, .enquiry-panel .select, .enquiry-panel .textarea,
+.enquiry-panel .input:focus, .enquiry-panel .select:focus, .enquiry-panel .textarea:focus { background: var(--bg-base); color: var(--text-primary); }
+.enquiry-panel .input, .enquiry-panel .select, .enquiry-panel .textarea { border-color: var(--border-subtle); }
+.enquiry-panel .input:focus, .enquiry-panel .select:focus, .enquiry-panel .textarea:focus { border-color: var(--racex-gold); }
+.enquiry-panel .input::placeholder, .enquiry-panel .textarea::placeholder { color: var(--text-muted); }
+.enquiry-panel .input-prefix { background: var(--bg-surface-strong); border-color: var(--border-subtle); color: var(--text-secondary); }
+
+/* ---------- Devices set to "reduce motion": hero words above the pictures ---------- */
+body.reduced-motion #section-hero .sticky-stage { display: flex; flex-direction: column; justify-content: flex-start; padding-top: calc(var(--nav-height) + 28px); padding-bottom: 130px; }
+body.reduced-motion #section-hero .hero-chapters { position: static; order: -1; }
+body.reduced-motion #section-hero .hero-ch-1 { position: static; transform: none; margin: 0 auto 24px; opacity: 1; }
+body.reduced-motion #section-hero .hero-chapter:not(.hero-ch-1), body.reduced-motion #section-hero .hero-scroll-hint { display: none; }
+
+/* Nothing smaller than people can read. */
+.mega-logo-fallback, .mega-car-fallback, .callout-card .mono-label, .dismantle-header .mono-label { font-size: 10.5px; }
+
+/* Short button beside the booking-code box. */
+#acc-order-code + .btn, .order-lookup .btn { flex: none; padding: 0 16px; }
+
+/* Filter chips: wording centred whether the chip is a link or a button. */
+.chip-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+.seat-col-crumb { text-transform: uppercase; }
+/* Section text keeps its distance from the product rows below. */
+#section-featured-shop .section-intro { margin-bottom: 28px; }
+
+/* Admin console: floating buttons would sit on top of its fields. */
+body:has(.adm-shell) .floating-controls, body:has(.adm-shell) .floating-home, body:has(.adm-shell) .jarvis-launcher { display: none; }
