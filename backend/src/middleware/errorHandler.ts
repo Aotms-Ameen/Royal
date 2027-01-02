@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
 import { ApiError } from "../lib/errors";
 import { logger } from "../lib/logger";
-import { isProd } from "../config/env";
+import { isHosted } from "../config/env";
 
 /**
  * Terminal handler. The contract is always the same shape so the frontend has
@@ -102,7 +102,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   res.status(500).json({
     error: {
       code: "INTERNAL_ERROR",
-      message: isProd
+      message: isHosted
         ? "Something went wrong on our side. Please try again."
         : error instanceof Error
           ? error.message

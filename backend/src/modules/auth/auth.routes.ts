@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
-import { env, googleEnabled, isProd } from "../../config/env";
+import { env, googleEnabled, isHosted } from "../../config/env";
 import { ApiError } from "../../lib/errors";
 import { logger } from "../../lib/logger";
 import {
@@ -145,7 +145,7 @@ type GoogleState = { purpose: "google-oauth"; next: string; nonce: string };
 
 /** Ties the round-trip to the browser that started it. */
 const OAUTH_COOKIE = "hz_oauth";
-const oauthCookie = { httpOnly: true, secure: isProd, sameSite: "lax" as const, path: "/api/v1/auth/google" };
+const oauthCookie = { httpOnly: true, secure: isHosted, sameSite: "lax" as const, path: "/api/v1/auth/google" };
 
 authRouter.get("/google/start", oauthLimiter, (req, res) => {
   if (!googleEnabled) {

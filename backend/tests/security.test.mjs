@@ -44,7 +44,7 @@ const login = (email, password, extra = {}, opts = {}) =>
 before(async () => {
   if (skip) return;
   Object.assign(process.env, {
-    NODE_ENV: "production", DATABASE_URL: url, JWT_SECRET: "t".repeat(48),
+    NODE_ENV: "development", RENDER: "true", DATABASE_URL: url, JWT_SECRET: "t".repeat(48),
     CORS_ORIGINS: SITE, FRONTEND_URL: SITE, CLOUDINARY_CLOUD_NAME: "x", CLOUDINARY_API_KEY: "x", CLOUDINARY_API_SECRET: "x",
   });
   ({ prisma } = (await import("../dist/src/lib/prisma.js")).default ?? (await import("../dist/src/lib/prisma.js")));
@@ -120,6 +120,14 @@ test("a booking code alone does not reveal personal details", { skip }, async ()
   const both = await Promise.all([call("/orders", { method: "POST", cookie: a, body }), call("/orders", { method: "POST", cookie: a, body })]);
   assert.equal(both.filter((r) => r.status === 201).length, 1);
   assert.equal((await prisma.coupon.findUnique({ where: { id: coupon.id } })).usedCount, 1);
+});
+
+test("the shop's own domain can sign in even when CORS_ORIGINS misses it", { skip }, async () => {
+  visitor = 30;
+  for (const origin of ["https://www.racexroyalaccessories.store", "https://racexroyalaccessories.store"]) {
+    assert.equal((await login("a@t.in", "correct horse battery", {}, { origin })).status, 200);
+  }
+  assert.equal((await login("a@t.in", "correct horse battery", {}, { origin: "https://racexroyalaccessories.store.evil.test" })).status, 403);
 });
 
 test("2-step verification: setup, sign-in, single use, recovery, off", { skip }, async () => {

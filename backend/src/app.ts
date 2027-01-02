@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import { allowedOrigins, env, isProd } from "./config/env";
+import { allowedOrigins, env, isHosted } from "./config/env";
 import { loadSession } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 import { originGuard } from "./middleware/originGuard";
@@ -26,7 +26,7 @@ export function createApp() {
 
   // Required for correct client IPs (and therefore correct rate limiting)
   // behind Render / Vercel / Cloudflare.
-  if (env.TRUST_PROXY || isProd) app.set("trust proxy", 1);
+  if (env.TRUST_PROXY || isHosted) app.set("trust proxy", 1);
 
   app.disable("x-powered-by");
 
