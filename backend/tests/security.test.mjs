@@ -108,8 +108,11 @@ test("a booking code alone does not reveal personal details", { skip }, async ()
   const b = (await login("b@t.in", "correct horse battery")).cookie;
   const made = await call("/orders", { method: "POST", cookie: a, body: { name: "Asha Rao", phone: "9999900000", email: "asha@t.in", vehicle: "Swift", notes: "call me", items: [{ productId: product.id, quantity: 1 }] } });
   assert.equal(made.status, 201);
+  // Prices include GST: the customer pays the listed price, and GST is the part inside it.
+  assert.equal(made.json.order.total, 1000);
+  assert.equal(made.json.order.tax, 153);
   const { code } = made.json.order;
-  assert.match(code, /^HZ-[A-Z0-9]{8}$/);
+  assert.match(code, /^RX-[A-Z0-9]{8}$/);
   assert.equal((await call(`/orders/${code}`, { cookie: a })).json.order.phone, "9999900000");
   for (const cookie of [undefined, b]) {
     const body = JSON.stringify((await call(`/orders/${code}`, { cookie })).json);

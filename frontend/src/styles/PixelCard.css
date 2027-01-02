@@ -1,6 +1,6 @@
 /* React Bits — PixelCard (JavaScript + CSS) integrated for RACEX Catalogue */
 .pixel-card {
-  --pixel-card-surface: linear-gradient(180deg, #17151c 0%, #0f0e13 100%);
+  --pixel-card-surface: linear-gradient(180deg, var(--bg-surface-elevated) 0%, var(--bg-dropdown) 100%);
   --pixel-card-edge: rgba(255, 255, 255, 0.08);
   --pixel-card-edge-active: rgba(251, 193, 49, 0.42);
   --pixel-card-highlight: rgba(255, 255, 255, 0.06);
@@ -47,7 +47,7 @@
 #section-featured-shop .product-card.pixel-card .product-card-media {
   position: relative;
   z-index: 3;
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
   isolation: isolate;
   transform: translateZ(0);
   backface-visibility: hidden;
@@ -67,7 +67,7 @@
 #section-general-products .chroma-card.general-product-card.pixel-card .chroma-media.general-product-media {
   position: relative;
   z-index: 3;
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
   isolation: isolate;
   transform: translateZ(0);
   backface-visibility: hidden;

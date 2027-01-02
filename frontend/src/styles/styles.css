@@ -9,6 +9,10 @@
 @font-face {
   font-family: "Race Sport";
   src: url("/assets/fonts/Race_Sport.ttf") format("truetype");
+  /* The file places its letters high in the line; this centres the capitals. */
+  ascent-override: 92.5%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
   font-weight: 400 800;
   font-style: normal;
   font-display: swap;
@@ -19,7 +23,7 @@
      sampled directly from public/assets/logo/racex-logo.png. */
   --font-display: "Race Sport", "Oxanium", "Chakra Petch", Arial, sans-serif;
   --font-body: "Exo 2", "Roboto", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-mono: var(--font-body); /* labels share the body font on every page */
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --nav-height: 82px;
@@ -2185,7 +2189,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
 .hero-kicker {
   display: block;
   margin-bottom: 10px;
-  color: #ff2e2e !important;
+  color: var(--racex-red-bright) !important;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.98), 0 0 10px rgba(255, 46, 46, 0.42);
@@ -2200,7 +2204,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
 }
 
 .hero-slide-title .accent-word {
-  color: #ff2424;
+  color: var(--racex-red-bright);
   text-shadow: 0 3px 18px rgba(0, 0, 0, 0.98), 0 0 16px rgba(255, 36, 36, 0.48);
 }
 
@@ -2236,7 +2240,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
   display: inline-block;
   text-align: left;
   background: transparent;
-  border-left: 3px solid #ff2424;
+  border-left: 3px solid var(--racex-red-bright);
   border-radius: 0;
   padding: 2px 0 2px 18px;
   text-shadow: 0 2px 22px rgba(0, 0, 0, 0.96), 0 1px 6px rgba(0, 0, 0, 0.98);
@@ -2276,7 +2280,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
-  color: #ff2e2e;
+  color: var(--racex-red-bright);
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.98), 0 0 8px rgba(255, 36, 36, 0.4);
 }
 
@@ -2287,7 +2291,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
 .hero-scroll-line {
   width: 2px;
   height: 28px;
-  background: linear-gradient(180deg, #ff2424 0%, rgba(255, 36, 36, 0.22) 100%);
+  background: linear-gradient(180deg, var(--racex-red-bright) 0%, rgba(255, 36, 36, 0.22) 100%);
   animation: pulseLine 1.8s var(--ease) infinite;
 }
 
@@ -2325,7 +2329,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
 .hero-editorial-grid .hero-accent-block {
   background: transparent;
   padding: 2px 0 2px 18px;
-  border-left: 3px solid #ff2424;
+  border-left: 3px solid var(--racex-red-bright);
   border-radius: 0;
   text-shadow: 0 2px 22px rgba(0, 0, 0, 0.96);
 }
@@ -2340,7 +2344,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
   padding: 2px 0 2px 20px;
   background: transparent;
   border: 0;
-  border-left: 2px solid #ff2424;
+  border-left: 2px solid var(--racex-red-bright);
   border-radius: 0;
   display: flex;
   flex-direction: column;
@@ -2373,7 +2377,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
   height: 9px;
   margin-top: 6px;
   flex-shrink: 0;
-  background: linear-gradient(135deg, #ff6b6b 0%, #ff2424 55%, #8b0000 100%);
+  background: linear-gradient(135deg, #ff6b6b 0%, var(--racex-red-bright) 55%, #8b0000 100%);
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 1px;
   transform: rotate(45deg);
@@ -2405,7 +2409,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
   border-left: 0;
   padding: 0 0 8px;
   border-radius: 0;
-  border-bottom: 2px solid #ff2424;
+  border-bottom: 2px solid var(--racex-red-bright);
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.96);
 }
 
@@ -2451,7 +2455,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
   background: linear-gradient(90deg,
       rgba(251, 193, 49, 0.25) 0%,
       #cc9c2d 12%,
-      #ffe066 50%,
+      var(--racex-gold-bright) 50%,
       #cc9c2d 88%,
       rgba(251, 193, 49, 0.25) 100%);
   box-shadow: 0 0 8px rgba(255, 224, 102, 0.48);
@@ -2561,7 +2565,7 @@ body.is-home:not(.reduced-motion) .grain-canvas {
   width: 2px;
   height: 18px;
   flex-shrink: 0;
-  background: linear-gradient(180deg, transparent 0%, #ffe066 50%, transparent 100%);
+  background: linear-gradient(180deg, transparent 0%, var(--racex-gold-bright) 50%, transparent 100%);
   opacity: 0.9;
 }
 
@@ -2577,8 +2581,8 @@ body.is-home:not(.reduced-motion) .grain-canvas {
 
 .marquee-cat-btn:hover .marquee-cat-label,
 .marquee-cat-btn:focus-visible .marquee-cat-label {
-  color: #ffe066;
-  -webkit-text-fill-color: #ffe066;
+  color: var(--racex-gold-bright);
+  -webkit-text-fill-color: var(--racex-gold-bright);
   text-shadow: 0 0 8px rgba(255, 224, 102, 0.45);
 }
 
@@ -2605,15 +2609,15 @@ body.is-home:not(.reduced-motion) .grain-canvas {
   font-weight: 700;
   letter-spacing: 0.12em;
   color: #ffffff;
-  background: #0a0a0d;
-  border: 2px solid #ffe066;
+  background: var(--bg-dropdown);
+  border: 2px solid var(--racex-gold-bright);
   text-shadow: none;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
 }
 
 #section-hero .hero-ch4-actions .btn-outline-orange:hover:not(:disabled),
 #section-hero .hero-ch4-actions .btn-outline-orange:focus-visible {
-  background: linear-gradient(135deg, #fff0a8 0%, #ffe066 52%, #fbc131 100%);
+  background: linear-gradient(135deg, #fff0a8 0%, var(--racex-gold-bright) 52%, #fbc131 100%);
   border-color: #fff0a8;
   color: #000000;
   box-shadow: 0 8px 24px rgba(255, 224, 102, 0.42);
@@ -4682,7 +4686,7 @@ body.reduced-motion .sticky-stage {
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-bottom: 1px solid rgba(204, 156, 45, 0.28);
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
 }
 
 .general-product-media img {
@@ -5349,7 +5353,7 @@ body.reduced-motion .sticky-stage {
   overflow: hidden;
   border: 1px solid rgba(254, 254, 254, 0.10);
   border-radius: 16px;
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
   box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.36);
   will-change: transform;
   transform: translate3d(0, 0, 0) scale(1);
@@ -5383,13 +5387,13 @@ body.reduced-motion .sticky-stage {
   overflow: hidden;
   border: 0;
   border-bottom: 1px solid rgba(254, 254, 254, 0.08);
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
 }
 
 .product-card-media .media-slot,
 .product-detail-media .media-slot,
 .cart-item-thumb .media-slot {
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
 }
 
 .product-card-media img,
@@ -5559,7 +5563,7 @@ body.reduced-motion .sticky-stage {
 
 .product-detail-media {
   aspect-ratio: 4 / 3;
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
 }
 
 .product-detail-info {
@@ -7510,7 +7514,7 @@ body.reduced-motion .royal-mask-video {
 .product-card.racex-card .product-card-media {
   margin: 0;
   border-radius: 13px 13px 0 0;
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 0;
@@ -7779,7 +7783,7 @@ body.reduced-motion .royal-mask-video {
   margin: 0;
   border-radius: 11px 11px 0 0;
   aspect-ratio: 4 / 3;
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -8484,7 +8488,6 @@ video.shop-video-bg-media {
 #section-services .section-header > .mono-label.gold,
 #section-featured-shop .racex-kicker-gold,
 #section-general-products .section-header > .mono-label.orange,
-#general-products-page .section-header > .mono-label.orange,
 #section-visit .visit-grid > div > .mono-label.orange {
   display: inline-block;
   font-family: var(--font-display);
@@ -8506,7 +8509,7 @@ video.shop-video-bg-media {
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid rgba(251, 193, 49, 0.72);
-  background: #0d0d11;
+  background: var(--bg-dropdown);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 

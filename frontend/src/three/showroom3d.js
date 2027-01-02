@@ -897,8 +897,8 @@ import {
             </div>
           </div>
 
-          <button type="button" class="sr3d-car-nav sr3d-car-nav-prev" id="sr3d-car-prev" aria-label="Previous car" title="Previous car">&#8249;</button>
-          <button type="button" class="sr3d-car-nav sr3d-car-nav-next" id="sr3d-car-next" aria-label="Next car" title="Next car">&#8250;</button>
+          <button type="button" class="sr3d-car-nav sr3d-car-nav-prev" id="sr3d-car-prev" aria-label="Previous car" title="Previous car"><svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg></button>
+          <button type="button" class="sr3d-car-nav sr3d-car-nav-next" id="sr3d-car-next" aria-label="Next car" title="Next car"><svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg></button>
 
           <div class="sr3d-car-frame" id="sr3d-car-frame">
             <img
@@ -927,7 +927,7 @@ import {
               <span class="sr3d-pin-dot"></span>
               <span class="sr3d-2d-pin-label">
                 <strong>ENTER 3D CABIN</strong>
-                <span aria-hidden="true">&rarr;</span>
+                <span aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
               </span>
             </button>
 
@@ -999,7 +999,7 @@ import {
               <span class="sr3d-car-badge-brand" id="sr3d-car-badge-brand">${escapeHtml(activeCar.brand)}</span>
               <span class="sr3d-car-badge-name" id="sr3d-car-badge-name">${escapeHtml(activeCar.name)}</span>
             </span>
-            <span class="sr3d-car-badge-cta">SELECT CAR &#9662;</span>
+            <span class="sr3d-car-badge-cta">SELECT CAR <svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg></span>
           </button>
           <div class="sr3d-color-bar" id="sr3d-color-bar" role="region" aria-label="Choose car color">
             <div class="sr3d-color-meta">
@@ -1096,7 +1096,7 @@ import {
 
         <div class="sr3d-return-bar" id="sr3d-cabin-bar" hidden>
           <button type="button" class="sr3d-return-btn" id="sr3d-return-exterior">
-            &larr; RETURN TO EXTERIOR
+            <svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4" /></svg> RETURN TO EXTERIOR
           </button>
           <div class="sr3d-cabin-views" role="group" aria-label="3D interior camera views">
             <button type="button" class="sr3d-cv-btn is-active" data-cabin-view="cockpit">COCKPIT</button>
@@ -4978,7 +4978,7 @@ import {
               seatThumbSrc
                 ? `<button type="button" class="sr3d-item-thumb sr3d-seat-studio-thumb" data-hero-zoom-src="${escapeHtml(seatThumbSrc)}" data-hero-zoom-title="${escapeHtml(seatThumbAlt)}" data-hero-zoom-source="existing" aria-label="Enlarge ${escapeHtml(seatThumbAlt)}" title="Click to enlarge catalogue preview">
                     <img src="${escapeHtml(seatThumbSrc)}" alt="${escapeHtml(seatThumbAlt)}" draggable="false" />
-                    <span class="sr3d-item-thumb-zoom" aria-hidden="true">&#x2922;</span>
+                    <span class="sr3d-item-thumb-zoom" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" /></svg></span>
                   </button>`
                 : ""
             }
@@ -5479,7 +5479,7 @@ import {
           : leadImg
             ? `<button type="button" class="sr3d-prod-thumb sr3d-prod-thumb-btn" data-hero-zoom-src="${escapeHtml(leadImg)}" data-hero-zoom-title="${escapeHtml(leadImgEntry ? leadImgEntry.altText : hs.name)}" data-hero-zoom-source="${escapeHtml(leadImgSource)}" aria-label="Enlarge preview image for ${escapeHtml(hs.name)}" title="Click to enlarge preview">
                 <img src="${escapeHtml(leadImg)}" alt="${escapeHtml(leadImgEntry ? leadImgEntry.altText : hs.name)}" draggable="false" />
-                <span class="sr3d-item-thumb-zoom" aria-hidden="true">&#x2922;</span>
+                <span class="sr3d-item-thumb-zoom" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" /></svg></span>
               </button>`
             : "";
 
@@ -5568,7 +5568,7 @@ import {
                 <span class="sr3d-android-hero-kicker">${escapeHtml(heroCard.kicker)}</span>
                 <div class="sr3d-price-box sr3d-price-box--overlay">${priceBadge}</div>
                 <a href="${escapeHtml(heroCard.href)}" class="btn btn-gold-primary btn-full sr3d-android-nav-btn">
-                  ${escapeHtml(heroCard.cta)} &rarr;
+                  ${escapeHtml(heroCard.cta)} <svg class="ico" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
                 </a>
               </div>
             </div>`

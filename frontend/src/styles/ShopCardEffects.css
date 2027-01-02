@@ -68,11 +68,11 @@
     linear-gradient(#fbc131, #fbc131) right top / 18px 2px no-repeat,
     linear-gradient(#fbc131, #fbc131) right top / 2px 18px no-repeat,
     /* Bottom-left corner bracket */
-    linear-gradient(#ef4444, #ef4444) left bottom / 18px 2px no-repeat,
-    linear-gradient(#ef4444, #ef4444) left bottom / 2px 18px no-repeat,
+    linear-gradient(var(--racex-red-bright), var(--racex-red-bright)) left bottom / 18px 2px no-repeat,
+    linear-gradient(var(--racex-red-bright), var(--racex-red-bright)) left bottom / 2px 18px no-repeat,
     /* Bottom-right corner bracket */
-    linear-gradient(#ef4444, #ef4444) right bottom / 18px 2px no-repeat,
-    linear-gradient(#ef4444, #ef4444) right bottom / 2px 18px no-repeat;
+    linear-gradient(var(--racex-red-bright), var(--racex-red-bright)) right bottom / 18px 2px no-repeat,
+    linear-gradient(var(--racex-red-bright), var(--racex-red-bright)) right bottom / 2px 18px no-repeat;
   box-shadow: inset 0 0 0 1px rgba(251, 193, 49, 0.20);
   opacity: 0.65;
   transition: opacity 0.28s ease, box-shadow 0.28s ease;
@@ -99,7 +99,7 @@
 #shop-store-page #shop-grid-mount .product-card.racex-card .product-card-media {
   position: relative;
   z-index: 2;
-  background: #0a0a0c;
+  background: var(--bg-dropdown);
   transform: translateZ(0);
   backface-visibility: hidden;
 }
@@ -159,10 +159,10 @@
     linear-gradient(#fbc131, #fbc131) left top / 2px 16px no-repeat,
     linear-gradient(#fbc131, #fbc131) right top / 16px 2px no-repeat,
     linear-gradient(#fbc131, #fbc131) right top / 2px 16px no-repeat,
-    linear-gradient(#ef4444, #ef4444) left bottom / 16px 2px no-repeat,
-    linear-gradient(#ef4444, #ef4444) left bottom / 2px 16px no-repeat,
-    linear-gradient(#ef4444, #ef4444) right bottom / 16px 2px no-repeat,
-    linear-gradient(#ef4444, #ef4444) right bottom / 2px 16px no-repeat;
+    linear-gradient(var(--racex-red-bright), var(--racex-red-bright)) left bottom / 16px 2px no-repeat,
+    linear-gradient(var(--racex-red-bright), var(--racex-red-bright)) left bottom / 2px 16px no-repeat,
+    linear-gradient(var(--racex-red-bright), var(--racex-red-bright)) right bottom / 16px 2px no-repeat,
+    linear-gradient(var(--racex-red-bright), var(--racex-red-bright)) right bottom / 2px 16px no-repeat;
   box-shadow:
     inset 0 0 0 1px rgba(251, 193, 49, 0.45),
     0 0 18px -4px rgba(251, 193, 49, 0.36);

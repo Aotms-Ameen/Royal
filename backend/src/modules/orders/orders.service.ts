@@ -102,7 +102,7 @@ function newCode(): string {
     suffix += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
   }
 
-  return `HZ-${suffix}`;
+  return `RX-${suffix}`;
 }
 
 /**
@@ -173,7 +173,8 @@ export async function placeOrder(
 
   const taxRate = await getTaxRatePercent();
   const taxable = base - discount;
-  const tax = Math.round((taxable * taxRate) / 100);
+  // Shop prices already include GST: this is the GST inside the total, not extra.
+  const tax = gstWithin(taxable, taxRate);
 
   for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
@@ -196,7 +197,7 @@ export async function placeOrder(
               discount,
               taxRate,
               tax,
-              total: taxable + tax,
+              total: taxable,
               items: { create: items },
             },
             include: { items: true },
@@ -208,6 +209,7 @@ export async function placeOrder(
       );
 
       await audit("order.placed", meta, {
+        ...(customerId ? { userId: customerId } : {}),
         detail: {
           orderId: order.id,
           code: order.code,
@@ -245,6 +247,11 @@ export async function listOrdersForCustomer(
   });
 
   return rows.map(toPublicOrderDto);
+}
+
+/** GST contained in a GST-inclusive amount, in paise. */
+function gstWithin(amount: number, ratePercent: number): number {
+  return Math.round((amount * ratePercent) / (100 + ratePercent));
 }
 
 /**
@@ -563,7 +570,7 @@ export async function createManualOrder(
   const fitting = items.reduce((sum, item) => sum + item.fittingCharge * item.quantity, 0);
   const base = subtotal + fitting;
   const taxRate = await getTaxRatePercent();
-  const tax = Math.round((base * taxRate) / 100);
+  const tax = gstWithin(base, taxRate);
   const holdNow = STOCK_HOLDING.includes(input.status);
 
   const customer = await prisma.user.findFirst({
@@ -589,7 +596,7 @@ export async function createManualOrder(
               fitting,
               taxRate,
               tax,
-              total: base + tax,
+              total: base,
               status: input.status,
               stockReduced: holdNow,
               handledById: staffId,

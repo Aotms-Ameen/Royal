@@ -34,7 +34,7 @@
 .section-intro a:hover,
 .page-intro a:hover,
 .pdp-internal-links a:hover {
-  border-bottom-color: var(--racex-gold-bright, #ffe066);
+  border-bottom-color: var(--racex-gold-bright, var(--racex-gold-bright));
 }
 
 .page-intro {

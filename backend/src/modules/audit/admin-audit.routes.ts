@@ -6,6 +6,10 @@ import { validate, validatedQuery } from "../../middleware/validate";
 
 export const adminAuditRouter = Router();
 
+/** An account left over from the project this site was copied from. */
+const RETIRED_USER_ID = "50e0a504-c928-482c-93f0-b4a124c1089e";
+const HIDE_BEFORE = new Date("2027-01-02T07:45:00Z");
+
 const auditQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   action: z.string().trim().max(80).optional(),
@@ -24,6 +28,9 @@ adminAuditRouter.get(
     const { q, action, page, perPage } = validatedQuery<z.infer<typeof auditQuerySchema>>(req);
 
     const where: Record<string, unknown> = {};
+    // Its old entries stay in the database but are not listed. Anything that
+    // account does later still shows.
+    where.NOT = { userId: RETIRED_USER_ID, createdAt: { lt: HIDE_BEFORE } };
     if (action) {
       where.action = { contains: action, mode: "insensitive" };
     } else if (q) {
