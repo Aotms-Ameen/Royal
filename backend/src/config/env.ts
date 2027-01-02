@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
 /**
@@ -101,12 +102,7 @@ const rawEnv = Object.fromEntries(
   Object.entries(process.env).filter(([, value]) => value === undefined || value.trim() !== ""),
 );
 
-const parsed = schema
-  .refine((value) => !(value.NODE_ENV === "production" || process.env.RENDER === "true") || !value.JWT_SECRET.startsWith("replace-me"), {
-    path: ["JWT_SECRET"],
-    message: "is still the sample value — generate a random one",
-  })
-  .safeParse(rawEnv);
+const parsed = schema.safeParse(rawEnv);
 
 if (!parsed.success) {
   const lines = parsed.error.issues.map(
@@ -123,6 +119,17 @@ if (!parsed.success) {
 }
 
 export const env = parsed.data;
+
+/**
+ * Without a configured JWT_SECRET, a hosted server makes a private key for this
+ * run. People are then signed out at every restart, and 2-step setup is
+ * unavailable until JWT_SECRET is set.
+ */
+export const temporaryJwtSecret =
+  (env.NODE_ENV === "production" || process.env.RENDER === "true") &&
+  env.JWT_SECRET.startsWith("replace-me");
+
+if (temporaryJwtSecret) env.JWT_SECRET = randomBytes(48).toString("base64url");
 
 /** The shop's own addresses always work, even if CORS_ORIGINS is not updated. */
 const SHOP_ORIGINS = ["https://www.racexroyalaccessories.store", "https://racexroyalaccessories.store"];
