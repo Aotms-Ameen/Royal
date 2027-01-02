@@ -1,4 +1,4 @@
-import { env, SAMPLE_ADMIN_PASSWORD } from "./config/env";
+import { env, SAMPLE_ADMIN_PASSWORD, temporaryJwtSecret } from "./config/env";
 import { createApp } from "./app";
 import { prisma } from "./lib/prisma";
 import { logger } from "./lib/logger";
@@ -6,6 +6,9 @@ import { verifyPassword } from "./lib/password";
 
 /** Say so loudly if a staff account still uses the published sample password. */
 async function warnAboutSamplePassword(): Promise<void> {
+  if (temporaryJwtSecret) {
+    logger.error("SECURITY: JWT_SECRET is not configured. Using a temporary key for this run.");
+  }
   const staff = await prisma.user.findMany({
     where: { role: { in: ["ADMIN", "STAFF"] }, isActive: true },
     select: { id: true, passwordHash: true },

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import QRCode from "qrcode";
 import type { User } from "@prisma/client";
+import { temporaryJwtSecret } from "../../config/env";
 import { audit, type AuditMeta } from "../../lib/audit";
 import { ApiError } from "../../lib/errors";
 import { verifyPassword } from "../../lib/password";
@@ -57,6 +58,12 @@ export async function twoFactorStatus(userId: string) {
 }
 
 export async function startTwoFactor(userId: string, password: string) {
+  // The secret is encrypted with JWT_SECRET; a temporary key would lock the
+  // owner out at the next restart.
+  if (temporaryJwtSecret) {
+    throw new ApiError(503, "SERVER_KEY_MISSING", "2-step verification needs JWT_SECRET to be set on the server first.");
+  }
+
   const user = await staffUser(userId);
   if (twoFactorOn(user)) throw ApiError.conflict("ALREADY_ON", "2-step verification is already on.");
   await confirmPassword(user, password);
