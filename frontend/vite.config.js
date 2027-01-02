@@ -15,6 +15,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
     plugins: [vitePluginSeo({ siteUrl: env.SITE_URL || env.VITE_SITE_URL })],
     server: {
       port: 5173,
