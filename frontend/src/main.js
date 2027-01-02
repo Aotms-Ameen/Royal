@@ -24,7 +24,10 @@ initJarvis();
 
 // 1b. Expose safe frontend-only API env vars to the classic app scripts
 window.__ROYAL_ENV__ = {
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api/v1',
+  // A built site always calls its own address and vercel.json forwards /api.
+  // Calling the server directly would be refused by the security policy and
+  // would lose the sign-in cookie.
+  apiBaseUrl: import.meta.env.PROD ? '/api/v1' : import.meta.env.VITE_API_BASE_URL || '/api/v1',
   apiFallbackBaseUrl: import.meta.env.VITE_API_FALLBACK_URL || 'http://localhost:4000/api/v1',
 };
 
