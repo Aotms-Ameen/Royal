@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { metaOf } from "../../lib/request";
-import { adminOnly } from "../../middleware/auth";
+import { adminOnly, ownerOnly } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
 import {
   categoryIdParamsSchema,
@@ -52,7 +52,7 @@ adminCategoriesRouter.patch(
 
 adminCategoriesRouter.delete(
   "/:id",
-  adminOnly,
+  ownerOnly,
   validate(categoryIdParamsSchema, "params"),
   async (req, res) => {
     const { id } = req.params as { id: string };

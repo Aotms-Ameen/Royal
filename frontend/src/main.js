@@ -77,3 +77,8 @@ bootScripts()
   .catch((err) => {
     console.error('[ROYAL THREEJS BOOT ERROR]', err);
   });
+
+// Was an inline oncontextmenu=""; the security policy allows no inline scripts.
+document.addEventListener('contextmenu', (event) => {
+  if (event.target instanceof Element && event.target.closest('[data-no-menu]')) event.preventDefault();
+});

@@ -5,10 +5,11 @@ import {stripTypeScriptTypes} from "node:module";
 const src = readFileSync(new URL("../src/modules/assistant/assistant.cartesia.ts",import.meta.url),"utf8");
 const code = stripTypeScriptTypes(src.slice(src.indexOf("const MONTH_LIMIT"))).replaceAll("export ","");
 function app(used=0,status=200,key="mock") {
-  const calls=[];
+  const calls=[]; let dayUsed=0;
   const prisma={async $runCommandRaw({updates:[u]}) {
-    if (used>u.q.used.$lte) return {ok:1,n:0,writeErrors:[{code:11000}]};
-    used+=u.u.$inc.used;
+    const day=u.q._id.startsWith("day:"),now=day?dayUsed:used;
+    if (now>u.q.used.$lte) return {ok:1,n:0,writeErrors:[{code:11000}]};
+    if (day) dayUsed+=u.u.$inc.used; else used+=u.u.$inc.used;
     return {ok:1,n:1};
   }};
   const fetch=async(url,opts)=>{
@@ -45,4 +46,9 @@ test("Public greeting is generated once, including concurrent requests",async()=
   await Promise.all([hello(),hello()]);
   await hello();
   assert.equal(a.calls.length,1);
+});
+test("One day cannot use up the month",async()=>{
+  const a=app();
+  for(let i=0;i<6;i++) await a.speak("x".repeat(500),"en");
+  assert.equal(a.calls.length,4);
 });

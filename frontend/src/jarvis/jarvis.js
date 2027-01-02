@@ -818,7 +818,7 @@ export function initJarvis() {
   async function callAssistantVoice(audioBase64, mimeType) {
     const payload = { audioBase64, mimeType, sessionId, language: languageSetting };
     const env = window.__ROYAL_ENV__ || {};
-    const bases = Array.from(new Set([env.apiBaseUrl || "/api/v1", env.apiFallbackBaseUrl || "http://localhost:4000/api/v1"]));
+    const bases = Array.from(new Set([env.apiBaseUrl || "/api/v1", ...(/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? [env.apiFallbackBaseUrl || "http://localhost:4000/api/v1"] : [])]));
     let lastError = null;
     for (let i = 0; i < bases.length; i += 1) {
       const base = bases[i];
@@ -1220,7 +1220,7 @@ export function initJarvis() {
     }
 
     const env = window.__ROYAL_ENV__ || {};
-    const bases = Array.from(new Set([env.apiBaseUrl || "/api/v1", env.apiFallbackBaseUrl || "http://localhost:4000/api/v1"]));
+    const bases = Array.from(new Set([env.apiBaseUrl || "/api/v1", ...(/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? [env.apiFallbackBaseUrl || "http://localhost:4000/api/v1"] : [])]));
     let lastError = null;
     for (let i = 0; i < bases.length; i += 1) {
       const base = bases[i];

@@ -1,7 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
-import { env, googleEnabled } from "../../config/env";
+import { env, googleEnabled, isProd } from "../../config/env";
 import { ApiError } from "../../lib/errors";
 import { logger } from "../../lib/logger";
 import {
@@ -11,7 +12,7 @@ import {
 } from "../../lib/tokens";
 import { loadSession, requireAuth } from "../../middleware/auth";
 import { loginLimiter, oauthLimiter, signupLimiter } from "../../middleware/rateLimit";
-import type { RequestMeta } from "./auth.service";
+import { metaOf } from "../../lib/request";
 import {
   changePassword,
   login,
@@ -19,23 +20,21 @@ import {
   logoutAllDevices,
   markSignedOut,
   register,
+  toPublicUser,
 } from "./auth.service";
 import {
   changePasswordSchema,
   googleStartSchema,
   loginSchema,
   signupSchema,
+  twoFactorFinishSchema,
+  twoFactorStartSchema,
+  twoFactorStopSchema,
 } from "./auth.schema";
+import { finishTwoFactor, startTwoFactor, stopTwoFactor, twoFactorStatus } from "./twoFactor.service";
 import { validate } from "../../middleware/validate";
 
 export const authRouter = Router();
-
-function metaOf(req: {
-  ip?: string | undefined;
-  get: (name: string) => string | undefined;
-}): RequestMeta {
-  return { ip: req.ip, userAgent: req.get("user-agent") };
-}
 
 /** Only same-site absolute paths are acceptable redirect targets. */
 function safeNext(value: string | undefined, fallback: string): string {
@@ -57,8 +56,8 @@ authRouter.get("/providers", (_req, res) => {
 });
 
 authRouter.post("/login", loginLimiter, validate(loginSchema), async (req, res) => {
-  const { email, password } = req.body as { email: string; password: string };
-  const { user, tokenVersion } = await login({ email, password }, metaOf(req));
+  const { email, password, code } = req.body as { email: string; password: string; code?: string };
+  const { user, tokenVersion } = await login({ email, password, code }, metaOf(req));
 
   setSessionCookie(res, signSession({ sub: user.id, role: user.role, ver: tokenVersion }));
   res.json({ user });
@@ -85,12 +84,37 @@ authRouter.post("/logout-all", requireAuth, async (req, res) => {
   res.status(204).end();
 });
 
-authRouter.post("/change-password", requireAuth, validate(changePasswordSchema), async (req, res) => {
+authRouter.post("/change-password", loginLimiter, requireAuth, validate(changePasswordSchema), async (req, res) => {
   if (!req.user) throw ApiError.unauthorized();
   const body = req.body as { currentPassword?: string; newPassword: string };
   const { user, tokenVersion } = await changePassword(req.user.sub, body, metaOf(req));
   setSessionCookie(res, signSession({ sub: user.id, role: user.role, ver: tokenVersion }));
   res.json({ user });
+});
+
+// ── 2-step verification (staff) ──────────────────────────────────────────────
+authRouter.get("/2fa", requireAuth, async (req, res) => {
+  res.json(await twoFactorStatus(req.user!.sub));
+});
+
+authRouter.post("/2fa/start", loginLimiter, requireAuth, validate(twoFactorStartSchema), async (req, res) => {
+  const { password } = req.body as { password: string };
+  res.setHeader("Cache-Control", "no-store");
+  res.json(await startTwoFactor(req.user!.sub, password));
+});
+
+authRouter.post("/2fa/finish", loginLimiter, requireAuth, validate(twoFactorFinishSchema), async (req, res) => {
+  const { code } = req.body as { code: string };
+  const { user, recoveryCodes } = await finishTwoFactor(req.user!.sub, code, metaOf(req));
+  setSessionCookie(res, signSession({ sub: user.id, role: user.role, ver: user.tokenVersion }));
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ user: toPublicUser(user), recoveryCodes });
+});
+
+authRouter.post("/2fa/stop", loginLimiter, requireAuth, validate(twoFactorStopSchema), async (req, res) => {
+  const user = await stopTwoFactor(req.user!.sub, req.body as { password: string; code: string }, metaOf(req));
+  setSessionCookie(res, signSession({ sub: user.id, role: user.role, ver: user.tokenVersion }));
+  res.json({ user: toPublicUser(user) });
 });
 
 authRouter.get("/me", requireAuth, (req, res) => {
@@ -117,7 +141,11 @@ authRouter.get("/session", (req, res) => {
 // session cookie is set by a top-level navigation — which is the most
 // compatible way to set a cookie.
 
-type GoogleState = { purpose: "google-oauth"; next: string };
+type GoogleState = { purpose: "google-oauth"; next: string; nonce: string };
+
+/** Ties the round-trip to the browser that started it. */
+const OAUTH_COOKIE = "hz_oauth";
+const oauthCookie = { httpOnly: true, secure: isProd, sameSite: "lax" as const, path: "/api/v1/auth/google" };
 
 authRouter.get("/google/start", oauthLimiter, (req, res) => {
   if (!googleEnabled) {
@@ -131,8 +159,11 @@ authRouter.get("/google/start", oauthLimiter, (req, res) => {
   const parsed = googleStartSchema.safeParse(req.query);
   const next = safeNext(parsed.success ? parsed.data.next : undefined, "/");
 
+  const nonce = randomBytes(24).toString("base64url");
+  res.cookie(OAUTH_COOKIE, nonce, { ...oauthCookie, maxAge: 10 * 60 * 1000 });
+
   const state = jwt.sign(
-    { purpose: "google-oauth", next } satisfies GoogleState,
+    { purpose: "google-oauth", next, nonce } satisfies GoogleState,
     env.JWT_SECRET,
     { expiresIn: "10m" },
   );
@@ -170,8 +201,10 @@ authRouter.get("/google/callback", oauthLimiter, async (req, res) => {
 
     // The signed state is the CSRF token for the round-trip; it also carries
     // where the user was headed, so no server-side session store is needed.
-    const decoded = jwt.verify(state, env.JWT_SECRET) as GoogleState;
-    if (decoded.purpose !== "google-oauth") {
+    const decoded = jwt.verify(state, env.JWT_SECRET, { algorithms: ["HS256"] }) as GoogleState;
+    const nonce = req.cookies?.[OAUTH_COOKIE] as string | undefined;
+    res.clearCookie(OAUTH_COOKIE, oauthCookie);
+    if (decoded.purpose !== "google-oauth" || !nonce || nonce !== decoded.nonce) {
       throw ApiError.badRequest("OAUTH_STATE_INVALID", "Sign-in state was invalid.");
     }
 

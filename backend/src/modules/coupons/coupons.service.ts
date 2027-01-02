@@ -26,6 +26,7 @@ export type AppliedCoupon = {
   description: string | null;
   /** Paise taken off the order. */
   discount: number;
+  maxRedemptions: number | null;
 };
 
 export function toCouponDto(row: Coupon): CouponDto {
@@ -108,15 +109,17 @@ export async function priceCoupon(rawCode: string, base: number): Promise<Applie
 
   if (discount <= 0) throw invalid("That coupon does not reduce this order.");
 
-  return { id: coupon.id, code: coupon.code, description: coupon.description, discount };
+  return { id: coupon.id, code: coupon.code, description: coupon.description, discount, maxRedemptions: coupon.maxRedemptions };
 }
 
 /** Called inside the order transaction; the count is what caps redemptions. */
-export async function redeemCoupon(tx: Pick<typeof prisma, "coupon">, couponId: string): Promise<void> {
-  await tx.coupon.update({
-    where: { id: couponId },
+export async function redeemCoupon(tx: Pick<typeof prisma, "coupon">, couponId: string, maxRedemptions: number | null): Promise<void> {
+  // Checked again here so two simultaneous bookings cannot both take the last use.
+  const taken = await tx.coupon.updateMany({
+    where: { id: couponId, ...(maxRedemptions !== null ? { usedCount: { lt: maxRedemptions } } : {}) },
     data: { usedCount: { increment: 1 } },
   });
+  if (taken.count !== 1) throw ApiError.conflict("COUPON_INVALID", "That coupon has been fully redeemed.");
 }
 
 /** Cancelling a booking frees its coupon use. Never drops below zero. */

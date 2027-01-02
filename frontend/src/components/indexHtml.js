@@ -228,7 +228,7 @@ export function renderIndexShell() {
             <video id="royal-mask-video" class="royal-mask-video" autoplay muted loop playsinline webkit-playsinline
               disablepictureinpicture disableremoteplayback
               controlslist="nodownload noplaybackrate noremoteplayback nofullscreen"
-              tabindex="-1" oncontextmenu="return false;" preload="auto"
+              tabindex="-1" data-no-menu preload="auto"
               poster="/assets/images/royal-footer-poster.jpg?v=20261230a" aria-hidden="true">
               <source src="c4.mp4?v=20261230a" type="video/mp4" />
             </video>

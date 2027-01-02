@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { assistantLimiter } from "../../middleware/rateLimit";
+import { assistantLimiter, speechLimiter } from "../../middleware/rateLimit";
 import { validate } from "../../middleware/validate";
 import {
   assistantChatSchema,
@@ -40,7 +40,7 @@ assistantRouter.post("/voice", assistantLimiter, validate(assistantVoiceSchema),
   res.json(response);
 });
 
-assistantRouter.get("/welcome.wav", async (_req, res) => {
+assistantRouter.get("/welcome.wav", speechLimiter, async (_req, res) => {
   const clip = await synthesizeCartesiaSpeech(WELCOME_TEXT, "te");
   if (!clip) {
     res.status(503).end();
@@ -50,7 +50,7 @@ assistantRouter.get("/welcome.wav", async (_req, res) => {
   res.type(clip.mimeType).send(clip.audio);
 });
 
-assistantRouter.post("/speak", assistantLimiter, validate(assistantSpeakSchema), async (req, res) => {
+assistantRouter.post("/speak", speechLimiter, validate(assistantSpeakSchema), async (req, res) => {
   const input = req.body as AssistantSpeakInput;
   const speech = await synthesizeCartesiaSpeech(input.text, input.language);
 

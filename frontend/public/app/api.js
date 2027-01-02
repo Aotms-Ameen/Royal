@@ -8,7 +8,7 @@
 
   const cfgApi = (window.RACEX_CONFIG && window.RACEX_CONFIG.api) || {};
   let activeBaseUrl = cfgApi.baseUrl || "/api/v1";
-  const fallbackBaseUrl = cfgApi.fallbackBaseUrl || "http://localhost:4000/api/v1";
+  const fallbackBaseUrl = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? cfgApi.fallbackBaseUrl || "http://localhost:4000/api/v1" : "";
 
   class ApiClientError extends Error {
     constructor(status, code, message, details) {
@@ -168,6 +168,18 @@
       },
       changePassword(data) {
         return request("/auth/change-password", { method: "POST", body: data });
+      },
+      twoFactorStatus() {
+        return request("/auth/2fa");
+      },
+      twoFactorStart(data) {
+        return request("/auth/2fa/start", { method: "POST", body: data });
+      },
+      twoFactorFinish(data) {
+        return request("/auth/2fa/finish", { method: "POST", body: data });
+      },
+      twoFactorStop(data) {
+        return request("/auth/2fa/stop", { method: "POST", body: data });
       },
       googleStartUrl(nextPath) {
         return activeBaseUrl + "/auth/google/start" + buildQuery({ next: nextPath || "/" });

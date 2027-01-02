@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { env } from "../src/config/env";
+import { env, SAMPLE_ADMIN_PASSWORD } from "../src/config/env";
 import { prisma } from "../src/lib/prisma";
 import { hashPassword } from "../src/lib/password";
 import { listCategories, ensureCategory } from "../src/modules/categories/categories.service";
@@ -145,6 +145,11 @@ const PRODUCT_SEED = [
 ] as const;
 
 async function main(): Promise<void> {
+  // The sample password is printed in the repository, so it must never reach a
+  // real database.
+  if (!/localhost|127\.0\.0\.1/.test(env.DATABASE_URL) && (env.SEED_ADMIN_PASSWORD === SAMPLE_ADMIN_PASSWORD || env.SEED_ADMIN_PASSWORD.length < 12)) {
+    throw new Error("Set SEED_ADMIN_PASSWORD to your own password of 12 or more characters first.");
+  }
   const email = env.SEED_ADMIN_EMAIL.toLowerCase();
   const passwordHash = await hashPassword(env.SEED_ADMIN_PASSWORD);
 

@@ -306,6 +306,21 @@
   }
 
   // ---- Utilities ----
+  // Broken-image fallbacks live here, not in onerror="", so the site's security
+  // policy can refuse every inline script.
+  document.addEventListener("error", (event) => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.hasAttribute("data-img-missing")) {
+      img.parentElement?.classList.add("is-missing");
+    } else if (img.dataset.imgFallback) {
+      const span = document.createElement("span");
+      span.className = img.dataset.imgFallback;
+      span.textContent = img.dataset.imgText || "";
+      img.replaceWith(span);
+    }
+  }, true);
+
   function escapeHtml(str) {
     return String(str == null ? "" : str)
       .replace(/&/g, "&amp;")
@@ -384,7 +399,7 @@
     return `
       <div class="media-slot ${cls}">
         <img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" decoding="async" ${lazy ? 'loading="lazy"' : ""}
-             onerror="this.parentElement.classList.add('is-missing')" />
+             data-img-missing />
         <div class="media-fallback">
           <span class="media-fallback-tag">IMAGE PENDING</span>
           <span class="media-fallback-name">${escapeHtml(fileLabel)}</span>
@@ -5469,6 +5484,12 @@
           <span class="field-error" id="err-login-pw" aria-live="polite"></span>
         </div>
 
+        <div class="field" id="login-code-field" style="display:none">
+          <label for="login-code" class="field-label">6-digit code from your authenticator app</label>
+          <input id="login-code" type="text" class="input" autocomplete="one-time-code" maxlength="24" />
+          <span class="field-hint">LOST YOUR PHONE? ENTER A RECOVERY CODE</span>
+        </div>
+
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <button type="button" id="forgot-pw-btn" class="text-link-orange">Forgot password?</button>
           <a href="#/register" class="text-link-orange">Create an account &rarr;</a>
@@ -5485,6 +5506,7 @@
 
     const idEl = document.getElementById("login-id");
     const pwEl = document.getElementById("login-pw");
+    const codeEl = document.getElementById("login-code");
     const toggleBtn = document.getElementById("toggle-login-pw");
     const forgotBtn = document.getElementById("forgot-pw-btn");
     const infoEl = document.getElementById("login-info");
@@ -5543,11 +5565,19 @@
 
       const res = await STORE.auth.login({
         email: idEl.value,
-        password: pwEl.value
+        password: pwEl.value,
+        code: codeEl.value.trim()
       });
       if (!res.ok) {
         submitBtn.disabled = false;
         submitBtn.textContent = "Sign In";
+        if (res.code === "TWO_FACTOR_REQUIRED" || res.code === "TWO_FACTOR_INVALID") {
+          document.getElementById("login-code-field").style.display = "";
+          infoEl.innerHTML = `<div class="inline-banner ${res.code === "TWO_FACTOR_INVALID" ? "is-error" : "is-orange"}">${escapeHtml(res.error)}</div>`;
+          codeEl.value = "";
+          codeEl.focus();
+          return;
+        }
         infoEl.innerHTML = `<div class="inline-banner is-error">${escapeHtml(res.error)}</div>`;
         pwEl.focus();
         return;
@@ -8305,17 +8335,19 @@
               <input id="adm-sec-cur" type="password" class="input" autocomplete="current-password" />
             </div>
             <div class="field">
-              <label for="adm-sec-new" class="field-label">New password (min 8 chars)</label>
-              <input id="adm-sec-new" type="password" class="input" required minlength="8" maxlength="72" autocomplete="new-password" />
+              <label for="adm-sec-new" class="field-label">New password (min 12 chars)</label>
+              <input id="adm-sec-new" type="password" class="input" required minlength="12" maxlength="72" autocomplete="new-password" />
             </div>
             <div class="field">
               <label for="adm-sec-cfm" class="field-label">Confirm new password</label>
-              <input id="adm-sec-cfm" type="password" class="input" required minlength="8" maxlength="72" autocomplete="new-password" />
+              <input id="adm-sec-cfm" type="password" class="input" required minlength="12" maxlength="72" autocomplete="new-password" />
             </div>
             <div id="adm-sec-pw-msg" aria-live="polite"></div>
             <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
           </form>
         </div>
+
+        <div class="order-card" id="adm-2fa-card"><span class="mono-label orange">2-STEP VERIFICATION</span></div>
 
         <div class="order-card">
           <span class="mono-label orange">ACTIVE SESSIONS</span>
@@ -8324,6 +8356,8 @@
         </div>
       </div>
     `;
+
+    renderTwoFactorCard(document.getElementById("adm-2fa-card"));
 
     document.getElementById("adm-sec-pw-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -8358,6 +8392,86 @@
       } catch (err) {
         showCartToast((err && err.message) || "Could not sign out all devices", true);
       }
+    });
+  }
+
+  /** 2-step verification card on the admin Security tab. */
+  async function renderTwoFactorCard(box) {
+    const fail = (err) => {
+      const msg = box.querySelector("[data-2fa-msg]");
+      if (msg) msg.innerHTML = `<div class="inline-banner is-error">${escapeHtml((err && err.message) || "Something went wrong. Please try again.")}</div>`;
+    };
+    const field = (id, label, type, auto) => `
+      <div class="field">
+        <label for="${id}" class="field-label">${label}</label>
+        <input id="${id}" type="${type}" class="input" required autocomplete="${auto}" />
+      </div>`;
+    const onSubmit = (fn) => {
+      const form = box.querySelector("form");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector("button[type=submit]");
+        btn.disabled = true;
+        try { await fn(); } catch (err) { fail(err); btn.disabled = false; }
+      });
+    };
+    const val = (id) => document.getElementById(id).value;
+
+    let status;
+    try {
+      status = await API.auth.twoFactorStatus();
+    } catch (err) {
+      box.innerHTML = `<span class="mono-label orange">2-STEP VERIFICATION</span><div data-2fa-msg></div>`;
+      fail(err);
+      return;
+    }
+
+    if (status.enabled) {
+      box.innerHTML = `
+        <span class="mono-label orange">2-STEP VERIFICATION: ON</span>
+        <p class="body-copy" style="margin:6px 0 14px; font-size:13px;">Signing in needs your password and a code from your phone. Recovery codes left: ${Number(status.recoveryCodesLeft) || 0}.</p>
+        <form class="form-stack">
+          ${field("tfa-off-pw", "Password", "password", "current-password")}
+          ${field("tfa-off-code", "6-digit code or recovery code", "text", "one-time-code")}
+          <div data-2fa-msg aria-live="polite"></div>
+          <button type="submit" class="btn btn-ghost btn-sm">Turn Off</button>
+        </form>`;
+      onSubmit(async () => {
+        await API.auth.twoFactorStop({ password: val("tfa-off-pw"), code: val("tfa-off-code").trim() });
+        showCartToast("2-step verification is off");
+        renderTwoFactorCard(box);
+      });
+      return;
+    }
+
+    box.innerHTML = `
+      <span class="mono-label orange">2-STEP VERIFICATION: OFF</span>
+      <p class="body-copy" style="margin:6px 0 14px; font-size:13px;">Recommended. Even if someone learns your password, they cannot sign in without your phone. You need an app such as Google Authenticator.</p>
+      <form class="form-stack">
+        ${field("tfa-pw", "Your password", "password", "current-password")}
+        <div data-2fa-msg aria-live="polite"></div>
+        <button type="submit" class="btn btn-primary btn-sm">Turn On</button>
+      </form>`;
+    onSubmit(async () => {
+      const setup = await API.auth.twoFactorStart({ password: val("tfa-pw") });
+      box.innerHTML = `
+        <span class="mono-label orange">SCAN WITH YOUR AUTHENTICATOR APP</span>
+        <img src="${escapeHtml(setup.qr)}" alt="QR code for your authenticator app" width="220" height="220" style="display:block; margin:12px 0; background:#fff;" />
+        <p class="body-copy" style="font-size:13px; word-break:break-all;">Cannot scan? Type this key: <strong>${escapeHtml(setup.key)}</strong></p>
+        <form class="form-stack">
+          ${field("tfa-code", "6-digit code from the app", "text", "one-time-code")}
+          <div data-2fa-msg aria-live="polite"></div>
+          <button type="submit" class="btn btn-primary btn-sm">Confirm</button>
+        </form>`;
+      onSubmit(async () => {
+        const done = await API.auth.twoFactorFinish({ code: val("tfa-code").trim() });
+        box.innerHTML = `
+          <span class="mono-label orange">2-STEP VERIFICATION IS ON</span>
+          <p class="body-copy" style="margin:6px 0 10px; font-size:13px;">Write these recovery codes on paper and keep them safe. Each works once if you lose your phone. They will not be shown again.</p>
+          <pre style="color:var(--white); font-size:14px; line-height:1.8;">${done.recoveryCodes.map(escapeHtml).join("\n")}</pre>
+          <button type="button" class="btn btn-primary btn-sm" data-2fa-done>I have saved them</button>`;
+        box.querySelector("[data-2fa-done]").addEventListener("click", () => renderTwoFactorCard(box));
+      });
     });
   }
 
@@ -8582,7 +8696,7 @@
     const alt = (make && make.name) || "Manufacturer";
     const fallbackText = escapeHtml(alt.slice(0, 3).toUpperCase());
     if (!src) return `<span class="mega-logo-fallback">${fallbackText}</span>`;
-    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)} logo" loading="eager" decoding="async" onerror="this.outerHTML='<span class=&quot;mega-logo-fallback&quot;>${fallbackText}</span>'" />`;
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)} logo" loading="eager" decoding="async" data-img-fallback="mega-logo-fallback" data-img-text="${fallbackText}" />`;
   }
 
   function getModelEntry(make, modelNameOrObj) {
@@ -8609,7 +8723,7 @@
     if (!src) {
       return `<span class="mega-car-fallback">${escapeHtml(name)}</span>`;
     }
-    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" ${cls ? `class="${cls}"` : ""} ${eagerAttr} onerror="this.outerHTML='<span class=&quot;mega-car-fallback&quot;>${escapeHtml(name)}</span>'" />`;
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" ${cls ? `class="${cls}"` : ""} ${eagerAttr} data-img-fallback="mega-car-fallback" data-img-text="${escapeHtml(name)}" />`;
   }
 
   function resolveCompatibleSeatOptions(make, modelObj) {

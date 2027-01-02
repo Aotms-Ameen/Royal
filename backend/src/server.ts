@@ -1,7 +1,21 @@
-import { env } from "./config/env";
+import { env, SAMPLE_ADMIN_PASSWORD } from "./config/env";
 import { createApp } from "./app";
 import { prisma } from "./lib/prisma";
 import { logger } from "./lib/logger";
+import { verifyPassword } from "./lib/password";
+
+/** Say so loudly if a staff account still uses the published sample password. */
+async function warnAboutSamplePassword(): Promise<void> {
+  const staff = await prisma.user.findMany({
+    where: { role: { in: ["ADMIN", "STAFF"] }, isActive: true },
+    select: { id: true, passwordHash: true },
+  });
+  for (const user of staff) {
+    if (await verifyPassword(SAMPLE_ADMIN_PASSWORD, user.passwordHash)) {
+      logger.error("SECURITY: a staff account still uses the published sample password. Change it now.", { userId: user.id });
+    }
+  }
+}
 
 const app = createApp();
 
@@ -30,6 +44,8 @@ async function shutdown(signal: string): Promise<void> {
   // Do not hang forever if a request refuses to finish.
   setTimeout(() => process.exit(1), 10_000).unref();
 }
+
+void warnAboutSamplePassword().catch(() => undefined);
 
 process.on("SIGINT", () => void shutdown("SIGINT"));
 process.on("SIGTERM", () => void shutdown("SIGTERM"));

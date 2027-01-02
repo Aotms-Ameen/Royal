@@ -10,6 +10,9 @@ const booleanish = z
   .string()
   .transform((value) => value.trim().toLowerCase() === "true");
 
+/** Published in .env.example, so treat it as known to everyone. */
+export const SAMPLE_ADMIN_PASSWORD = "ChangeMe123!";
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -35,7 +38,7 @@ const schema = z.object({
   JWT_EXPIRES_IN: z.string().default("8h"),
 
   SEED_ADMIN_EMAIL: z.string().email().default("admin@racex.local"),
-  SEED_ADMIN_PASSWORD: z.string().min(8).default("ChangeMe123!"),
+  SEED_ADMIN_PASSWORD: z.string().min(8).default(SAMPLE_ADMIN_PASSWORD),
 
   GOOGLE_CLIENT_ID: z.string().default(""),
   GOOGLE_CLIENT_SECRET: z.string().default(""),
@@ -98,7 +101,12 @@ const rawEnv = Object.fromEntries(
   Object.entries(process.env).filter(([, value]) => value === undefined || value.trim() !== ""),
 );
 
-const parsed = schema.safeParse(rawEnv);
+const parsed = schema
+  .refine((value) => value.NODE_ENV !== "production" || !value.JWT_SECRET.startsWith("replace-me"), {
+    path: ["JWT_SECRET"],
+    message: "is still the sample value — generate a random one",
+  })
+  .safeParse(rawEnv);
 
 if (!parsed.success) {
   const lines = parsed.error.issues.map(

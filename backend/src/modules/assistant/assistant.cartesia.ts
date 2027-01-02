@@ -3,6 +3,8 @@ import { prisma } from "../../lib/prisma";
 import type { AssistantLanguage } from "./assistant.schema";
 
 const MONTH_LIMIT = 10_000;
+/** So one person cannot use up the whole month in an afternoon. */
+const DAY_LIMIT = 2_000;
 
 function cleanTextForTts(text: string, language: AssistantLanguage | "auto"): string {
   const telugu = language === "te" || (language === "auto" && /[\u0C00-\u0C7F]/.test(text));
@@ -21,13 +23,17 @@ function cleanTextForTts(text: string, language: AssistantLanguage | "auto"): st
 // Count Unicode code points, including spaces. Keep failed requests charged
 // against this app's budget because the provider may have processed them.
 async function reserve(count: number, now = new Date()): Promise<boolean> {
-  const period = new Intl.DateTimeFormat("en-US", {
+  const month = new Intl.DateTimeFormat("en-US", {
     year: "numeric", month: "2-digit", timeZone: "Asia/Kolkata",
   }).format(now);
+  const day = "day:" + new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+  return await take(day, DAY_LIMIT, count) && await take(month, MONTH_LIMIT, count);
+}
+async function take(period: string, limit: number, count: number): Promise<boolean> {
   const result = await prisma.$runCommandRaw({
     update: "RoyalCartesiaUsage",
     updates: [{
-      q: { _id: period, used: { $lte: MONTH_LIMIT - count } },
+      q: { _id: period, used: { $lte: limit - count } },
       u: { $inc: { used: count } },
       upsert: true,
     }],
