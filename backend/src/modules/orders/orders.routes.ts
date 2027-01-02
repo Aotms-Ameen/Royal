@@ -57,8 +57,9 @@ ordersRouter.get(
   validate(orderCodeParamsSchema, "params"),
   async (req, res) => {
     const { code } = req.params as { code: string };
-    const order = await getOrderByCode(code);
+    const order = await getOrderByCode(code, req.user);
 
+    res.setHeader("Cache-Control", "no-store");
     res.json({ order });
   },
 );

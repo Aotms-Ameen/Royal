@@ -43,6 +43,12 @@ model User {
   /// bumping this invalidates every outstanding JWT for the user
   tokenVersion    Int        @default(0)
   lastLoginAt     DateTime?
+  /// 2-step verification for ADMIN/STAFF. The secret is encrypted; it only
+  /// counts once `totpEnabledAt` is set. Optional so existing rows stay valid.
+  totpSecret      String?
+  totpEnabledAt   DateTime?
+  totpLastStep    Int?
+  recoveryCodes   String[]   @default([])
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -55,6 +61,13 @@ model User {
   placedOrders Order[]    @relation("OrderCustomer")
 
   @@index([role])
+}
+
+/// Recent sign-in attempts per (hashed) email. Rows are short-lived.
+model LoginThrottle {
+  id        String   @id @map("_id")
+  count     Int
+  expiresAt DateTime
 }
 
 /// A linked external identity. `providerAccountId` is Google's stable `sub`.

@@ -4,6 +4,8 @@ import { hashPassword, verifyPassword } from "../../lib/password";
 import { prisma } from "../../lib/prisma";
 import { audit, type AuditMeta } from "../../lib/audit";
 import type { SignupInput } from "./auth.schema";
+import { clearLoginAttempts, countLoginAttempt } from "./loginThrottle";
+import { consumeSecondFactor, twoFactorOn } from "./twoFactor.service";
 
 export type PublicUser = {
   id: string;
@@ -45,9 +47,10 @@ export type RequestMeta = AuditMeta;
 const DUMMY_HASH = "$2a$12$C6UzMDM.H6dfI/f/IKcEe.7pCkQ0Y5rIS1CJt8J6u1vVnQZQ9uFZG";
 
 export async function login(
-  input: { email: string; password: string },
+  input: { email: string; password: string; code?: string | undefined },
   meta: RequestMeta,
 ): Promise<{ user: PublicUser; tokenVersion: number }> {
+  await countLoginAttempt(input.email);
   const user = await prisma.user.findUnique({ where: { email: input.email } });
 
   if (!user) {
@@ -56,17 +59,30 @@ export async function login(
     throw ApiError.unauthorized("Email or password is incorrect.");
   }
 
-  if (!user.isActive) {
-    await audit("auth.login.blocked", meta, { userId: user.id });
-    throw ApiError.forbidden("This account has been deactivated. Contact the store owner.");
-  }
-
-  const valid = await verifyPassword(input.password, user.passwordHash);
+  const valid = await verifyPassword(input.password, user.passwordHash ?? DUMMY_HASH);
 
   if (!valid) {
     await audit("auth.login.failed", meta, { userId: user.id, detail: { reason: "password" } });
     throw ApiError.unauthorized("Email or password is incorrect.");
   }
+
+  // Only someone who knows the password learns that the account is switched off.
+  if (!user.isActive) {
+    await audit("auth.login.blocked", meta, { userId: user.id });
+    throw ApiError.forbidden("This account has been deactivated. Contact the store owner.");
+  }
+
+  if (twoFactorOn(user)) {
+    if (!input.code) {
+      throw new ApiError(401, "TWO_FACTOR_REQUIRED", "Enter the 6-digit code from your authenticator app.");
+    }
+    if (!(await consumeSecondFactor(user, input.code))) {
+      await audit("auth.login.failed", meta, { userId: user.id, detail: { reason: "2fa" } });
+      throw new ApiError(401, "TWO_FACTOR_INVALID", "That code is not correct or was already used.");
+    }
+  }
+
+  await clearLoginAttempts(input.email);
 
   const updated = await prisma.user.update({
     where: { id: user.id },
@@ -112,6 +128,13 @@ export async function register(
   return { user: toPublicUser(user), tokenVersion: user.tokenVersion };
 }
 
+/** Google must not be a way around the second step. */
+function refuseGoogleWithTwoFactor(user: User): void {
+  if (twoFactorOn(user)) {
+    throw ApiError.forbidden("This account uses 2-step verification. Sign in with your password and code.");
+  }
+}
+
 export type GoogleProfile = {
   sub: string;
   email: string;
@@ -146,6 +169,8 @@ export async function loginWithGoogle(
       throw ApiError.forbidden("This account has been deactivated. Contact the store owner.");
     }
 
+    refuseGoogleWithTwoFactor(linked.user);
+
     const refreshed = await prisma.user.update({
       where: { id: linked.user.id },
       data: {
@@ -169,6 +194,8 @@ export async function loginWithGoogle(
     throw ApiError.forbidden("This account has been deactivated. Contact the store owner.");
   }
 
+  if (existing) refuseGoogleWithTwoFactor(existing);
+
   const user = existing
     ? await prisma.user.update({
         where: { id: existing.id },
@@ -176,6 +203,11 @@ export async function loginWithGoogle(
           lastLoginAt: new Date(),
           avatarUrl: existing.avatarUrl ?? profile.picture ?? null,
           emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+          // Sign-up never proved ownership of the email, so a stranger may have
+          // set this password. Google has proved it: drop the unproven one.
+          ...(existing.emailVerifiedAt || existing.role !== "CUSTOMER"
+            ? {}
+            : { passwordHash: null, tokenVersion: { increment: 1 } }),
         },
       })
     : await prisma.user.create({
@@ -220,10 +252,15 @@ export async function changePassword(
     throw ApiError.unauthorized("Your session is no longer valid.");
   }
 
+  if (user.role !== "CUSTOMER" && input.newPassword.length < 12) {
+    throw ApiError.badRequest("PASSWORD_TOO_SHORT", "Staff passwords need at least 12 characters.");
+  }
+
   if (user.passwordHash) {
     if (!input.currentPassword) {
       throw ApiError.badRequest("CURRENT_PASSWORD_REQUIRED", "Enter your current password.");
     }
+    await countLoginAttempt(user.email);
     const ok = await verifyPassword(input.currentPassword, user.passwordHash);
     if (!ok) {
       await audit("auth.password.change_failed", meta, { userId: user.id });
@@ -231,6 +268,7 @@ export async function changePassword(
     }
   }
 
+  await clearLoginAttempts(user.email);
   const nextHash = await hashPassword(input.newPassword);
   const updated = await prisma.user.update({
     where: { id: user.id },

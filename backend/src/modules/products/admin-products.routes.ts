@@ -1,7 +1,8 @@
+import { ApiError } from "../../lib/errors";
 import { Router } from "express";
 import type { ProductStatus } from "@prisma/client";
 import { metaOf } from "../../lib/request";
-import { adminOnly } from "../../middleware/auth";
+import { adminOnly, ownerOnly } from "../../middleware/auth";
 import { validate, validatedQuery } from "../../middleware/validate";
 import {
   productBulkActionSchema,
@@ -96,7 +97,7 @@ adminProductsRouter.patch(
 
 adminProductsRouter.delete(
   "/:id",
-  adminOnly,
+  ownerOnly,
   validate(productIdParamsSchema, "params"),
   async (req, res) => {
     const { id } = req.params as { id: string };
@@ -121,6 +122,7 @@ adminProductsRouter.post(
     if (!staffId) throw new Error("adminOnly ran without a session");
 
     const { ids, action } = req.body as { ids: string[]; action: ProductBulkAction };
+    if (action === "delete" && req.user?.role !== "ADMIN") throw ApiError.forbidden();
     const result = await bulkUpdateProducts(ids, action, staffId, metaOf(req));
 
     res.json(result);
@@ -134,7 +136,7 @@ adminProductsRouter.post(
  */
 adminProductsRouter.post(
   "/bulk-delete",
-  adminOnly,
+  ownerOnly,
   validate(productBulkDeleteSchema),
   async (req, res) => {
     const staffId = req.user?.sub;

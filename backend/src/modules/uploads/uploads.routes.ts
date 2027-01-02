@@ -1,10 +1,10 @@
 import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
-import { env, storageEnabled } from "../../config/env";
+import { cloudinaryEnabled, env, storageEnabled } from "../../config/env";
 import { ApiError } from "../../lib/errors";
 import { optimizeAndStore, removeStoredImage, type StoredImage } from "../../lib/storage";
-import { adminOnly } from "../../middleware/auth";
+import { adminOnly, ownerOnly } from "../../middleware/auth";
 import { validate, validatedQuery } from "../../middleware/validate";
 
 /**
@@ -94,10 +94,16 @@ uploadsRouter.post(
  * `DELETE /api/v1/admin/uploads?path=products/2026/12/<uuid>.webp`
  * Removing the display image also removes its derived thumbnail.
  */
-uploadsRouter.delete("/", adminOnly, validate(deleteQuerySchema, "query"), async (req, res) => {
+uploadsRouter.delete("/", ownerOnly, validate(deleteQuerySchema, "query"), async (req, res) => {
   assertStorageConfigured();
 
   const { path } = validatedQuery<z.infer<typeof deleteQuerySchema>>(req);
+
+  // The storage account may hold other projects' files; only ours may go.
+  const root = (cloudinaryEnabled ? env.CLOUDINARY_FOLDER : env.SUPABASE_STORAGE_PREFIX).replace(/^\/+|\/+$/g, "");
+  if (path.includes("..") || path.startsWith("/") || (root && !path.startsWith(`${root}/`))) {
+    throw ApiError.badRequest("INVALID_PATH", "That image does not belong to this shop.");
+  }
 
   await removeStoredImage(path);
 

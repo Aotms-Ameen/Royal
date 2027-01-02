@@ -36,7 +36,7 @@ export function renderPreviewPanels() {
         </div>
 
         <div class="a-item">
-          <div class="a-thumb"><img src="assets/images/products/dashcam-70mai-a400.png" alt="" onerror="this.style.display='none'" /></div>
+          <div class="a-thumb"><img src="assets/images/products/dashcam-70mai-a400.png" alt="" /></div>
           <div>
             <span class="a-brand">70mai</span>
             <p class="a-name">70mai Dash Cam A400 (Front + Rear, 2K)</p>
@@ -54,7 +54,7 @@ export function renderPreviewPanels() {
         </div>
 
         <div class="a-item">
-          <div class="a-thumb"><img src="assets/images/products/care-armor-all-protectant-500.png" alt="" onerror="this.style.display='none'" /></div>
+          <div class="a-thumb"><img src="assets/images/products/care-armor-all-protectant-500.png" alt="" /></div>
           <div>
             <span class="a-brand">Armor All</span>
             <p class="a-name">Armor All Protectant Spray 500ml</p>
@@ -108,7 +108,7 @@ export function renderPreviewPanels() {
         </div>
 
         <div class="b-item">
-          <div class="b-thumb"><img src="assets/images/products/dashcam-70mai-a400.png" alt="" onerror="this.style.display='none'" /></div>
+          <div class="b-thumb"><img src="assets/images/products/dashcam-70mai-a400.png" alt="" /></div>
           <div>
             <span class="b-brand">70mai</span>
             <p class="b-name">70mai Dash Cam A400 (Front + Rear, 2K)</p>
@@ -126,7 +126,7 @@ export function renderPreviewPanels() {
         </div>
 
         <div class="b-item">
-          <div class="b-thumb"><img src="assets/images/products/care-armor-all-protectant-500.png" alt="" onerror="this.style.display='none'" /></div>
+          <div class="b-thumb"><img src="assets/images/products/care-armor-all-protectant-500.png" alt="" /></div>
           <div>
             <span class="b-brand">Armor All</span>
             <p class="b-name">Armor All Protectant Spray 500ml</p>

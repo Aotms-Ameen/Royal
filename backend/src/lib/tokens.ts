@@ -41,7 +41,7 @@ export function signSession(payload: SessionPayload): string {
 
 export function verifySession(token: string): SessionUser {
   try {
-    return jwt.verify(token, env.JWT_SECRET) as SessionUser;
+    return jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] }) as SessionUser;
   } catch {
     throw ApiError.unauthorized("Your session has expired. Please sign in again.");
   }

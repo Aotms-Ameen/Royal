@@ -98,7 +98,7 @@ const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 function newCode(): string {
   let suffix = "";
-  for (let index = 0; index < 5; index += 1) {
+  for (let index = 0; index < 8; index += 1) {
     suffix += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
   }
 
@@ -179,7 +179,7 @@ export async function placeOrder(
     try {
       const order = await prisma.$transaction(
         async (tx) => {
-          if (applied) await redeemCoupon(tx, applied.id);
+          if (applied) await redeemCoupon(tx, applied.id, applied.maxRedemptions);
 
           return tx.order.create({
             data: {
@@ -247,12 +247,24 @@ export async function listOrdersForCustomer(
   return rows.map(toPublicOrderDto);
 }
 
-export async function getOrderByCode(code: string): Promise<PublicOrderDto> {
+/**
+ * The code alone shows what was booked and its status. Personal details are
+ * only returned to the customer who placed it, or to staff.
+ */
+export async function getOrderByCode(
+  code: string,
+  viewer?: { sub: string; role: string } | undefined,
+): Promise<PublicOrderDto> {
   const order = await prisma.order.findUnique({ where: { code }, include: { items: true } });
 
   if (!order) throw ApiError.notFound("We could not find that booking. Check the reference and try again.");
 
-  return toPublicOrderDto(order);
+  const dto = toPublicOrderDto(order);
+  const trusted =
+    viewer && (viewer.role !== "CUSTOMER" || (order.userId !== null && order.userId === viewer.sub));
+  if (trusted) return dto;
+
+  return { ...dto, name: "Customer", phone: "Hidden", email: null, vehicle: null, notes: null, handledBy: null };
 }
 
 /** Midnight and 23:59:59 of a store-time day, expressed as UTC instants. */
@@ -378,10 +390,13 @@ async function holdStock(tx: Prisma.TransactionClient, orderId: string): Promise
       );
     }
 
-    await tx.product.update({
-      where: { id: item.productId },
+    const taken = await tx.product.updateMany({
+      where: { id: item.productId, stock: { gte: item.quantity } },
       data: { stock: { decrement: item.quantity } },
     });
+    if (taken.count !== 1) {
+      throw ApiError.conflict("INSUFFICIENT_STOCK", `${item.product.name} just went out of stock. Please check and try again.`);
+    }
 
     await tx.orderItem.update({ where: { id: item.id }, data: { stockCounted: true } });
   }

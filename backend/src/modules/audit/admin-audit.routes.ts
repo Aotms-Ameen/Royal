@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../lib/prisma";
-import { adminOnly } from "../../middleware/auth";
+import { ownerOnly } from "../../middleware/auth";
 import { validate, validatedQuery } from "../../middleware/validate";
 
 export const adminAuditRouter = Router();
@@ -14,11 +14,11 @@ const auditQuerySchema = z.object({
 });
 
 /**
- * Read-only security & operations trail for ADMIN/STAFF.
+ * Read-only security & operations trail for the store owner (ADMIN).
  */
 adminAuditRouter.get(
   "/",
-  adminOnly,
+  ownerOnly,
   validate(auditQuerySchema, "query"),
   async (req, res) => {
     const { q, action, page, perPage } = validatedQuery<z.infer<typeof auditQuerySchema>>(req);

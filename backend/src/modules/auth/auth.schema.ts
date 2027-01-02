@@ -27,6 +27,8 @@ export const loginSchema = z
   .object({
     email: emailField,
     password: z.string().min(1, "Enter your password.").max(200),
+    /** Authenticator or recovery code, when 2-step verification is on. */
+    code: z.string().trim().min(6).max(24).optional(),
   })
   .strict();
 
@@ -35,6 +37,12 @@ export const changePasswordSchema = z
     currentPassword: z.string().max(200).optional(),
     newPassword: passwordField,
   })
+  .strict();
+
+export const twoFactorStartSchema = z.object({ password: z.string().min(1).max(200) }).strict();
+export const twoFactorFinishSchema = z.object({ code: z.string().trim().min(6).max(24) }).strict();
+export const twoFactorStopSchema = z
+  .object({ password: z.string().min(1).max(200), code: z.string().trim().min(6).max(24) })
   .strict();
 
 export const signupSchema = z

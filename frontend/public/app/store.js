@@ -385,12 +385,13 @@
       }
     },
 
-    async login({ email, identifier, password }) {
+    async login({ email, identifier, password, code }) {
       const cleanEmail = String(email || identifier || "").trim().toLowerCase();
       try {
         const res = await API.auth.login({
           email: cleanEmail,
-          password: String(password || "")
+          password: String(password || ""),
+          ...(code ? { code: String(code).trim() } : {})
         });
         currentUser = res && res.user ? enrichUser(res.user) : null;
         sessionChecked = true;
@@ -398,6 +399,7 @@
       } catch (err) {
         return {
           ok: false,
+          code: err && err.code,
           error: (err && err.message) || "Sign in failed. Please check your credentials."
         };
       }

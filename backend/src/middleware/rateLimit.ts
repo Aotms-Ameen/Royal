@@ -1,22 +1,39 @@
-import rateLimit from "express-rate-limit";
+import type { RequestHandler } from "express";
+import createLimiter, { type Options } from "express-rate-limit";
+import { clientKey, edgeKey } from "../lib/clientIp";
 import { ApiError } from "../lib/errors";
 
 /**
- * Behind a proxy (Render, Vercel, Cloudflare) the client IP only resolves
- * correctly when `trust proxy` is set — see app.ts. Without it every request
- * shares one bucket and the first few logins lock out the whole site.
+ * Each limit is counted twice: per visitor, and (20x looser) per connecting
+ * proxy. The first keeps one visitor from using up everybody's allowance; the
+ * second still stops a script that forges its visitor address. See clientIp.ts.
  */
-const common = {
-  standardHeaders: "draft-7" as const,
-  legacyHeaders: false,
-  handler: () => {
-    throw ApiError.tooMany("Too many attempts. Please wait a few minutes and try again.");
-  },
-};
+function rateLimit(options: Partial<Options> & { windowMs: number; limit: number }): RequestHandler {
+  const common: Partial<Options> = {
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: () => {
+      throw ApiError.tooMany("Too many attempts. Please wait a few minutes and try again.");
+    },
+  };
+  const perVisitor = createLimiter({ ...common, ...options, keyGenerator: clientKey });
+  const perEdge = createLimiter({
+    ...common,
+    ...options,
+    standardHeaders: false,
+    limit: options.limit * 20,
+    keyGenerator: edgeKey,
+  });
+  return (req, res, next) => {
+    void perEdge(req, res, (error?: unknown) => {
+      if (error) next(error);
+      else void perVisitor(req, res, next);
+    });
+  };
+}
 
 /** Sign-in: 10 attempts per 15 minutes per IP. */
 export const loginLimiter = rateLimit({
-  ...common,
   windowMs: 15 * 60 * 1000,
   limit: 10,
   skipSuccessfulRequests: true,
@@ -24,14 +41,12 @@ export const loginLimiter = rateLimit({
 
 /** Sign-up: 5 new accounts per hour per IP — plenty for a real shop, hostile to scripts. */
 export const signupLimiter = rateLimit({
-  ...common,
   windowMs: 60 * 60 * 1000,
   limit: 5,
 });
 
 /** OAuth round-trips: enough for a retry, not for enumeration. */
 export const oauthLimiter = rateLimit({
-  ...common,
   windowMs: 15 * 60 * 1000,
   limit: 20,
 });
@@ -42,7 +57,6 @@ export const oauthLimiter = rateLimit({
  * below what a spam script needs.
  */
 export const enquiryLimiter = rateLimit({
-  ...common,
   windowMs: 10 * 60 * 1000,
   limit: 8,
 });
@@ -52,7 +66,6 @@ export const enquiryLimiter = rateLimit({
  * leaves room for a family on one connection without inviting order spam.
  */
 export const orderLimiter = rateLimit({
-  ...common,
   windowMs: 10 * 60 * 1000,
   limit: 10,
 });
@@ -63,7 +76,6 @@ export const orderLimiter = rateLimit({
  * the effort.
  */
 export const orderLookupLimiter = rateLimit({
-  ...common,
   windowMs: 10 * 60 * 1000,
   limit: 60,
 });
@@ -73,7 +85,6 @@ export const orderLookupLimiter = rateLimit({
  * endpoint from being used to brute-force the code space.
  */
 export const couponLimiter = rateLimit({
-  ...common,
   windowMs: 10 * 60 * 1000,
   limit: 20,
 });
@@ -84,7 +95,12 @@ export const couponLimiter = rateLimit({
  * while keeping scripted abuse out.
  */
 export const assistantLimiter = rateLimit({
-  ...common,
   windowMs: 5 * 60 * 1000,
   limit: 80,
+});
+
+/** Spoken replies use a paid monthly allowance, so they get a tighter limit. */
+export const speechLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 40,
 });
