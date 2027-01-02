@@ -51,7 +51,8 @@ async function bootScripts() {
   for (const src of scripts) {
     await new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = src;
+      // A new address per release, so nobody runs last week's script with today's styles.
+      s.src = `${src}?v=${__BUILD_ID__}`;
       s.async = false;
       s.onload = resolve;
       s.onerror = () => reject(new Error(`Failed to load ${src}`));
