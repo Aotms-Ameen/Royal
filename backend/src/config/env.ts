@@ -102,7 +102,7 @@ const rawEnv = Object.fromEntries(
 );
 
 const parsed = schema
-  .refine((value) => value.NODE_ENV !== "production" || !value.JWT_SECRET.startsWith("replace-me"), {
+  .refine((value) => !(value.NODE_ENV === "production" || process.env.RENDER === "true") || !value.JWT_SECRET.startsWith("replace-me"), {
     path: ["JWT_SECRET"],
     message: "is still the sample value — generate a random one",
   })
@@ -124,14 +124,24 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 
+/** The shop's own addresses always work, even if CORS_ORIGINS is not updated. */
+const SHOP_ORIGINS = ["https://www.racexroyalaccessories.store", "https://racexroyalaccessories.store"];
+
 export const allowedOrigins = Array.from(
   new Set([
+    ...SHOP_ORIGINS,
     ...env.CORS_ORIGINS,
     env.FRONTEND_URL.trim().replace(/\/+$/, ""),
   ].filter(Boolean)),
 );
 
 export const isProd = env.NODE_ENV === "production";
+
+/**
+ * True on a real server. Render sets RENDER=true itself, so the protections
+ * that depend on this stay on even if NODE_ENV was never configured.
+ */
+export const isHosted = isProd || process.env.RENDER === "true";
 
 /** Google sign-in is offered only when both halves of the credential exist. */
 export const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);

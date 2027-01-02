@@ -1,7 +1,7 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
 import type { CookieOptions, Response } from "express";
 import type { Role } from "@prisma/client";
-import { env, isProd } from "../config/env";
+import { env, isHosted, isProd } from "../config/env";
 import { ApiError } from "./errors";
 
 export const SESSION_COOKIE = "hz_session";
@@ -58,7 +58,7 @@ function cookieOptions(): CookieOptions {
   return {
     httpOnly: true,
     sameSite,
-    secure: isProd || sameSite === "none",
+    secure: isHosted || sameSite === "none",
     path: "/",
     maxAge: durationToSeconds(env.JWT_EXPIRES_IN) * 1000,
   };

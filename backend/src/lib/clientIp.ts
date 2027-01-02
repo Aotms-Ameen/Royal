@@ -1,8 +1,8 @@
 import { isIP } from "node:net";
 import type { Request } from "express";
-import { env, isProd } from "../config/env";
+import { env, isHosted } from "../config/env";
 
-const behindProxy = env.TRUST_PROXY || isProd;
+const behindProxy = env.TRUST_PROXY || isHosted;
 
 function firstIp(value: string | undefined): string | null {
   const ip = value?.split(",")[0]?.trim() ?? "";
